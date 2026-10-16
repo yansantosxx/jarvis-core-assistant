@@ -117,4 +117,29 @@ class ComandosRapidosTest {
         falhaDoMicrofone = new FalhaDeVozException("sem microfone");
         assertTrue(comandos().interpretar("ligue a escuta ambiente").orElseThrow().contains("sem microfone"));
     }
+
+    @Test
+    void comandosDeBackupFazemOuInformam() {
+        java.util.List<String> chamadas = new java.util.ArrayList<>();
+        com.jarvis.domain.backup.ControleDeBackup backup = new com.jarvis.domain.backup.ControleDeBackup() {
+            public String fazerAgora() {
+                chamadas.add("fazer");
+                return "feito";
+            }
+
+            public String situacao() {
+                chamadas.add("situacao");
+                return "ontem";
+            }
+        };
+        EscutaAmbienteService escuta = null;
+        ComandosRapidos c = new ComandosRapidos(escuta, backup);
+
+        assertEquals("feito", c.interpretar("faça um backup agora").orElseThrow());
+        assertEquals("feito", c.interpretar("Jarvis, exportar backup").orElseThrow());
+        assertEquals("ontem", c.interpretar("quando foi o último backup?").orElseThrow());
+        assertTrue(c.interpretar("o backup do meu celular está lento hoje por causa da internet em casa").isEmpty());
+        assertTrue(c.interpretar("fale sobre backup").isEmpty());
+        assertEquals(List.of("fazer", "fazer", "situacao"), chamadas);
+    }
 }

@@ -3,6 +3,7 @@ package com.jarvis.domain.ambiente;
 import com.jarvis.domain.RegraDeNegocioException;
 import com.jarvis.domain.memoria.FiltroDeSegredos;
 import com.jarvis.domain.pessoa.FiltroDeDadosSensiveis;
+import com.jarvis.domain.diario.DiarioDeConversas;
 import com.jarvis.domain.pessoa.PessoaService;
 import com.jarvis.domain.pessoa.Pergunta;
 import com.jarvis.domain.pessoa.Tom;
@@ -42,7 +43,8 @@ import java.util.stream.Collectors;
  * <ul>
  *   <li>só funciona com o ouvido LOCAL (o áudio de terceiros nunca vai para a nuvem) e se você permitiu na configuração;</li>
  *   <li>só transcreve o que parece ser de outra pessoa com segurança; na dúvida, apenas conta o tempo;</li>
- *   <li>do que os outros dizem guarda apenas palavras-chave (em memória, por no máximo 6 horas), nunca frases nem áudio;</li>
+ *   <li>do que os outros dizem guarda apenas palavras-chave, nunca frases nem áudio: em memória por até 6 horas e, quando a
+ *       conversa acaba (ou a escuta desliga), no diário em disco ({@link DiarioDeConversas});</li>
  *   <li>trechos com senhas, chaves ou cartões são descartados; assuntos sensíveis (saúde, religião...) nem viram palavra-chave quando o filtro está ligado;</li>
  *   <li>nenhuma "impressão de voz" de terceiros é guardada: rótulos como "voz A" valem só até fechar o app.</li>
  * </ul>
@@ -68,6 +70,7 @@ public class EscutaAmbienteService {
         final Map<String, Integer> palavras = new HashMap<>();
         String nome;
         boolean registrada;
+        boolean arquivada; // já foi para o diário em disco
 
         Conversa(String rotulo, Instant inicio, Instant fim) {
             this.rotulo = rotulo;
@@ -89,6 +92,7 @@ public class EscutaAmbienteService {
     private final boolean filtrarSensiveis;
     private final Executor executor;
     private final Clock clock;
+    private final DiarioDeConversas diario;
     private final AgrupadorDeVozes agrupador = new AgrupadorDeVozes();
 
     private final List<Conversa> conversas = new ArrayList<>();
@@ -102,6 +106,17 @@ public class EscutaAmbienteService {
                                  CiclosDeRotina ciclos, CiclosRepository ciclosRepository, PessoaService pessoas,
                                  BooleanSupplier ouvidoLocal, boolean permitida, boolean filtrarSensiveis,
                                  Executor executor, Clock clock) {
+        this(captura, transcritor, leitor, perfil, perfilRepository, ciclos, ciclosRepository, pessoas, ouvidoLocal,
+                permitida, filtrarSensiveis, executor, clock, null);
+    }
+
+    /** @param diario onde as palavras-chave das conversas ficam guardadas em disco; {@code null} = só em memória */
+    public EscutaAmbienteService(CapturaContinua captura, TranscritorDeTrecho transcritor, LeitorDeAudio leitor,
+                                 PerfilDeVoz perfil, PerfilDeVozRepository perfilRepository,
+                                 CiclosDeRotina ciclos, CiclosRepository ciclosRepository, PessoaService pessoas,
+                                 BooleanSupplier ouvidoLocal, boolean permitida, boolean filtrarSensiveis,
+                                 Executor executor, Clock clock, DiarioDeConversas diario) {
+        this.diario = diario;
         this.captura = captura;
         this.transcritor = transcritor;
         this.leitor = leitor;
@@ -137,6 +152,7 @@ public class EscutaAmbienteService {
     }
 
     public synchronized String desligar() {
+        arquivarPendentes(); // as palavras-chave não identificadas vão para o diário antes de a sessão acabar
         if (!ligada) {
             return "A escuta ambiente já estava desligada.";
         }
@@ -316,6 +332,22 @@ public class EscutaAmbienteService {
             log.warn("Não consegui registrar a conversa da {} com {}: {}", c.rotulo, c.nome, e.getMessage());
             c.registrada = true; // não tenta de novo para não repetir o erro a cada pergunta
         }
+        arquivar(c, c.nome);
+    }
+
+    /** Grava as palavras-chave da conversa no diário (em disco), uma vez só. */
+    private void arquivar(Conversa c, String com) {
+        if (diario == null || c.arquivada || c.palavras.isEmpty()) {
+            return;
+        }
+        c.arquivada = true;
+        diario.registrarAmbiente(com == null ? c.rotulo : com, c.fim, palavrasEmOrdem(c));
+    }
+
+    private void arquivarPendentes() {
+        for (Conversa c : conversas) {
+            arquivar(c, c.nome);
+        }
     }
 
     /** Conversas de vozes já nomeadas viram interações quando terminam. */
@@ -324,6 +356,7 @@ public class EscutaAmbienteService {
         for (Iterator<Conversa> it = conversas.iterator(); it.hasNext(); ) {
             Conversa c = it.next();
             if (Duration.between(c.fim, agora).compareTo(VALIDADE) > 0) {
+                arquivar(c, c.nome);
                 it.remove();
             } else if (c.nome != null && !c.registrada
                     && Duration.between(c.fim, agora).compareTo(INTERVALO_ENTRE_FALAS_DA_MESMA_CONVERSA) > 0) {
@@ -386,11 +419,14 @@ public class EscutaAmbienteService {
     // --- Apoio ----------------------------------------------------------------------------
 
     private String palavrasPrincipais(Conversa c) {
+        return palavrasEmOrdem(c).stream().limit(PALAVRAS_NO_RESUMO).collect(Collectors.joining(", "));
+    }
+
+    private static List<String> palavrasEmOrdem(Conversa c) {
         return c.palavras.entrySet().stream()
                 .sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
-                .limit(PALAVRAS_NO_RESUMO)
                 .map(Map.Entry::getKey)
-                .collect(Collectors.joining(", "));
+                .toList();
     }
 
     private static String rotuloNormalizado(String rotulo) {

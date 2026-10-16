@@ -75,7 +75,7 @@ public class RoteadorDeIntencao {
                         "vizinha", 2, "primo", 2, "prima", 2, "tio", 2, "tia", 2, "avo", 2, "amigo", 2, "amiga", 2,
                         "amigos", 2, "familia", 2, "relacionamento", 3, "arquetipo", 4, "arquetipos", 4, "costume", 2,
                         "costumes", 2, "personalidade", 2, "pes", 3, "figurante", 3, "coadjuvante", 3, "personagem", 2,
-                        "convivo", 2, "conviver", 2, "noivo", 2, "noiva", 2, "sogra", 2, "sogro", 2, "cunhado", 2, "cunhada", 2),
+                        "convivo", 2, "assuntos", 2, "diario", 2, "conversando", 1, "conversamos", 2, "conviver", 2, "noivo", 2, "noiva", 2, "sogra", 2, "sogro", 2, "cunhado", 2, "cunhada", 2),
                 mapa());
         sinais(Grupo.AMBIENTE,
                 mapa("escuta", 4, "vozes", 3, "voz", 2, "ciclos", 3, "ciclo", 2, "rotina", 2, "rotinas", 2, "microfone", 1,

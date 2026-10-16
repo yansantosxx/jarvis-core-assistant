@@ -19,7 +19,8 @@ class TenentePessoasToolsTest {
     private static TenentePessoasTools ferramentas(Path pasta, boolean cerebroLocal) {
         PessoaService servico = new PessoaService(
                 new JsonPessoaRepository(new ObjectMapper(), pasta.resolve("pessoas.json")), Clock.systemUTC(), "Yan", true);
-        return new TenentePessoasTools(servico, () -> cerebroLocal);
+        return new TenentePessoasTools(servico, () -> cerebroLocal,
+                new com.jarvis.domain.diario.DiarioDeConversas(new com.jarvis.infrastructure.persistence.json.JsonDiarioRepository(new ObjectMapper(), pasta.resolve("diario.json")), Clock.systemUTC(), java.util.List::of));
     }
 
     @Test

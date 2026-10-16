@@ -34,6 +34,23 @@ jarvis:
     arquivo: ${JARVIS_MEMORIA_PATH:data/privado/memoria.json}
     limite-do-prompt: 1500            # caracteres do resumo da memoria enviados a cada mensagem
 
+  # --- Backup: copia da pasta de dados, em .zip, de tempos em tempos -----------------
+  # Use um destino em OUTRO disco (ex.: D:/JarvisBackups). O backup NAO e criptografado: nao aponte
+  # para pasta sincronizada com a nuvem. Roda no horario do cron, ao abrir (se o ultimo estiver velho)
+  # e ao fechar; so cria um novo se algo mudou.
+  backup:
+    ativo: true
+    origem: data
+    destino: ${JARVIS_BACKUP_DESTINO:backups}
+    cron: "0 0 21 * * *"             # segundos minutos horas dia mes dia-da-semana: todo dia as 21h
+    manter: 14                       # quantos backups guardar
+    ao-fechar: true
+    idade-maxima-horas: 24
+
+  # --- Diario: palavras-chave das conversas, guardadas em disco (nunca frases) -------
+  diario:
+    arquivo: data/privado/diario.json
+
   # --- As pessoas ao seu redor: personas, arquetipos, costumes e interacoes ---------
   pessoas:
     arquivo: data/privado/pessoas.json

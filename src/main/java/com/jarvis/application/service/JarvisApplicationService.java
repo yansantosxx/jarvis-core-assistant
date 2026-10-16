@@ -2,6 +2,8 @@ package com.jarvis.application.service;
 
 import com.jarvis.domain.ambiente.EscutaAmbienteService;
 import com.jarvis.domain.conhecimento.ConhecimentoService;
+import com.jarvis.domain.backup.ControleDeBackup;
+import com.jarvis.domain.diario.DiarioDeConversas;
 import com.jarvis.domain.general.FabricaDeGenerais;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
@@ -42,6 +44,7 @@ public class JarvisApplicationService {
     private final ContextoPessoalService contextoPessoal;
     private final EscutaAmbienteService escutaAmbiente;
     private final ComandosRapidos comandosRapidos;
+    private final DiarioDeConversas diario;
     private final MicrophoneRecorder microfone;
     private final SpeechToText transcritor;
     private final TextToSpeech sintetizador;
@@ -54,7 +57,7 @@ public class JarvisApplicationService {
                                     ContextoPessoalService contextoPessoal, EscutaAmbienteService escutaAmbiente,
                                     MicrophoneRecorder microfone, SpeechToText transcritor,
                                     TextToSpeech sintetizador, AudioPlayer reprodutor,
-                                    AtenuadorDeVolume atenuador) {
+                                    AtenuadorDeVolume atenuador, DiarioDeConversas diario, ControleDeBackup backup) {
         this.generais = generais;
         this.roteador = roteador;
         this.montador = montador;
@@ -63,7 +66,8 @@ public class JarvisApplicationService {
         this.limites = limites;
         this.contextoPessoal = contextoPessoal;
         this.escutaAmbiente = escutaAmbiente;
-        this.comandosRapidos = new ComandosRapidos(escutaAmbiente);
+        this.comandosRapidos = new ComandosRapidos(escutaAmbiente, backup);
+        this.diario = diario;
         this.microfone = microfone;
         this.transcritor = transcritor;
         this.sintetizador = sintetizador;
@@ -95,7 +99,9 @@ public class JarvisApplicationService {
                     pessoal == null ? null : pessoal.pessoas(), pessoal == null ? null : pessoal.rotinas(),
                     pessoal == null ? null : pessoal.perguntas()));
             log.debug("Grupos de ferramentas: {}; instruções: {} caracteres", grupos, sistema.length());
-            return generais.para(grupos).conversar(pergunta, sistema);
+            String texto = generais.para(grupos).conversar(pergunta, sistema);
+            diario.registrarMensagemDoUsuario(pergunta); // palavras-chave em disco; nunca falha
+            return texto;
         } catch (RuntimeException e) {
             atenuador.restaurar(); // se o modelo falhou, o usuário não fica com a música baixa
             throw e;

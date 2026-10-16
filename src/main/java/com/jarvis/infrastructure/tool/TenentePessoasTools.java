@@ -1,6 +1,7 @@
 package com.jarvis.infrastructure.tool;
 
 import com.jarvis.domain.RegraDeNegocioException;
+import com.jarvis.domain.diario.DiarioDeConversas;
 import com.jarvis.domain.pessoa.Arquetipo;
 import com.jarvis.domain.pessoa.Papel;
 import com.jarvis.domain.pessoa.Pessoa;
@@ -27,8 +28,10 @@ public class TenentePessoasTools {
 
     private final PessoaService pessoas;
     private final PoliticaDePrivacidade privacidade;
+    private final DiarioDeConversas diario;
 
-    public TenentePessoasTools(PessoaService pessoas, PoliticaDePrivacidade privacidade) {
+    public TenentePessoasTools(PessoaService pessoas, PoliticaDePrivacidade privacidade, DiarioDeConversas diario) {
+        this.diario = diario;
         this.pessoas = pessoas;
         this.privacidade = privacidade;
     }
@@ -84,6 +87,17 @@ public class TenentePessoasTools {
             }
             Pessoa p = pessoas.buscar(nome).orElseThrow(() -> new PessoaNaoEncontradaException(nome));
             return pessoas.ficha(p);
+        });
+    }
+
+    @Tool("Mostra os assuntos (palavras-chave) das conversas recentes do usuário com o Jarvis e das captadas pelo microfone, "
+            + "por pessoa. Use quando ele perguntar sobre o que andou falando ou sobre o que alguém costuma conversar.")
+    public String consultarAssuntosRecentes(@P("Quantos dias olhar para trás (use 7 se ele não disser)") int dias) {
+        return executar("consultarAssuntosRecentes", () -> {
+            if (!privacidade.dadosDePessoasPodemIrParaOCerebro()) {
+                return privacidade.motivoDaRecusa();
+            }
+            return diario.resumo(dias <= 0 ? 7 : dias);
         });
     }
 

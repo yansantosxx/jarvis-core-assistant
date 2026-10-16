@@ -41,10 +41,22 @@ class EscutaAmbienteServiceTest {
     private final CiclosDeRotina ciclos = new CiclosDeRotina(relogio);
     private boolean ouvidoLocal = true;
     private boolean filtrarSensiveis = true;
+    private final java.util.List<com.jarvis.domain.diario.Anotacao> gravadas = new java.util.ArrayList<>();
+    private final com.jarvis.domain.diario.DiarioDeConversas diario = new com.jarvis.domain.diario.DiarioDeConversas(
+            new com.jarvis.domain.diario.DiarioRepository() {
+                public java.util.List<com.jarvis.domain.diario.Anotacao> listar() {
+                    return gravadas;
+                }
+
+                public void salvar(java.util.List<com.jarvis.domain.diario.Anotacao> a) {
+                    gravadas.clear();
+                    gravadas.addAll(a);
+                }
+            }, relogio, java.util.List::of);
 
     private EscutaAmbienteService servico(boolean permitida) {
         return new EscutaAmbienteService(captura, transcritor, leitor, perfil, perfilRepo, ciclos, ciclosRepo, pessoas,
-                () -> ouvidoLocal, permitida, filtrarSensiveis, Runnable::run, relogio);
+                () -> ouvidoLocal, permitida, filtrarSensiveis, Runnable::run, relogio, diario);
     }
 
     private void calibrar() {
@@ -280,6 +292,31 @@ class EscutaAmbienteServiceTest {
         s.processar(trecho(F0_DE_OUTRA_PESSOA, segundos));
         relogio.avancar(Duration.ofMinutes(5));
         return s;
+    }
+
+    @Test
+    void desligarGuardaNoDiarioEmDiscoAsPalavrasDeVozesNaoIdentificadas() {
+        EscutaAmbienteService s = comConversaDaVozA("planejando a viagem de férias para praia", 30);
+        assertTrue(gravadas.isEmpty(), "enquanto a conversa não acaba, só em memória");
+
+        s.desligar();
+        s.desligar();
+
+        assertEquals(1, gravadas.size());
+        assertEquals("ambiente", gravadas.get(0).origem());
+        assertEquals(java.util.List.of("voz a"), gravadas.get(0).pessoas());
+        assertTrue(gravadas.get(0).palavras().contains("viagem"), gravadas.get(0).palavras().toString());
+    }
+
+    @Test
+    void conversaIdentificadaVaiParaODiarioComONomeEUmaVezSo() {
+        EscutaAmbienteService s = comConversaDaVozA("planejando a viagem de férias para praia", 30);
+
+        s.identificarVoz("voz a", "Maria");
+        s.desligar();
+
+        assertEquals(1, gravadas.size());
+        assertEquals(java.util.List.of("Maria"), gravadas.get(0).pessoas());
     }
 
     @Test

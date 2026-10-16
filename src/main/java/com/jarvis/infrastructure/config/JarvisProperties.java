@@ -18,12 +18,29 @@ public record JarvisProperties(
         @DefaultValue Usuario usuario,
         @DefaultValue Pessoas pessoas,
         @DefaultValue Ambiente ambiente,
+        @DefaultValue Diario diario,
         @DefaultValue Conhecimento conhecimento,
         @DefaultValue GitHub github,
         @DefaultValue Cerebro cerebro,
         @DefaultValue Ouvido ouvido,
         @DefaultValue Voz voz,
-        @DefaultValue Audio audio) {
+        @DefaultValue Audio audio,
+        @DefaultValue Backup backup) {
+
+    /** Backup agendado da pasta de dados. */
+    public record Backup(
+            @DefaultValue("true") boolean ativo,
+            @DefaultValue("data") String origem,
+            @DefaultValue("backups") String destino,
+            @DefaultValue("0 0 21 * * *") String cron,
+            @DefaultValue("14") int manter,
+            @DefaultValue("true") boolean aoFechar,
+            @DefaultValue("24") int idadeMaximaHoras) {
+    }
+
+    /** Diário persistente de palavras-chave das conversas. */
+    public record Diario(@DefaultValue("data/privado/diario.json") String arquivo) {
+    }
 
     public record Memory(@DefaultValue("30") int maxMessages) {
     }

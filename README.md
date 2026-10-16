@@ -62,7 +62,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 10 | Escuta ambiente: separa a sua voz das outras, aprende ciclos e rotinas | Concluída |
 | 11–14 | Lembretes e hábitos, Arquivos, pontes MCP, Finanças | Planejadas (veja o Roadmap) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **314 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **334 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -137,7 +137,7 @@ Como funciona:
 **Privacidade, por construção:**
 
 - Só funciona com o **ouvido local** (Whisper local). Se o ouvido passar a ser de nuvem, a escuta se desliga sozinha; o áudio de terceiros nunca vai para a nuvem.
-- Do que os outros dizem, o Jarvis guarda **apenas palavras-chave, em memória, por no máximo 6 horas**. Nunca áudio, nunca frases. Trechos com senhas, chaves ou cartões são descartados, e frases com assuntos sensíveis (saúde, religião...) nem viram palavra-chave.
+- Do que os outros dizem, o Jarvis guarda **apenas palavras-chave**. Nunca áudio, nunca frases. Ficam em memória por até 6 horas e, quando a conversa acaba (ou você desliga a escuta), vão para o **diário em disco** (`data/privado/diario.json`, veja "Diário e backup"), ligadas à pessoa ou à "voz a". Trechos com senhas, chaves ou cartões são descartados, e frases com assuntos sensíveis (saúde, religião...) nem viram palavra-chave.
 - **Nenhuma impressão de voz de terceiros** é guardada: os rótulos e as medidas somem ao fechar o app.
 - Com cérebro na nuvem, as perguntas sobre vozes não incluem palavra-chave nenhuma.
 
@@ -245,6 +245,7 @@ Nenhum segredo fica no código: o `application.yml` lê tudo de variáveis de am
 | `JARVIS_EMBEDDING_MODEL` | Modelo de embeddings do Ollama | `nomic-embed-text` |
 | `JARVIS_NOME_DO_USUARIO` | Como o Jarvis chama você nas fichas | `Você` |
 | `JARVIS_ESCUTA_AMBIENTE_AO_ABRIR` | Já abre com a escuta ambiente ligada | `false` |
+| `JARVIS_BACKUP_DESTINO` | Pasta dos backups (use outro disco, ex.: `D:/JarvisBackups`) | `backups` |
 
 Outras opções (no `application.yml`): `jarvis.seguranca.ativo`, `jarvis.pessoas.bloquear-dados-sensiveis`, `jarvis.pessoas.enviar-para-nuvem`, `jarvis.pessoas.perguntas-por-vez`, `jarvis.pessoas.horas-entre-perguntas-iguais`.
 
@@ -312,7 +313,7 @@ O `GeneralJarvis` é uma interface; a `FabricaDeGeneraisLangChain` cria, sob dem
 | GitHub | `criarRepositorioGitHub` |
 | Memória | `lembrarSobreUsuario`, `esquecerMemoria`, `listarMemorias`, `buscarNasMemorias` |
 | Conhecimento | `buscarNosMeusDocumentos`, `anotar`, `atualizarIndiceDaPasta`, `listarFontes`, `esquecerFonte` |
-| Pessoas | `registrarPessoa`, `registrarObservacaoSobrePessoa`, `consultarPessoas`, `esquecerPessoa` |
+| Pessoas | `registrarPessoa`, `registrarObservacaoSobrePessoa`, `consultarPessoas`, `consultarAssuntosRecentes`, `esquecerPessoa` |
 | Ambiente | `controlarEscutaAmbiente`, `identificarVoz`, `consultarRotinas` |
 
 Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas. Um modelo local de 8B escolhe bem entre poucas ferramentas e erra entre 24, então o Jarvis **não entrega as 24 de uma vez**:
@@ -322,6 +323,22 @@ Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas.
 3. **Janela de contexto de verdade.** O padrão do Ollama é uma janela pequena que corta o prompt em silêncio. O Jarvis pede `num_ctx` de 8192 (`jarvis.cerebro.ollama.contexto`) e temperatura 0,2. Uso de VRAM com isso é modesto para a sua RTX 4060 Ti.
 
 **O que isso não garante:** o roteador e a montagem do prompt têm testes; o comportamento do `llama3.1:8b` com eles **não foi testado** (o ambiente de desenvolvimento não roda o Ollama). Se ele ainda errar, o caminho barato é um modelo local melhor em ferramentas (por exemplo `qwen2.5:7b` ou `qwen3:8b`, via `JARVIS_OLLAMA_MODEL`; sugestão minha, não medida), e só em último caso Claude ou Groq (aí os dados de pessoas ficam ocultos, a menos que você libere).
+
+## Diário e backup
+
+**Diário.** O que você conversa com o Jarvis e o que o microfone capta deixa um rastro em **disco**, não só na memória: `data/privado/diario.json`, com data, quem estava na conversa e até 8 palavras-chave. Nunca frases, nunca áudio; mensagens com senha, CPF ou cartão não entram. Guarda até 3000 anotações e 365 dias. Para ver, pergunte "sobre o que andei falando esta semana?" ou "o que a Bia costuma conversar?" (ferramenta `consultarAssuntosRecentes`, só com cérebro local, como o resto dos dados de pessoas).
+
+**Backup agendado.** O próprio Jarvis copia a pasta `data/` inteira (pessoas, memória, diário, ciclos, demandas, documentos) para um `.zip` em `jarvis-backup-AAAAMMDD-HHMMSS-mmm.zip`:
+- todo dia às 21h (`jarvis.backup.cron`, formato do Spring: segundos minutos horas dia mês dia-da-semana);
+- ao abrir o Jarvis, se o último backup tem mais de 24 h e houve mudanças (o PC pode ter ficado desligado às 21h);
+- ao fechar o Jarvis;
+- quando você pedir: "faça um backup" (por voz ou texto) e "quando foi o último backup?".
+
+Só cria um novo se algo mudou (exceto quando você pede), confere o .zip antes de aceitá-lo e guarda os últimos 14 (`jarvis.backup.manter`). **Aponte o destino para o outro SSD** com `JARVIS_BACKUP_DESTINO=D:/JarvisBackups`: um backup no mesmo disco não protege de falha do disco. A pasta de destino é trancada como a de dados.
+
+**Para restaurar:** feche o Jarvis e extraia o .zip desejado dentro da pasta onde fica `data/` (o .zip já traz o caminho `data/...`), substituindo os arquivos.
+
+**Limites honestos:** o backup **não é criptografado** (tem tanto dado sensível quanto a pasta original); o Jarvis avisa no log se o destino parece uma pasta sincronizada com a nuvem (OneDrive, Google Drive, Dropbox). Ele não fala com o Google Drive por API; se quiser a nuvem, a saída segura é criptografar o .zip antes (BitLocker, 7-Zip com senha). Backup no mesmo computador também não protege de roubo ou incêndio: de vez em quando leve uma cópia para fora. O agendamento, o zip e a limpeza dos antigos têm testes; o cron em si e a trava de pasta no Windows não foram executados aqui.
 
 ## Volume dos outros programas
 

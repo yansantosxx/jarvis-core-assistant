@@ -20,6 +20,12 @@ import com.jarvis.domain.demanda.DemandaService;
 import com.jarvis.domain.github.GitHubGateway;
 import com.jarvis.domain.memoria.MemoriaRepository;
 import com.jarvis.domain.pessoa.Indagador;
+import com.jarvis.domain.diario.DiarioDeConversas;
+import com.jarvis.domain.diario.DiarioRepository;
+import com.jarvis.infrastructure.backup.AgendadorDeBackup;
+import com.jarvis.infrastructure.backup.ServicoDeBackup;
+import com.jarvis.infrastructure.persistence.json.JsonDiarioRepository;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import com.jarvis.domain.general.FabricaDeGenerais;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
@@ -97,6 +103,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * daqui e os beans com {@code @Tool} do grupo que a mensagem exige.
  */
 @Configuration
+@EnableScheduling
 @EnableConfigurationProperties(JarvisProperties.class)
 public class JarvisConfiguration {
 
@@ -171,6 +178,46 @@ public class JarvisConfiguration {
                 ProtecaoDeDiretorios.doSistema(Path.of(propriedades.seguranca().raiz()), Path.of(".gitignore")).proteger();
             }
         };
+    }
+
+    // --- Diário e backup ----------------------------------------------------------------
+
+    @Bean
+    DiarioRepository diarioRepository(ObjectMapper mapper, JarvisProperties propriedades) {
+        return new JsonDiarioRepository(mapper, Path.of(propriedades.diario().arquivo()));
+    }
+
+    @Bean
+    DiarioDeConversas diarioDeConversas(DiarioRepository repositorio, Clock clock, PessoaService pessoas) {
+        return new DiarioDeConversas(repositorio, clock, () -> pessoas.listar().stream()
+                .filter(p -> !PessoaService.ID_PROTAGONISTA.equals(p.id()))
+                .map(Pessoa::nome)
+                .toList());
+    }
+
+    @Bean
+    ServicoDeBackup servicoDeBackup(JarvisProperties propriedades, Clock clock) {
+        JarvisProperties.Backup b = propriedades.backup();
+        Path destino = Path.of(b.destino());
+        if (ServicoDeBackup.pareceNuvem(destino)) {
+            org.slf4j.LoggerFactory.getLogger(JarvisConfiguration.class).warn(
+                    "A pasta de backups {} parece sincronizada com a nuvem e o backup não é criptografado: seus dados pessoais iriam para lá em texto aberto.", destino);
+        }
+        return new ServicoDeBackup(Path.of(b.origem()), destino, b.manter(), clock,
+                () -> ProtecaoDeDiretorios.doSistema(destino, Path.of(".gitignore")).proteger());
+    }
+
+    @Bean
+    AgendadorDeBackup agendadorDeBackup(ServicoDeBackup servico, JarvisProperties propriedades,
+                                        @Qualifier("jarvisExecutor") ExecutorService executor) {
+        JarvisProperties.Backup b = propriedades.backup();
+        return new AgendadorDeBackup(servico, b.ativo() && b.aoFechar(), Duration.ofHours(b.idadeMaximaHoras()), executor, b.ativo());
+    }
+
+    /** Ao abrir, faz um backup em segundo plano se o último estiver velho e houver mudanças. */
+    @Bean
+    ApplicationRunner backupAoAbrir(AgendadorDeBackup agendador) {
+        return argumentos -> agendador.aoAbrir();
     }
 
     // --- Demandas -----------------------------------------------------------------------
@@ -334,10 +381,10 @@ public class JarvisConfiguration {
                                                 CiclosRepository ciclosRepository, PessoaService pessoas,
                                                 SeletorDeProvedor<SpeechToText> seletorOuvido,
                                                 @Qualifier("ambienteExecutor") ThreadPoolExecutor executor,
-                                                Clock clock, JarvisProperties propriedades) {
+                                                Clock clock, JarvisProperties propriedades, DiarioDeConversas diario) {
         return new EscutaAmbienteService(captura, transcritor, leitor, perfil, perfilRepository, ciclos,
                 ciclosRepository, pessoas, () -> seletorOuvido.ativo().gratuitoLocal(),
-                propriedades.ambiente().permitida(), propriedades.pessoas().bloquearDadosSensiveis(), executor, clock);
+                propriedades.ambiente().permitida(), propriedades.pessoas().bloquearDadosSensiveis(), executor, clock, diario);
     }
 
     /** Liga a escuta ambiente ao abrir, se o usuário pediu (jarvis.ambiente.iniciar-ligada). Em segundo plano; falha só vira aviso. */
