@@ -4,6 +4,8 @@ import com.jarvis.domain.ambiente.EscutaAmbienteService;
 import com.jarvis.domain.conhecimento.ConhecimentoService;
 import com.jarvis.domain.backup.ControleDeBackup;
 import com.jarvis.domain.diario.DiarioDeConversas;
+import com.jarvis.domain.impedimento.ExplicadorDeFalhas;
+import com.jarvis.domain.impedimento.RegistroDeImpedimentos;
 import com.jarvis.domain.general.FabricaDeGenerais;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
@@ -45,6 +47,7 @@ public class JarvisApplicationService {
     private final EscutaAmbienteService escutaAmbiente;
     private final ComandosRapidos comandosRapidos;
     private final DiarioDeConversas diario;
+    private final RegistroDeImpedimentos impedimentos;
     private final MicrophoneRecorder microfone;
     private final SpeechToText transcritor;
     private final TextToSpeech sintetizador;
@@ -57,7 +60,9 @@ public class JarvisApplicationService {
                                     ContextoPessoalService contextoPessoal, EscutaAmbienteService escutaAmbiente,
                                     MicrophoneRecorder microfone, SpeechToText transcritor,
                                     TextToSpeech sintetizador, AudioPlayer reprodutor,
-                                    AtenuadorDeVolume atenuador, DiarioDeConversas diario, ControleDeBackup backup) {
+                                    AtenuadorDeVolume atenuador, DiarioDeConversas diario, ControleDeBackup backup,
+                                    RegistroDeImpedimentos impedimentos) {
+        this.impedimentos = impedimentos;
         this.generais = generais;
         this.roteador = roteador;
         this.montador = montador;
@@ -66,7 +71,7 @@ public class JarvisApplicationService {
         this.limites = limites;
         this.contextoPessoal = contextoPessoal;
         this.escutaAmbiente = escutaAmbiente;
-        this.comandosRapidos = new ComandosRapidos(escutaAmbiente, backup);
+        this.comandosRapidos = new ComandosRapidos(escutaAmbiente, backup, () -> impedimentos.resumo(8));
         this.diario = diario;
         this.microfone = microfone;
         this.transcritor = transcritor;
@@ -103,8 +108,12 @@ public class JarvisApplicationService {
             diario.registrarMensagemDoUsuario(pergunta); // palavras-chave em disco; nunca falha
             return texto;
         } catch (RuntimeException e) {
-            atenuador.restaurar(); // se o modelo falhou, o usuário não fica com a música baixa
-            throw e;
+            // se o modelo falhou, o usuário não fica com a música baixa e ouve o que houve e o que fazer, não um erro cru
+            atenuador.restaurar();
+            log.warn("A conversa falhou", e);
+            ExplicadorDeFalhas.Explicacao explicacao = ExplicadorDeFalhas.explicar(e);
+            impedimentos.registrar("cérebro", pergunta, explicacao.motivo(), explicacao.proximoPasso());
+            return explicacao.texto();
         }
     }
 

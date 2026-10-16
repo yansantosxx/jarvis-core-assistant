@@ -62,7 +62,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 10 | Escuta ambiente: separa a sua voz das outras, aprende ciclos e rotinas | Concluída |
 | 11–14 | Lembretes e hábitos, Arquivos, pontes MCP, Finanças | Planejadas (veja o Roadmap) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **334 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **347 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -323,6 +323,16 @@ Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas.
 3. **Janela de contexto de verdade.** O padrão do Ollama é uma janela pequena que corta o prompt em silêncio. O Jarvis pede `num_ctx` de 8192 (`jarvis.cerebro.ollama.contexto`) e temperatura 0,2. Uso de VRAM com isso é modesto para a sua RTX 4060 Ti.
 
 **O que isso não garante:** o roteador e a montagem do prompt têm testes; o comportamento do `llama3.1:8b` com eles **não foi testado** (o ambiente de desenvolvimento não roda o Ollama). Se ele ainda errar, o caminho barato é um modelo local melhor em ferramentas (por exemplo `qwen2.5:7b` ou `qwen3:8b`, via `JARVIS_OLLAMA_MODEL`; sugestão minha, não medida), e só em último caso Claude ou Groq (aí os dados de pessoas ficam ocultos, a menos que você libere).
+
+## Quando o Jarvis não sabe ou não consegue
+
+Regra de casa: o Jarvis fala o que houve e o que fazer, em vez de fingir ou mostrar um erro cru.
+- **Instrução ao modelo:** ele deve admitir o que não sabe, o que não pode e o que falta (ferramenta, permissão, dado, configuração), separar fato de suposição e dizer o que precisaria ser desenvolvido. Isso é uma instrução: o `llama3.1:8b` pode falhar em cumpri-la, então não é garantia.
+- **Garantido pelo código:** se o cérebro falha (Ollama fechado, modelo não baixado, modelo sem suporte a ferramentas, tempo esgotado, chave recusada, limite de uso, conversa grande demais), a resposta é uma explicação em português com o próximo passo, por exemplo "o Ollama não está rodando, abra o aplicativo". Erros desconhecidos são assumidos como tal, com o tipo do erro.
+- **Ferramentas:** toda recusa de uma ferramenta (horário em conflito, id inexistente, token ausente...) já voltava como texto para o modelo explicar.
+- **Caderno de impedimentos:** tudo isso é anotado em `data/privado/impedimentos.json` (quando, onde, trecho curto do pedido sem segredos, motivo, o que fazer; até 200). Pergunte "o que você não conseguiu fazer?" ou "quais foram os impedimentos?" e ele lista os últimos. É a sua lista para decidir o que evoluir. Entra no backup.
+
+**Limite honesto:** quando o próprio modelo diz "não posso", isso não é anotado no caderno (só o código sabe das falhas técnicas). Se ele recusar algo que devia conseguir, me conte para eu ajustar o roteador ou os exemplos.
 
 ## Diário e backup
 

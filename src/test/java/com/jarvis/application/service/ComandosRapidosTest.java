@@ -142,4 +142,15 @@ class ComandosRapidosTest {
         assertTrue(c.interpretar("fale sobre backup").isEmpty());
         assertEquals(List.of("fazer", "fazer", "situacao"), chamadas);
     }
+
+    @Test
+    void perguntarOQueNaoDeuCertoMostraOsImpedimentos() {
+        ComandosRapidos c = new ComandosRapidos(null, null, () -> "lista");
+
+        assertEquals("lista", c.interpretar("o que você não conseguiu fazer?").orElseThrow());
+        assertEquals("lista", c.interpretar("quais foram os impedimentos").orElseThrow());
+        assertEquals("lista", c.interpretar("mostre os últimos erros").orElseThrow());
+        assertTrue(c.interpretar("quais erros de português tem nesse texto aqui?").isEmpty());
+        assertTrue(c.interpretar("eu não consegui dormir").isEmpty());
+    }
 }

@@ -26,6 +26,9 @@ import com.jarvis.infrastructure.backup.AgendadorDeBackup;
 import com.jarvis.infrastructure.backup.ServicoDeBackup;
 import com.jarvis.infrastructure.persistence.json.JsonDiarioRepository;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import com.jarvis.domain.impedimento.RegistroDeImpedimentos;
+import com.jarvis.infrastructure.persistence.json.JsonImpedimentoRepository;
+import com.jarvis.infrastructure.tool.ToolSupport;
 import com.jarvis.domain.general.FabricaDeGenerais;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
@@ -178,6 +181,16 @@ public class JarvisConfiguration {
                 ProtecaoDeDiretorios.doSistema(Path.of(propriedades.seguranca().raiz()), Path.of(".gitignore")).proteger();
             }
         };
+    }
+
+    // --- Impedimentos ---------------------------------------------------------------------
+
+    @Bean
+    RegistroDeImpedimentos registroDeImpedimentos(ObjectMapper mapper, JarvisProperties propriedades, Clock clock) {
+        RegistroDeImpedimentos registro = new RegistroDeImpedimentos(
+                new JsonImpedimentoRepository(mapper, Path.of(propriedades.impedimentos().arquivo())), clock);
+        ToolSupport.registrarImpedimentosEm(registro); // recusas e falhas das ferramentas também são anotadas
+        return registro;
     }
 
     // --- Diário e backup ----------------------------------------------------------------

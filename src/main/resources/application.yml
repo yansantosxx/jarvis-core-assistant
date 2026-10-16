@@ -47,6 +47,10 @@ jarvis:
     ao-fechar: true
     idade-maxima-horas: 24
 
+  # --- Impedimentos: o que o Jarvis nao conseguiu fazer e por que (para voce evoluir o sistema) ---
+  impedimentos:
+    arquivo: data/privado/impedimentos.json
+
   # --- Diario: palavras-chave das conversas, guardadas em disco (nunca frases) -------
   diario:
     arquivo: data/privado/diario.json

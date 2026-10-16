@@ -33,16 +33,42 @@ public class ComandosRapidos {
     private static final Set<String> SITUACAO_DO_BACKUP = Set.of("quando", "ultimo", "ultima", "status", "situacao", "existe", "tem");
 
     private final EscutaAmbienteService escuta;
+    private static final Set<String> PEDIR_LISTA = Set.of("quais", "mostre", "mostra", "ver", "liste", "lista", "ultimos", "ultimas",
+            "recentes", "foram", "houve");
+
     private final ControleDeBackup backup;
+    private final java.util.function.Supplier<String> impedimentos;
 
     public ComandosRapidos(EscutaAmbienteService escuta) {
-        this(escuta, null);
+        this(escuta, null, null);
     }
 
     /** @param backup pode ser {@code null}: sem ele, o comando de backup segue para o modelo */
     public ComandosRapidos(EscutaAmbienteService escuta, ControleDeBackup backup) {
+        this(escuta, backup, null);
+    }
+
+    /** @param impedimentos devolve o texto dos últimos impedimentos; {@code null} = o comando segue para o modelo */
+    public ComandosRapidos(EscutaAmbienteService escuta, ControleDeBackup backup, java.util.function.Supplier<String> impedimentos) {
         this.escuta = escuta;
         this.backup = backup;
+        this.impedimentos = impedimentos;
+    }
+
+    private Optional<String> interpretarImpedimentos(String[] palavras) {
+        if (impedimentos == null || palavras.length > MAXIMO_DE_PALAVRAS) {
+            return Optional.empty();
+        }
+        Set<String> conjunto = Set.of(palavras);
+        boolean impedimento = conjunto.contains("impedimento") || conjunto.contains("impedimentos");
+        boolean erros = conjunto.contains("erros") || conjunto.contains("falhas");
+        boolean pedeLista = conjunto.stream().anyMatch(PEDIR_LISTA::contains);
+        boolean recentes = conjunto.contains("ultimos") || conjunto.contains("ultimas") || conjunto.contains("recentes");
+        boolean naoConseguiu = conjunto.contains("nao") && conjunto.contains("conseguiu");
+        if ((impedimento && pedeLista) || (erros && recentes) || naoConseguiu) {
+            return Optional.of(impedimentos.get());
+        }
+        return Optional.empty();
     }
 
     private Optional<String> interpretarBackup(String[] palavras) {
@@ -65,6 +91,10 @@ public class ComandosRapidos {
         Optional<String> deBackup = interpretarBackup(palavras);
         if (deBackup.isPresent()) {
             return deBackup;
+        }
+        Optional<String> deImpedimentos = interpretarImpedimentos(palavras);
+        if (deImpedimentos.isPresent()) {
+            return deImpedimentos;
         }
         if (palavras.length == 0 || palavras.length > MAXIMO_DE_PALAVRAS || Arrays.stream(palavras).noneMatch(ASSUNTO::contains)) {
             return Optional.empty();

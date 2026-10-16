@@ -19,6 +19,7 @@ public record JarvisProperties(
         @DefaultValue Pessoas pessoas,
         @DefaultValue Ambiente ambiente,
         @DefaultValue Diario diario,
+        @DefaultValue Impedimentos impedimentos,
         @DefaultValue Conhecimento conhecimento,
         @DefaultValue GitHub github,
         @DefaultValue Cerebro cerebro,
@@ -36,6 +37,10 @@ public record JarvisProperties(
             @DefaultValue("14") int manter,
             @DefaultValue("true") boolean aoFechar,
             @DefaultValue("24") int idadeMaximaHoras) {
+    }
+
+    /** Caderno do que o Jarvis não conseguiu fazer. */
+    public record Impedimentos(@DefaultValue("data/privado/impedimentos.json") String arquivo) {
     }
 
     /** Diário persistente de palavras-chave das conversas. */
