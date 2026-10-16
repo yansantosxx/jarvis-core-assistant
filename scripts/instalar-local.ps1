@@ -10,7 +10,7 @@
   qual passo e o README tem os mesmos passos feitos a mao.
 
   Nao instala JDK, Maven nem Ollama sozinho (so avisa o que falta). Use -InstalarFerramentas
-  para o script tentar instalar JDK 21 e Ollama com o winget.
+  para o script tentar instalar JDK 21, Maven e Ollama com o winget (depois FECHE e reabra o PowerShell, para o PATH atualizar).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\instalar-local.ps1
@@ -54,6 +54,7 @@ if (-not (Tem 'ollama')) { $faltando += 'ollama' }
 
 if ($faltando.Count -gt 0 -and $InstalarFerramentas -and (Tem 'winget')) {
     if ($faltando -contains 'java') { winget install --id EclipseAdoptium.Temurin.21.JDK -e --accept-source-agreements --accept-package-agreements }
+    if ($faltando -contains 'mvn') { winget install --id Apache.Maven -e --accept-source-agreements --accept-package-agreements }
     if ($faltando -contains 'ollama') { winget install --id Ollama.Ollama -e --accept-source-agreements --accept-package-agreements }
     Write-Host '    Feche e abra o terminal para o PATH atualizar, depois rode este script de novo.' -ForegroundColor Yellow
     exit 0
@@ -64,7 +65,7 @@ if ($faltando.Count -gt 0) {
     Write-Host '      winget install EclipseAdoptium.Temurin.21.JDK'
     Write-Host '      winget install Apache.Maven      (se nao achar, baixe em https://maven.apache.org/download.cgi)'
     Write-Host '      winget install Ollama.Ollama'
-    Write-Host '    Ou rode este script com -InstalarFerramentas (JDK e Ollama).'
+    Write-Host '    Ou rode este script com -InstalarFerramentas (JDK, Maven e Ollama; depois feche e reabra o PowerShell).'
 }
 
 New-Item -ItemType Directory -Force -Path $tools | Out-Null
