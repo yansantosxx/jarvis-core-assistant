@@ -1,0 +1,12 @@
+target/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.log
+*.class
+*.env
+.env*
+application-local.yml
+*.tmp
+jarvis-recording-*.wav

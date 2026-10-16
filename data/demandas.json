@@ -1,0 +1,37 @@
+[
+  {
+    "id": "DEM-001",
+    "titulo": "Corrigir falha no login do portal",
+    "descricao": "Usuarios relatam erro 500 ao autenticar com SSO. Investigar logs do servico de autenticacao.",
+    "prioridade": "ALTA",
+    "status": "EM_ANDAMENTO"
+  },
+  {
+    "id": "DEM-002",
+    "titulo": "Atualizar documentacao da API",
+    "descricao": "Revisar os endpoints de pagamentos e publicar a nova versao no portal de desenvolvedores.",
+    "prioridade": "MEDIA",
+    "status": "PENDENTE"
+  },
+  {
+    "id": "DEM-003",
+    "titulo": "Migrar pipeline de CI para GitHub Actions",
+    "descricao": "Substituir o job legado do Jenkins e validar os testes de integracao.",
+    "prioridade": "ALTA",
+    "status": "PENDENTE"
+  },
+  {
+    "id": "DEM-004",
+    "titulo": "Renovar certificado do ambiente de homologacao",
+    "descricao": "Certificado expira em 30 dias. Solicitar renovacao a equipe de infraestrutura.",
+    "prioridade": "BAIXA",
+    "status": "PENDENTE"
+  },
+  {
+    "id": "DEM-005",
+    "titulo": "Relatorio mensal de custos de nuvem",
+    "descricao": "Consolidar custos por projeto e enviar ao financeiro.",
+    "prioridade": "MEDIA",
+    "status": "CONCLUIDA"
+  }
+]

@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: jarvis-core-assistant
+  main:
+    web-application-type: none
+    banner-mode: off
+
+# ---------------------------------------------------------------------------
+# LangChain4j - Claude (Anthropic). Chave lida da variavel de ambiente.
+# ---------------------------------------------------------------------------
+langchain4j:
+  anthropic:
+    chat-model:
+      api-key: ${ANTHROPIC_API_KEY}
+      model-name: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
+      temperature: 0.3
+      max-tokens: 2048
+      timeout: 60s
+      max-retries: 2
+      log-requests: false
+      log-responses: false
+
+# ---------------------------------------------------------------------------
+# Configuracoes proprias do Jarvis
+# ---------------------------------------------------------------------------
+jarvis:
+  memory:
+    max-messages: 30
+
+  demandas:
+    path: ${JARVIS_DEMANDAS_PATH:data/demandas.json}
+
+  github:
+    token: ${GITHUB_TOKEN}
+
+  openai:
+    api-key: ${OPENAI_API_KEY}
+    base-url: https://api.openai.com/v1
+    whisper:
+      model: whisper-1
+      language: pt
+
+  elevenlabs:
+    api-key: ${ELEVENLABS_API_KEY}
+    base-url: https://api.elevenlabs.io/v1
+    voice-id: ${ELEVENLABS_VOICE_ID}
+    model-id: eleven_multilingual_v2
+    output-format: mp3_44100_128
+
+  audio:
+    sample-rate: 16000
+    max-recording-seconds: 60
+
+logging:
+  level:
+    root: INFO
+    com.jarvis: DEBUG
