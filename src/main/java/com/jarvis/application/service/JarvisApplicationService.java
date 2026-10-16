@@ -2,8 +2,12 @@ package com.jarvis.application.service;
 
 import com.jarvis.domain.ambiente.EscutaAmbienteService;
 import com.jarvis.domain.conhecimento.ConhecimentoService;
-import com.jarvis.domain.general.GeneralJarvis;
+import com.jarvis.domain.general.FabricaDeGenerais;
+import com.jarvis.domain.general.Grupo;
+import com.jarvis.domain.general.MontadorDePrompt;
+import com.jarvis.domain.general.RoteadorDeIntencao;
 import com.jarvis.domain.memoria.MemoriaService;
+import com.jarvis.domain.voice.AtenuadorDeVolume;
 import com.jarvis.domain.voice.AudioPlayer;
 import com.jarvis.domain.voice.MicrophoneRecorder;
 import com.jarvis.domain.voice.SpeechToText;
@@ -16,6 +20,8 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Casos de uso do Jarvis, chamados pela interface: conversar com o General, gravar e transcrever
@@ -27,32 +33,42 @@ public class JarvisApplicationService {
 
     private static final Logger log = LoggerFactory.getLogger(JarvisApplicationService.class);
 
-    private final GeneralJarvis general;
+    private final FabricaDeGenerais generais;
+    private final RoteadorDeIntencao roteador;
+    private final MontadorDePrompt montador;
     private final MemoriaService memoria;
     private final ConhecimentoService conhecimento;
     private final LimitesDoPrompt limites;
     private final ContextoPessoalService contextoPessoal;
     private final EscutaAmbienteService escutaAmbiente;
+    private final ComandosRapidos comandosRapidos;
     private final MicrophoneRecorder microfone;
     private final SpeechToText transcritor;
     private final TextToSpeech sintetizador;
     private final AudioPlayer reprodutor;
+    private final AtenuadorDeVolume atenuador;
 
-    public JarvisApplicationService(GeneralJarvis general, MemoriaService memoria,
+    public JarvisApplicationService(FabricaDeGenerais generais, RoteadorDeIntencao roteador, MontadorDePrompt montador,
+                                    MemoriaService memoria,
                                     ConhecimentoService conhecimento, LimitesDoPrompt limites,
                                     ContextoPessoalService contextoPessoal, EscutaAmbienteService escutaAmbiente,
                                     MicrophoneRecorder microfone, SpeechToText transcritor,
-                                    TextToSpeech sintetizador, AudioPlayer reprodutor) {
-        this.general = general;
+                                    TextToSpeech sintetizador, AudioPlayer reprodutor,
+                                    AtenuadorDeVolume atenuador) {
+        this.generais = generais;
+        this.roteador = roteador;
+        this.montador = montador;
         this.memoria = memoria;
         this.conhecimento = conhecimento;
         this.limites = limites;
         this.contextoPessoal = contextoPessoal;
         this.escutaAmbiente = escutaAmbiente;
+        this.comandosRapidos = new ComandosRapidos(escutaAmbiente);
         this.microfone = microfone;
         this.transcritor = transcritor;
         this.sintetizador = sintetizador;
         this.reprodutor = reprodutor;
+        this.atenuador = atenuador;
     }
 
     /** Envia a mensagem ao General Jarvis (que aciona os Tenentes se precisar) e devolve a resposta. */
@@ -62,9 +78,28 @@ public class JarvisApplicationService {
         }
         log.debug("Mensagem para o General: {} caracteres", mensagem.length());
         String pergunta = mensagem.trim();
-        ContextoPessoalService.ContextoPessoal pessoal = contextoPessoal.montar();
-        return general.conversar(pergunta, memoria.perfil(limites.caracteresDoPerfil()), contextoDosDocumentos(pergunta),
-                pessoal.pessoas(), pessoal.rotinas(), pessoal.perguntas());
+        // comandos de controle do próprio Jarvis (ex.: ligar a escuta ambiente) não passam pelo modelo: são instantâneos e não erram
+        Optional<String> resposta = comandosRapidos.interpretar(pergunta);
+        if (resposta.isPresent()) {
+            return resposta.get();
+        }
+        try {
+            // 1) quais Tenentes esta mensagem pede (sem modelo); 2) só o contexto que eles usam; 3) um General equipado só com eles
+            Set<Grupo> grupos = roteador.rotear(pergunta);
+            boolean conversaLivre = grupos.isEmpty();
+            boolean precisaDePessoas = conversaLivre || grupos.contains(Grupo.PESSOAS) || grupos.contains(Grupo.AMBIENTE);
+            ContextoPessoalService.ContextoPessoal pessoal = precisaDePessoas ? contextoPessoal.montar() : null;
+            String documentos = conversaLivre || grupos.contains(Grupo.CONHECIMENTO) ? contextoDosDocumentos(pergunta) : null;
+            String sistema = montador.montar(grupos, new MontadorDePrompt.Contexto(
+                    memoria.perfil(limites.caracteresDoPerfil()), documentos,
+                    pessoal == null ? null : pessoal.pessoas(), pessoal == null ? null : pessoal.rotinas(),
+                    pessoal == null ? null : pessoal.perguntas()));
+            log.debug("Grupos de ferramentas: {}; instruções: {} caracteres", grupos, sistema.length());
+            return generais.para(grupos).conversar(pergunta, sistema);
+        } catch (RuntimeException e) {
+            atenuador.restaurar(); // se o modelo falhou, o usuário não fica com a música baixa
+            throw e;
+        }
     }
 
     /** Trechos dos documentos do usuário relevantes para a pergunta; nunca derruba a conversa. */
@@ -79,7 +114,13 @@ public class JarvisApplicationService {
     }
 
     public void iniciarGravacao() {
-        microfone.iniciar();
+        atenuador.abaixar(); // quem está esperando resposta ouve melhor com o resto do PC mais baixo
+        try {
+            microfone.iniciar();
+        } catch (RuntimeException e) {
+            atenuador.restaurar();
+            throw e;
+        }
     }
 
     /** Para a gravação, transcreve (ouvido ativo) e apaga o arquivo temporário. */
@@ -88,6 +129,9 @@ public class JarvisApplicationService {
         try {
             escutaAmbiente.aprenderVozDoUsuario(wav); // melhora a separação entre você e os outros; nunca falha
             return transcritor.transcrever(wav);
+        } catch (RuntimeException e) {
+            atenuador.restaurar();
+            throw e;
         } finally {
             try {
                 Files.deleteIfExists(wav);
@@ -103,7 +147,12 @@ public class JarvisApplicationService {
         if (falavel.isEmpty()) {
             return;
         }
-        reprodutor.reproduzir(sintetizador.sintetizar(falavel));
+        atenuador.abaixar(); // já abaixado desde a gravação por voz; aqui cobre respostas faladas de mensagens digitadas
+        try {
+            reprodutor.reproduzir(sintetizador.sintetizar(falavel));
+        } finally {
+            atenuador.restaurar();
+        }
     }
 
     /** Liga ou desliga a escuta ambiente e devolve o estado em texto. Pode bloquear: chame fora da thread da interface. */
@@ -127,5 +176,6 @@ public class JarvisApplicationService {
     public void encerrar() {
         microfone.cancelar();
         reprodutor.parar();
+        atenuador.restaurar();
     }
 }

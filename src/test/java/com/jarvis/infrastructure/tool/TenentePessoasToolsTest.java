@@ -26,31 +26,31 @@ class TenentePessoasToolsTest {
     void cadastraObservaEConsultaUmaPessoa(@TempDir Path pasta) {
         TenentePessoasTools tools = ferramentas(pasta, true);
 
-        String cadastro = tools.registrarPessoa("Maria", "irmã", "cuidadora", "faz mestrado");
+        String cadastro = tools.registrarPessoa("Maria", "irmã", "", "cuidadora", "faz mestrado");
         String costume = tools.registrarObservacaoSobrePessoa("Maria", "COSTUME", "liga aos domingos", "");
         String interacao = tools.registrarObservacaoSobrePessoa("Maria", "interação", "discutimos o horário da viagem", "tenso");
         String ficha = tools.consultarPessoas("Maria");
 
-        assertEquals("Cadastrada: PES-001 | Maria | Família | Cuidador", cadastro);
+        assertEquals("Cadastrada: PES-001 | Maria | Família | Coadjuvante | Cuidador", cadastro);
         assertEquals("Anotado sobre Maria (costume).", costume);
         assertEquals("Anotado sobre Maria (interacao).", interacao);
         assertTrue(ficha.contains("Costumes: liga aos domingos"));
         assertTrue(ficha.contains("Interações: 1 (0 boas, 0 neutras, 1 tensas)"));
-        assertTrue(tools.registrarPessoa("Maria", "", "", "").startsWith("Atualizada: PES-001"));
+        assertTrue(tools.registrarPessoa("Maria", "", "", "", "").startsWith("Atualizada: PES-001"));
     }
 
     @Test
     void definirOArquetipoDoProprioUsuarioComEu(@TempDir Path pasta) {
         TenentePessoasTools tools = ferramentas(pasta, true);
 
-        assertEquals("Atualizada: PES-000 | Yan | Você | Herói", tools.registrarPessoa("eu", "", "herói", ""));
-        assertTrue(tools.consultarPessoas("").contains("PES-000 | Yan | Você | Herói"));
+        assertEquals("Atualizada: PES-000 | Yan | Você | Protagonista | Herói", tools.registrarPessoa("eu", "", "", "herói", ""));
+        assertTrue(tools.consultarPessoas("").contains("PES-000 | Yan | Você | Protagonista | Herói"));
     }
 
     @Test
     void errosViramTextoParaOGeneralExplicar(@TempDir Path pasta) {
         TenentePessoasTools tools = ferramentas(pasta, true);
-        tools.registrarPessoa("Ana", "amiga", "", "");
+        tools.registrarPessoa("Ana", "amiga", "", "", "");
 
         assertTrue(tools.registrarObservacaoSobrePessoa("Ana", "COSTUME", "vai à igreja", "").contains("dados sensíveis"));
         assertTrue(tools.registrarObservacaoSobrePessoa("Ana", "OUTRO", "algo", "").contains("TRACO, COSTUME ou INTERACAO"));
@@ -62,7 +62,7 @@ class TenentePessoasToolsTest {
     @Test
     void consultaFicaBloqueadaComCerebroNaNuvem(@TempDir Path pasta) {
         TenentePessoasTools local = ferramentas(pasta, true);
-        local.registrarPessoa("Maria", "irmã", "cuidadora", "");
+        local.registrarPessoa("Maria", "irmã", "", "cuidadora", "");
 
         TenentePessoasTools nuvem = ferramentas(pasta, false);
 
@@ -80,7 +80,7 @@ class TenentePessoasToolsTest {
     @Test
     void esquecerRemoveEmDefinitivo(@TempDir Path pasta) {
         TenentePessoasTools tools = ferramentas(pasta, true);
-        tools.registrarPessoa("Maria", "irmã", "", "");
+        tools.registrarPessoa("Maria", "irmã", "", "", "");
 
         assertTrue(tools.esquecerPessoa("Maria").startsWith("Esquecida: PES-001"));
         assertEquals("Ainda não conheço ninguém.", tools.consultarPessoas(""));

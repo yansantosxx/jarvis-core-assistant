@@ -60,7 +60,7 @@ class TenenteAmbienteToolsTest {
         };
         EscutaAmbienteService escuta = new EscutaAmbienteService(new CapturaNula(), t -> "", p -> null, new PerfilDeVoz(),
                 com.jarvis.domain.ambiente.RepositoriosNulos.perfil(), new CiclosDeRotina(relogio), com.jarvis.domain.ambiente.RepositoriosNulos.ciclos(), new PessoaService(repo, relogio, "Yan", true),
-                () -> local, permitida, Runnable::run, relogio);
+                () -> local, permitida, true, Runnable::run, relogio);
         return new TenenteAmbienteTools(escuta, () -> cerebroLocal);
     }
 
@@ -75,7 +75,7 @@ class TenenteAmbienteToolsTest {
 
     @Test
     void recusasViramTextoClaro() {
-        assertTrue(ferramentas(false, true, true).controlarEscutaAmbiente("ligar").contains("jarvis.ambiente.permitida=true"));
+        assertTrue(ferramentas(false, true, true).controlarEscutaAmbiente("ligar").contains("bloqueada"));
         assertTrue(ferramentas(true, false, true).controlarEscutaAmbiente("ligar").contains("ouvido local"));
         assertTrue(ferramentas(true, true, true).controlarEscutaAmbiente("pular").contains("ligar, desligar ou status"));
     }

@@ -95,6 +95,7 @@ public class MainController {
         adicionar(MensagemChatDto.sistema("Olá, sou o Jarvis. Digite uma mensagem ou clique em Falar."));
         aplicarEstado(Estado.OCIOSO, "Pronto");
         recarregarPainel(false);
+        atualizarBotaoDoAmbiente();
     }
 
     // --- Eventos da interface -----------------------------------------------------------
@@ -245,6 +246,7 @@ public class MainController {
                 () -> servico.conversar(texto),
                 resposta -> {
                     adicionar(MensagemChatDto.jarvis(resposta));
+                    atualizarBotaoDoAmbiente(); // um comando de voz pode ter ligado/desligado a escuta
                     if (responderPorVoz) {
                         falar(resposta);
                     } else {

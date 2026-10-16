@@ -20,14 +20,33 @@ import com.jarvis.domain.demanda.DemandaService;
 import com.jarvis.domain.github.GitHubGateway;
 import com.jarvis.domain.memoria.MemoriaRepository;
 import com.jarvis.domain.pessoa.Indagador;
+import com.jarvis.domain.general.FabricaDeGenerais;
+import com.jarvis.domain.general.Grupo;
+import com.jarvis.domain.general.MontadorDePrompt;
+import com.jarvis.domain.general.RoteadorDeIntencao;
+import com.jarvis.domain.pessoa.Pessoa;
 import com.jarvis.domain.pessoa.PessoaRepository;
+import com.jarvis.infrastructure.general.FabricaDeGeneraisLangChain;
+import com.jarvis.infrastructure.general.LeitorDePrompts;
+import com.jarvis.infrastructure.tool.TenenteAgendaTools;
+import com.jarvis.infrastructure.tool.TenenteAmbienteTools;
+import com.jarvis.infrastructure.tool.TenenteConhecimentoTools;
+import com.jarvis.infrastructure.tool.TenenteDemandasTools;
+import com.jarvis.infrastructure.tool.TenenteGitHubTools;
+import com.jarvis.infrastructure.tool.TenenteMemoriaTools;
+import com.jarvis.infrastructure.tool.TenentePessoasTools;
+import java.util.EnumMap;
+import java.util.Map;
 import com.jarvis.domain.pessoa.PessoaService;
 import com.jarvis.domain.privacidade.PoliticaDePrivacidade;
 import com.jarvis.domain.provedor.SeletorDeProvedor;
 import com.jarvis.domain.voice.LeitorDeAudio;
 import com.jarvis.domain.voice.SpeechToText;
 import com.jarvis.domain.memoria.MemoriaService;
+import com.jarvis.domain.voice.AtenuadorDeVolume;
 import com.jarvis.domain.voice.AudioPlayer;
+import com.jarvis.infrastructure.voice.audio.AtenuadorDeVolumeWindows;
+import com.jarvis.infrastructure.voice.audio.AtenuadorNulo;
 import com.jarvis.domain.voice.MicrophoneRecorder;
 import com.jarvis.infrastructure.ambiente.JavaSoundCapturaContinua;
 import com.jarvis.infrastructure.ambiente.LeitorDeWav;
@@ -74,12 +93,61 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Liga o domínio (classes Java puras) às implementações da infraestrutura.
  * Cérebro, ouvido e voz (as "lâmpadas") ficam em {@link ProvedoresConfiguration}. O General
- * Jarvis ({@code @AiService}) recebe automaticamente o modelo de lá, o {@link ChatMemory}
- * daqui e os beans com {@code @Tool}.
+ * Jarvis é montado por {@link FabricaDeGeneraisLangChain}, com o modelo de lá, o {@link ChatMemory}
+ * daqui e os beans com {@code @Tool} do grupo que a mensagem exige.
  */
 @Configuration
 @EnableConfigurationProperties(JarvisProperties.class)
 public class JarvisConfiguration {
+
+    // --- General: roteamento, prompt e ferramentas por grupo -----------------------------
+
+    /** Escolhe os Tenentes de cada mensagem sem usar o modelo; conhece os nomes das pessoas cadastradas. */
+    @Bean
+    RoteadorDeIntencao roteadorDeIntencao(PessoaService pessoas) {
+        return new RoteadorDeIntencao(() -> pessoas.listar().stream()
+                .filter(p -> !PessoaService.ID_PROTAGONISTA.equals(p.id()))
+                .map(Pessoa::nome)
+                .toList());
+    }
+
+    /** Monta as instruções de cada mensagem dentro de ~1,7 caractere por token da janela do modelo. */
+    @Bean
+    MontadorDePrompt montadorDePrompt(JarvisProperties propriedades, Clock clock) {
+        int orcamento = (int) (propriedades.cerebro().ollama().contexto() * 1.7);
+        return new MontadorDePrompt(LeitorDePrompts::ler, clock, orcamento);
+    }
+
+    @Bean
+    FabricaDeGenerais fabricaDeGenerais(ChatModel modelo, ChatMemory memoria,
+                                        TenenteAgendaTools agenda, TenenteDemandasTools demandas,
+                                        TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
+                                        TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
+                                        TenenteAmbienteTools ambiente) {
+        Map<Grupo, Object> ferramentas = new EnumMap<>(Grupo.class);
+        ferramentas.put(Grupo.AGENDA, agenda);
+        ferramentas.put(Grupo.DEMANDAS, demandas);
+        ferramentas.put(Grupo.GITHUB, github);
+        ferramentas.put(Grupo.MEMORIA, memoriaTools);
+        ferramentas.put(Grupo.CONHECIMENTO, conhecimento);
+        ferramentas.put(Grupo.PESSOAS, pessoas);
+        ferramentas.put(Grupo.AMBIENTE, ambiente);
+        return new FabricaDeGeneraisLangChain(modelo, memoria, ferramentas);
+    }
+
+    /**
+     * Abaixa o volume dos outros programas enquanto o Jarvis ouve e responde. Só no Windows e se
+     * ligado; o processo auxiliar só sobe no primeiro uso. O Spring fecha (e restaura o volume) ao encerrar.
+     */
+    @Bean
+    AtenuadorDeVolume atenuadorDeVolume(JarvisProperties propriedades) {
+        JarvisProperties.Audio.Atenuacao a = propriedades.audio().atenuacao();
+        boolean windows = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
+        if (!a.ativo() || !windows) {
+            return new AtenuadorNulo();
+        }
+        return new AtenuadorDeVolumeWindows(AtenuadorDeVolumeWindows.comandoPadrao(a.script()), a.nivel(), a.limiteSegundos());
+    }
 
     @Bean
     Clock clock() {
@@ -269,7 +337,25 @@ public class JarvisConfiguration {
                                                 Clock clock, JarvisProperties propriedades) {
         return new EscutaAmbienteService(captura, transcritor, leitor, perfil, perfilRepository, ciclos,
                 ciclosRepository, pessoas, () -> seletorOuvido.ativo().gratuitoLocal(),
-                propriedades.ambiente().permitida(), executor, clock);
+                propriedades.ambiente().permitida(), propriedades.pessoas().bloquearDadosSensiveis(), executor, clock);
+    }
+
+    /** Liga a escuta ambiente ao abrir, se o usuário pediu (jarvis.ambiente.iniciar-ligada). Em segundo plano; falha só vira aviso. */
+    @Bean
+    ApplicationRunner iniciarEscutaAmbiente(EscutaAmbienteService escuta, JarvisProperties propriedades,
+                                            @Qualifier("jarvisExecutor") ExecutorService executor) {
+        return argumentos -> {
+            if (propriedades.ambiente().permitida() && propriedades.ambiente().iniciarLigada()) {
+                executor.execute(() -> {
+                    try {
+                        escuta.ligar();
+                    } catch (RuntimeException e) {
+                        org.slf4j.LoggerFactory.getLogger(JarvisConfiguration.class)
+                                .warn("Não consegui ligar a escuta ambiente ao abrir: {}", e.getMessage());
+                    }
+                });
+            }
+        };
     }
 
     // --- GitHub -------------------------------------------------------------------------

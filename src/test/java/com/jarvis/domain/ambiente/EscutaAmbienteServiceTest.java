@@ -40,10 +40,11 @@ class EscutaAmbienteServiceTest {
     private final PerfilDeVoz perfil = new PerfilDeVoz();
     private final CiclosDeRotina ciclos = new CiclosDeRotina(relogio);
     private boolean ouvidoLocal = true;
+    private boolean filtrarSensiveis = true;
 
     private EscutaAmbienteService servico(boolean permitida) {
         return new EscutaAmbienteService(captura, transcritor, leitor, perfil, perfilRepo, ciclos, ciclosRepo, pessoas,
-                () -> ouvidoLocal, permitida, Runnable::run, relogio);
+                () -> ouvidoLocal, permitida, filtrarSensiveis, Runnable::run, relogio);
     }
 
     private void calibrar() {
@@ -64,7 +65,7 @@ class EscutaAmbienteServiceTest {
 
         RegraDeNegocioException erro = assertThrows(RegraDeNegocioException.class, s::ligar);
 
-        assertTrue(erro.getMessage().contains("jarvis.ambiente.permitida=true"));
+        assertTrue(erro.getMessage().contains("bloqueada"));
         assertFalse(s.ligada());
         assertFalse(captura.ativa);
     }

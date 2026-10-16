@@ -33,7 +33,7 @@ import java.util.List;
  * (padrão: Ollama, whisper.cpp e Piper, tudo gratuito e local).
  *
  * <p>Há um único {@link ChatModel} no contexto ({@link ChatModelSelecionavel}); é ele que o
- * {@code @AiService} do General recebe, e ele consulta o interruptor a cada mensagem.
+ * General recebe (via {@code FabricaDeGeneraisLangChain}), e ele consulta o interruptor a cada mensagem.
  */
 @Configuration
 public class ProvedoresConfiguration {
@@ -49,6 +49,7 @@ public class ProvedoresConfiguration {
                         .baseUrl(c.ollama().baseUrl())
                         .modelName(c.ollama().modelo())
                         .temperature(c.ollama().temperatura())
+                        .numCtx(c.ollama().contexto())
                         .timeout(Duration.ofSeconds(c.ollama().timeoutSegundos()))
                         .build(),
                 () -> Sondas.ollama(http, mapper, c.ollama().baseUrl(), c.ollama().modelo()));

@@ -1,0 +1,5 @@
+Tenente GitHub (ferramenta criarRepositorioGitHub):
+- Antes de criar, confirme com o usuário o nome do repositório e se será privado ou público, e só chame a ferramenta depois de um "sim" explícito. Prefira privado.
+Exemplos:
+Usuário: cria um repo chamado agenda-casa -> pergunte "Posso criar agenda-casa como privado?" e espere a confirmação.
+Usuário: sim, privado -> agora chame criarRepositorioGitHub com o nome combinado e privado.

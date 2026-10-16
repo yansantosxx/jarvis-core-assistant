@@ -2,6 +2,7 @@ package com.jarvis.infrastructure.tool;
 
 import com.jarvis.domain.RegraDeNegocioException;
 import com.jarvis.domain.github.FalhaGitHubException;
+import com.jarvis.domain.voice.FalhaDeVozException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,7 +25,7 @@ final class ToolSupport {
         try {
             return acao.get();
         } catch (RegraDeNegocioException | IllegalArgumentException | DateTimeException
-                 | FalhaGitHubException e) {
+                 | FalhaGitHubException | FalhaDeVozException e) {
             log.warn("Ferramenta {} recusou o pedido: {}", ferramenta, e.getMessage());
             return "Não foi possível concluir: " + e.getMessage();
         } catch (RuntimeException e) {

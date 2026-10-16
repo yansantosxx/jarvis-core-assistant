@@ -52,7 +52,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | 1–2 | Repositório, árvore DDD, `pom.xml`, `application.yml`, `demandas.json`, DTOs | Concluídas |
-| 3 | General (`@AiService`), Tenentes (`@Tool`) e pipeline de voz | Concluída |
+| 3 | General, Tenentes (`@Tool`) e pipeline de voz | Concluída |
 | 4 | Interface JavaFX integrada ao Spring Boot | Concluída |
 | 5 | Interruptores de provedor, padrão gratuito/local, plasma reativo, painel de lâmpadas | Concluída |
 | 6 | Memória de longo prazo: o General aprende sobre você | Concluída |
@@ -62,7 +62,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 10 | Escuta ambiente: separa a sua voz das outras, aprende ciclos e rotinas | Concluída |
 | 11–14 | Lembretes e hábitos, Arquivos, pontes MCP, Finanças | Planejadas (veja o Roadmap) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **270 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **314 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -103,11 +103,13 @@ Tudo o que é pessoal (memória, pessoas, ciclos, documentos, perfil da sua voz)
 Duas regras adicionais protegem dados sobre **outras pessoas**:
 
 1. **Cérebro na nuvem não lê pessoas.** Nomes, arquétipos, costumes e rotinas só entram no prompt (e nas respostas das ferramentas) se a lâmpada do cérebro for local (Ollama). Com Claude ou Groq aceso, o Jarvis diz que esses dados ficam só no computador. Para liberar mesmo assim: `jarvis.pessoas.enviar-para-nuvem=true`.
-2. **Sem dados sensíveis de terceiros.** Saúde, vida sexual, religião, política, filiação sindical e origem étnica (LGPD, art. 5º, II) não são anotados sobre ninguém, só o que é seu. Desative com `jarvis.pessoas.bloquear-dados-sensiveis=false`.
+2. **Dados sensíveis de quem mora com você estão liberados** (saúde, crenças, política etc.), porque você decidiu assim e as pessoas da casa sabem que o microfone está aberto. Para voltar a bloquear: `jarvis.pessoas.bloquear-dados-sensiveis=true`. **Senhas, chaves, CPF e números de cartão continuam sempre barrados**, e ninguém sai da casa por essa liberação: dados sensíveis são categoria especial na LGPD (art. 5º, II); se um dia alguém de fora da casa entrar nas anotações, o consentimento dessa pessoa passa a importar (isto não é aconselhamento jurídico).
 
 ## As pessoas ao seu redor (Tenente Pessoas)
 
 Você é o protagonista; cada pessoa tem o próprio universo. O Jarvis guarda uma **persona** de cada uma em `data/privado/pessoas.json`:
+
+**Papéis, como num filme.** Cada pessoa tem um papel: **protagonista** (você), **principal**, **coadjuvante** ou **figurante**. Quem você cadastra entra como coadjuvante; quem o Jarvis só percebe (um nome ouvido na escuta, uma interação solta) entra como **figurante**. O figurante vira coadjuvante sozinho com 3 interações em pelo menos 2 dias diferentes, ou 3 traços/costumes. Nunca rebaixa. Coadjuvantes e figurantes são guardados, porque mostram a sua rotina (o horário em que o porteiro costuma aparecer, por exemplo); só que figurantes não geram perguntas, aparecem numa linha só no panorama e são no máximo 100 (os mais antigos saem primeiro). Com 10 interações, o Jarvis pergunta se o coadjuvante é um personagem principal.
 
 - **Relação** (família, parceiro, amigo, colega, chefia...), **arquétipo**, **universo** (o que ela vive e quer hoje), **traços**, **costumes** e **interações** com você (com o clima: boa, neutra ou tensa).
 - Os **12 arquétipos** (Inocente, Sábio, Explorador, Governante, Criador, Cuidador, Mago, Herói, Fora da lei, Amante, Bobo da corte, Pessoa comum) têm desejo e lado difícil. Servem para raciocinar sobre motivações, não são diagnóstico: o Jarvis sugere, você decide. O **seu** arquétipo se define dizendo "eu sou mais Herói" (nome `eu`).
@@ -122,7 +124,7 @@ Exemplos: "minha irmã Maria é bem cuidadora, faz mestrado e liga todo domingo"
 
 Com o microfone aberto, o Jarvis separa **a sua fala da de outras pessoas**, aprende em que horários há gente por perto (seus ciclos e rotinas) e pergunta quem eram as vozes desconhecidas, para ligar cada conversa à pessoa certa.
 
-**Vem desligada.** Para permitir: `JARVIS_ESCUTA_AMBIENTE=true` (ou `jarvis.ambiente.permitida=true`) e use o botão **Escuta ambiente** do painel (fica vermelho enquanto ligada) ou peça "ligue a escuta ambiente".
+**Quem manda é você, na hora:** o botão **Escuta ambiente** do painel (fica vermelho enquanto ligada) ou por voz/texto, "ligue a escuta ambiente", "desligue a escuta", "a escuta está ligada?". Esses comandos não passam pelo modelo: respondem na hora e não erram. Ela abre desligada; para já abrir ligada, `JARVIS_ESCUTA_AMBIENTE_AO_ABRIR=true`. Para impedir de vez que ela ligue, `jarvis.ambiente.permitida=false`.
 
 Como funciona:
 
@@ -217,7 +219,7 @@ Para abrir o Jarvis já com outra lâmpada acesa: `JARVIS_CEREBRO` (`ollama`, `c
 - **Enviar**: digite e pressione Enter. A resposta aparece no chat (só texto).
 - **Falar**: clique para gravar, fale, clique em **Parar**. A fala é transcrita, enviada ao General e a resposta é lida em voz alta.
 - **Interruptores**: clique numa lâmpada do painel para trocar de cérebro, ouvido ou voz.
-- **Escuta ambiente**: botão no painel (precisa ser permitida antes; veja a seção própria).
+- **Escuta ambiente**: botão no painel ou comando de voz (veja a seção própria).
 - Exemplos: "quais são minhas demandas de prioridade alta?", "marque a DEM-002 como concluída", "o que tenho na agenda hoje?", "agende um dentista amanhã das 15h às 16h", "crie um repositório privado chamado teste-jarvis".
 - O Jarvis pede confirmação do nome e da visibilidade antes de criar um repositório.
 
@@ -242,7 +244,7 @@ Nenhum segredo fica no código: o `application.yml` lê tudo de variáveis de am
 | `JARVIS_CONHECIMENTO_PASTA` | Pasta dos seus documentos (RAG) | `data/privado/conhecimento` |
 | `JARVIS_EMBEDDING_MODEL` | Modelo de embeddings do Ollama | `nomic-embed-text` |
 | `JARVIS_NOME_DO_USUARIO` | Como o Jarvis chama você nas fichas | `Você` |
-| `JARVIS_ESCUTA_AMBIENTE` | Permite a escuta ambiente (microfone aberto) | `false` |
+| `JARVIS_ESCUTA_AMBIENTE_AO_ABRIR` | Já abre com a escuta ambiente ligada | `false` |
 
 Outras opções (no `application.yml`): `jarvis.seguranca.ativo`, `jarvis.pessoas.bloquear-dados-sensiveis`, `jarvis.pessoas.enviar-para-nuvem`, `jarvis.pessoas.perguntas-por-vez`, `jarvis.pessoas.horas-entre-perguntas-iguais`.
 
@@ -260,7 +262,7 @@ src/main/java/com/jarvis/
 │   ├── service/              JarvisApplicationService, LampadasService, ContextoPessoalService, TextoParaFala
 │   └── dto/                  MensagemChatDto, PecaDto, OpcaoDto
 ├── domain/                   Regras de negócio, sem dependência de frameworks
-│   ├── general/              GeneralJarvis (@AiService)
+│   ├── general/              GeneralJarvis, roteador de intenção, montador de prompt
 │   ├── provedor/             Peca, Opcao, Disponibilidade, SeletorDeProvedor (o interruptor)
 │   ├── memoria/              Memoria, MemoriaService, FiltroDeSegredos (o que o Jarvis sabe sobre você)
 │   ├── conhecimento/         ConhecimentoService, Chunker, VetorLexico, Embedder (RAG)
@@ -290,18 +292,18 @@ src/main/java/com/jarvis/
         └── memory/           InMemoryAgendaRepository e AgendaExemplo (dados de exemplo)
 ```
 
-Regra de dependência: `application` e `infrastructure` dependem de `domain`; o `domain` não depende de nenhum dos dois (a única exceção pragmática é a anotação `@AiService` do General).
+Regra de dependência: `application` e `infrastructure` dependem de `domain`; o `domain` não depende de nenhum dos dois (a única exceção pragmática são as anotações do LangChain4j na interface do General).
 
 ### Como o interruptor funciona
 
 - Cada lâmpada é uma `Opcao<T>`: id, nome, detalhe, uma **fábrica preguiçosa** (a instância só é criada quando a lâmpada é acesa pela primeira vez) e uma **verificação de disponibilidade**. Por isso nenhuma chave é necessária para abrir o app.
 - O `SeletorDeProvedor<T>` guarda as lâmpadas de uma peça e qual está acesa. É seguro entre threads e recusa lâmpadas indisponíveis, devolvendo o motivo.
-- Existe **um único** `ChatModel` no contexto Spring, o `ChatModelSelecionavel`: a cada mensagem ele repassa o pedido ao modelo da lâmpada acesa. Assim o `@AiService` do General continua com a ligação automática, e trocar de cérebro não exige reiniciar nada. `SpeechToTextSelecionavel` e `TextToSpeechSelecionavel` fazem o mesmo para ouvido e voz.
+- Existe **um único** `ChatModel` no contexto Spring, o `ChatModelSelecionavel`: a cada mensagem ele repassa o pedido ao modelo da lâmpada acesa. Assim todos os Generais montados pela fábrica usam a lâmpada acesa, e trocar de cérebro não exige reiniciar nada. `SpeechToTextSelecionavel` e `TextToSpeechSelecionavel` fazem o mesmo para ouvido e voz.
 - As verificações (`Sondas`) olham: chave presente (nuvem), Ollama no ar com o modelo baixado (`GET /api/tags`), servidor do whisper.cpp respondendo, arquivos do Piper existentes. Rodam em segundo plano, nunca na thread da interface.
 
 ### Como o General e os Tenentes se conectam
 
-O `GeneralJarvis` é uma interface anotada com `@AiService`. O LangChain4j gera a implementação, usa o `ChatModel` selecionável, a memória de conversa (janela das últimas 30 mensagens) e todos os beans com métodos `@Tool`. O prompt de sistema fica em `src/main/resources/prompts/general-jarvis.txt`.
+O `GeneralJarvis` é uma interface; a `FabricaDeGeneraisLangChain` cria, sob demanda, uma implementação para cada combinação de grupos de ferramentas (e a guarda), todas com o `ChatModel` selecionável e a mesma memória de conversa (janela das últimas 30 mensagens). Quais grupos entram é decidido pelo `RoteadorDeIntencao`, e o texto de instruções é montado pelo `MontadorDePrompt` a partir de `src/main/resources/prompts/` (`base.txt`, `sem-ferramentas.txt` e `grupos/*.txt`).
 
 | Tenente | Ferramentas |
 |---|---|
@@ -313,7 +315,19 @@ O `GeneralJarvis` é uma interface anotada com `@AiService`. O LangChain4j gera 
 | Pessoas | `registrarPessoa`, `registrarObservacaoSobrePessoa`, `consultarPessoas`, `esquecerPessoa` |
 | Ambiente | `controlarEscutaAmbiente`, `identificarVoz`, `consultarRotinas` |
 
-Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas. Com um modelo local de 8B, passar de uns 12 a 15 ferramentas deixa a escolha menos confiável (hoje são 24); com Claude ou Groq isso melhora. Com 24 ferramentas, o `llama3.1:8b` pode errar a escolha: se acontecer, acenda um cérebro maior (Claude ou Groq; lembre que aí os dados de pessoas ficam ocultos, a menos que você libere) ou peça a ação com mais clareza. O próximo passo, se for preciso, é agrupar as ferramentas por assunto.
+Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas. Um modelo local de 8B escolhe bem entre poucas ferramentas e erra entre 24, então o Jarvis **não entrega as 24 de uma vez**:
+
+1. **Roteador (sem modelo).** Antes de falar com o Ollama, o código lê a mensagem e decide de quais Tenentes ela precisa (palavras como "agenda", "demanda", "repositório", ids como `DEM-004`, relações como "minha irmã" e os nomes das pessoas que ele já conhece). No máximo 3 grupos; sem nenhum sinal, o modelo recebe **zero ferramentas** e só conversa. Respostas curtas ("sim, privado") continuam com os Tenentes da mensagem anterior.
+2. **Prompt sob medida.** As instruções são montadas a cada mensagem: personalidade-base + regras com exemplos só dos Tenentes escolhidos + só o contexto que importa (documentos só se for assunto de documentos, pessoas só se for sobre pessoas), cortado para caber na janela do modelo. Os textos ficam em `src/main/resources/prompts/` e você pode ajustá-los.
+3. **Janela de contexto de verdade.** O padrão do Ollama é uma janela pequena que corta o prompt em silêncio. O Jarvis pede `num_ctx` de 8192 (`jarvis.cerebro.ollama.contexto`) e temperatura 0,2. Uso de VRAM com isso é modesto para a sua RTX 4060 Ti.
+
+**O que isso não garante:** o roteador e a montagem do prompt têm testes; o comportamento do `llama3.1:8b` com eles **não foi testado** (o ambiente de desenvolvimento não roda o Ollama). Se ele ainda errar, o caminho barato é um modelo local melhor em ferramentas (por exemplo `qwen2.5:7b` ou `qwen3:8b`, via `JARVIS_OLLAMA_MODEL`; sugestão minha, não medida), e só em último caso Claude ou Groq (aí os dados de pessoas ficam ocultos, a menos que você libere).
+
+## Volume dos outros programas
+
+Quando você fala com o Jarvis por voz, ele **abaixa o volume dos outros programas** do PC (música, vídeo) enquanto grava, pensa e responde, e devolve ao normal no fim. Se algo travar, uma trava de segurança restaura sozinha em 2 minutos, e fechar o Jarvis também restaura. Configuração em `jarvis.audio.atenuacao` (`ativo`, `nivel` = 0,2 deixa os outros em 20%). O volume do próprio Jarvis não muda. Só Windows; em outros sistemas não faz nada.
+
+**Limite honesto:** a parte que conversa com o áudio do Windows é o script `scripts/volume-apps.ps1` (Core Audio via PowerShell). O lado Java está testado com um processo falso; o script em si **não foi compilado nem executado** (não há Windows nem C# no ambiente de desenvolvimento). Se ele falhar no seu PC, o Jarvis segue funcionando sem atenuar e registra o aviso no log; me mande a mensagem de erro.
 
 ### Threads
 

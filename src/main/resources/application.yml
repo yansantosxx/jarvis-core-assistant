@@ -37,16 +37,18 @@ jarvis:
   # --- As pessoas ao seu redor: personas, arquetipos, costumes e interacoes ---------
   pessoas:
     arquivo: data/privado/pessoas.json
-    bloquear-dados-sensiveis: true     # recusa anotar saude, religiao, politica etc. de terceiros
+    bloquear-dados-sensiveis: false    # false = anota tudo (inclusive saude, religiao etc.); true = recusa. Segredos (senha, CPF, cartao) sao sempre recusados
     enviar-para-nuvem: false           # false = so um cerebro local (Ollama) le dados de pessoas
     limite-do-prompt: 1800
     perguntas-por-vez: 2
     horas-entre-perguntas-iguais: 12
 
-  # --- Escuta ambiente (microfone aberto). DESLIGADA ate voce permitir -------------
-  # So funciona com o ouvido local (whisper.cpp). Guarda so palavras-chave e contadores de horario.
+  # --- Escuta ambiente (microfone aberto) ------------------------------------------
+  # Liga e desliga pelo botao do painel ou por voz ("ligue a escuta ambiente"). So funciona com o
+  # ouvido local (whisper.cpp). Guarda so palavras-chave e contadores de horario.
   ambiente:
-    permitida: ${JARVIS_ESCUTA_AMBIENTE:false}
+    permitida: true                    # false = nem o botao nem a voz conseguem ligar
+    iniciar-ligada: ${JARVIS_ESCUTA_AMBIENTE_AO_ABRIR:false}   # true = liga sozinha ao abrir o Jarvis
     ciclos: data/privado/ciclos.json
     voz-do-usuario: data/privado/voz-usuario.json
 
@@ -68,7 +70,8 @@ jarvis:
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       modelo: ${JARVIS_OLLAMA_MODEL:llama3.1:8b}   # precisa ter ferramentas (tools); baixe com: ollama pull llama3.1:8b
-      temperatura: 0.3
+      temperatura: 0.2        # baixa: o modelo local erra menos ao escolher ferramentas
+      contexto: 8192          # janela (num_ctx) em tokens; o padrão do Ollama é bem menor e corta o prompt em silêncio
       timeout-segundos: 180
     claude:
       api-key: ${ANTHROPIC_API_KEY:}
@@ -113,6 +116,11 @@ jarvis:
   audio:
     sample-rate: 16000
     max-recording-seconds: 60
+    atenuacao:                    # abaixa o volume dos OUTROS programas enquanto o Jarvis ouve/responde (só Windows)
+      ativo: true
+      nivel: 0.2                  # 0.2 = os outros programas ficam em 20% do volume deles
+      limite-segundos: 120        # trava de segurança: restaura sozinho se algo der errado
+      script: scripts/volume-apps.ps1
 
 logging:
   level:

@@ -1,0 +1,120 @@
+package com.jarvis.application.service;
+
+import com.jarvis.domain.ambiente.CapturaContinua;
+import com.jarvis.domain.ambiente.CiclosDeRotina;
+import com.jarvis.domain.ambiente.EscutaAmbienteService;
+import com.jarvis.domain.ambiente.PerfilDeVoz;
+import com.jarvis.domain.ambiente.RepositoriosNulos;
+import com.jarvis.domain.ambiente.Trecho;
+import com.jarvis.domain.pessoa.Pessoa;
+import com.jarvis.domain.pessoa.PessoaRepository;
+import com.jarvis.domain.pessoa.PessoaService;
+import com.jarvis.domain.voice.FalhaDeVozException;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ComandosRapidosTest {
+
+    private boolean aberta;
+    private boolean permitida = true;
+    private boolean ouvidoLocal = true;
+    private RuntimeException falhaDoMicrofone;
+
+    private final CapturaContinua captura = new CapturaContinua() {
+        public void iniciar(Consumer<Trecho> c) {
+            if (falhaDoMicrofone != null) {
+                throw falhaDoMicrofone;
+            }
+            aberta = true;
+        }
+
+        public void parar() {
+            aberta = false;
+        }
+
+        public boolean ativa() {
+            return aberta;
+        }
+    };
+
+    private ComandosRapidos comandos() {
+        Clock relogio = Clock.systemUTC();
+        PessoaRepository vazio = new PessoaRepository() {
+            public List<Pessoa> listarTodas() {
+                return List.of();
+            }
+
+            public void salvar(Pessoa p) {
+            }
+
+            public Optional<Pessoa> remover(String id) {
+                return Optional.empty();
+            }
+        };
+        EscutaAmbienteService escuta = new EscutaAmbienteService(captura, t -> "", p -> null, new PerfilDeVoz(),
+                RepositoriosNulos.perfil(), new CiclosDeRotina(relogio), RepositoriosNulos.ciclos(),
+                new PessoaService(vazio, relogio, "Yan", false), () -> ouvidoLocal, permitida, false, Runnable::run, relogio);
+        return new ComandosRapidos(escuta);
+    }
+
+    @Test
+    void ligaEDesligaPorFrasesNaturais() {
+        ComandosRapidos c = comandos();
+
+        assertTrue(c.interpretar("Ligue a escuta ambiente").orElseThrow().startsWith("Escuta ambiente ligada."));
+        assertTrue(aberta);
+        assertEquals("Escuta ambiente desligada.", c.interpretar("desligar escuta ambiente").orElseThrow());
+        assertFalse(aberta);
+        assertTrue(c.interpretar("ativa a escuta ambiente por favor").orElseThrow().contains("ligada"));
+        assertEquals("Escuta ambiente desligada.", c.interpretar("Jarvis, desative a escuta!").orElseThrow());
+    }
+
+    @Test
+    void desligarTemPrioridadeSobreLigarENaoConfundeDesligaComLiga() {
+        ComandosRapidos c = comandos();
+        c.interpretar("ligue a escuta");
+
+        assertEquals("Escuta ambiente desligada.", c.interpretar("desliga a escuta ambiente").orElseThrow());
+    }
+
+    @Test
+    void consultaOEstado() {
+        ComandosRapidos c = comandos();
+
+        assertTrue(c.interpretar("a escuta ambiente está ligada?").orElseThrow().startsWith("Escuta ambiente desligada."));
+        assertTrue(c.interpretar("status da escuta ambiente").isPresent());
+    }
+
+    @Test
+    void conversaComumEFrasesLongasSeguemParaOModelo() {
+        ComandosRapidos c = comandos();
+
+        assertTrue(c.interpretar("o ambiente de trabalho está barulhento hoje").isEmpty());
+        assertTrue(c.interpretar("me explique como funciona a escuta ambiente e por que ela liga sozinha às vezes").isEmpty());
+        assertTrue(c.interpretar("ligue a luz").isEmpty());
+        assertTrue(c.interpretar("").isEmpty());
+        assertFalse(aberta);
+    }
+
+    @Test
+    void recusasViramRespostaClaraEmVezDeErro() {
+        permitida = false;
+        assertTrue(comandos().interpretar("ligue a escuta ambiente").orElseThrow().contains("bloqueada"));
+
+        permitida = true;
+        ouvidoLocal = false;
+        assertTrue(comandos().interpretar("ligue a escuta ambiente").orElseThrow().contains("ouvido local"));
+
+        ouvidoLocal = true;
+        falhaDoMicrofone = new FalhaDeVozException("sem microfone");
+        assertTrue(comandos().interpretar("ligue a escuta ambiente").orElseThrow().contains("sem microfone"));
+    }
+}

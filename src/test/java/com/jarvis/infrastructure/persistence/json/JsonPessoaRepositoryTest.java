@@ -3,6 +3,7 @@ package com.jarvis.infrastructure.persistence.json;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jarvis.domain.pessoa.Arquetipo;
 import com.jarvis.domain.pessoa.Interacao;
+import com.jarvis.domain.pessoa.Papel;
 import com.jarvis.domain.pessoa.Pessoa;
 import com.jarvis.domain.pessoa.Relacao;
 import com.jarvis.domain.pessoa.Tom;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class JsonPessoaRepositoryTest {
 
     private static Pessoa maria() {
-        return new Pessoa("PES-001", "Maria", Relacao.FAMILIA, Arquetipo.CUIDADOR, "faz mestrado",
+        return new Pessoa("PES-001", "Maria", Relacao.FAMILIA, Papel.PRINCIPAL, Arquetipo.CUIDADOR, "faz mestrado",
                 List.of("generosa"), List.of("liga aos domingos"),
                 List.of(new Interacao(Instant.parse("2026-10-10T10:00:00Z"), "almoço", Tom.POSITIVO, "conversa")),
                 Instant.parse("2026-10-01T10:00:00Z"));
@@ -63,5 +64,17 @@ class JsonPessoaRepositoryTest {
         IllegalStateException erro = assertThrows(IllegalStateException.class,
                 () -> new JsonPessoaRepository(new ObjectMapper(), arquivo).listarTodas());
         assertTrue(erro.getMessage().contains("PES-009"));
+    }
+
+    @Test
+    void arquivoAntigoSemPapelViraCoadjuvanteEProtagonistaContinuaProtagonista(@TempDir Path pasta) throws Exception {
+        Path arquivo = pasta.resolve("pessoas.json");
+        Files.writeString(arquivo, "[{\"id\":\"PES-000\",\"nome\":\"Yan\",\"relacao\":\"PROTAGONISTA\",\"arquetipo\":\"HEROI\",\"criadaEm\":\"2026-10-01T10:00:00Z\"},"
+                + "{\"id\":\"PES-001\",\"nome\":\"Maria\",\"relacao\":\"FAMILIA\",\"arquetipo\":\"CUIDADOR\",\"criadaEm\":\"2026-10-01T10:00:00Z\"}]");
+
+        List<Pessoa> lidas = new JsonPessoaRepository(new ObjectMapper(), arquivo).listarTodas();
+
+        assertEquals(Papel.PROTAGONISTA, lidas.get(0).papel());
+        assertEquals(Papel.COADJUVANTE, lidas.get(1).papel());
     }
 }

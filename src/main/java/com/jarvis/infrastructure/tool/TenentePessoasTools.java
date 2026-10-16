@@ -2,6 +2,7 @@ package com.jarvis.infrastructure.tool;
 
 import com.jarvis.domain.RegraDeNegocioException;
 import com.jarvis.domain.pessoa.Arquetipo;
+import com.jarvis.domain.pessoa.Papel;
 import com.jarvis.domain.pessoa.Pessoa;
 import com.jarvis.domain.pessoa.PessoaNaoEncontradaException;
 import com.jarvis.domain.pessoa.PessoaService;
@@ -32,16 +33,19 @@ public class TenentePessoasTools {
         this.privacidade = privacidade;
     }
 
-    @Tool("Cadastra ou atualiza uma pessoa do universo do usuário: quem é para ele, o arquétipo e o que a pessoa vive. "
+    @Tool("Cadastra ou atualiza uma pessoa do universo do usuário: relação, papel, arquétipo e o que a pessoa vive. "
             + "Campos em branco não mudam o que já existe. Para o próprio usuário use o nome 'eu' (define o arquétipo dele). "
+            + "Papel: principal (muito importante na vida dele), coadjuvante (convive e influencia a rotina) ou figurante "
+            + "(de passagem, como o porteiro ou a moça da padaria; use um nome descritivo, ex.: 'porteiro do prédio'). "
             + "Use quando o usuário falar de alguém ou responder uma pergunta sobre alguém.")
     public String registrarPessoa(
             @P("Nome da pessoa, ou 'eu' para o próprio usuário") String nome,
             @P("Relação: família, parceiro, amigo, colega, chefe, cliente, vizinho, conhecido; ou vazio") String relacao,
+            @P("Papel: principal, coadjuvante ou figurante; ou vazio") String papel,
             @P("Arquétipo: inocente, sábio, explorador, governante, criador, cuidador, mago, herói, fora da lei, amante, bobo da corte, pessoa comum; ou vazio") String arquetipo,
             @P("O que a pessoa vive e quer hoje, em uma frase; ou vazio") String universo) {
         return executar("registrarPessoa", () -> {
-            PessoaService.Resultado r = pessoas.registrar(nome, Relacao.de(relacao), Arquetipo.de(arquetipo), universo);
+            PessoaService.Resultado r = pessoas.registrar(nome, Relacao.de(relacao), Arquetipo.de(arquetipo), universo, Papel.de(papel));
             return (r.nova() ? "Cadastrada: " : "Atualizada: ") + resumo(r.pessoa());
         });
     }
@@ -89,6 +93,6 @@ public class TenentePessoasTools {
     }
 
     private static String resumo(Pessoa p) {
-        return "%s | %s | %s | %s".formatted(p.id(), p.nome(), p.relacao().titulo(), p.arquetipo().titulo());
+        return "%s | %s | %s | %s | %s".formatted(p.id(), p.nome(), p.relacao().titulo(), p.papel().titulo(), p.arquetipo().titulo());
     }
 }

@@ -43,7 +43,7 @@ import java.util.stream.Collectors;
  *   <li>só funciona com o ouvido LOCAL (o áudio de terceiros nunca vai para a nuvem) e se você permitiu na configuração;</li>
  *   <li>só transcreve o que parece ser de outra pessoa com segurança; na dúvida, apenas conta o tempo;</li>
  *   <li>do que os outros dizem guarda apenas palavras-chave (em memória, por no máximo 6 horas), nunca frases nem áudio;</li>
- *   <li>trechos com senhas, chaves ou cartões são descartados; assuntos sensíveis (saúde, religião...) nem viram palavra-chave;</li>
+ *   <li>trechos com senhas, chaves ou cartões são descartados; assuntos sensíveis (saúde, religião...) nem viram palavra-chave quando o filtro está ligado;</li>
  *   <li>nenhuma "impressão de voz" de terceiros é guardada: rótulos como "voz A" valem só até fechar o app.</li>
  * </ul>
  */
@@ -86,6 +86,7 @@ public class EscutaAmbienteService {
     private final PessoaService pessoas;
     private final BooleanSupplier ouvidoLocal;
     private final boolean permitida;
+    private final boolean filtrarSensiveis;
     private final Executor executor;
     private final Clock clock;
     private final AgrupadorDeVozes agrupador = new AgrupadorDeVozes();
@@ -99,7 +100,8 @@ public class EscutaAmbienteService {
     public EscutaAmbienteService(CapturaContinua captura, TranscritorDeTrecho transcritor, LeitorDeAudio leitor,
                                  PerfilDeVoz perfil, PerfilDeVozRepository perfilRepository,
                                  CiclosDeRotina ciclos, CiclosRepository ciclosRepository, PessoaService pessoas,
-                                 BooleanSupplier ouvidoLocal, boolean permitida, Executor executor, Clock clock) {
+                                 BooleanSupplier ouvidoLocal, boolean permitida, boolean filtrarSensiveis,
+                                 Executor executor, Clock clock) {
         this.captura = captura;
         this.transcritor = transcritor;
         this.leitor = leitor;
@@ -110,6 +112,7 @@ public class EscutaAmbienteService {
         this.pessoas = pessoas;
         this.ouvidoLocal = ouvidoLocal;
         this.permitida = permitida;
+        this.filtrarSensiveis = filtrarSensiveis;
         this.executor = executor;
         this.clock = clock;
     }
@@ -122,8 +125,7 @@ public class EscutaAmbienteService {
             return status();
         }
         if (!permitida) {
-            throw new RegraDeNegocioException("A escuta ambiente está desligada na configuração. Para usar, ponha "
-                    + "jarvis.ambiente.permitida=true (e só use onde as pessoas por perto saibam que o microfone está aberto).");
+            throw new RegraDeNegocioException("A escuta ambiente está bloqueada na configuração (jarvis.ambiente.permitida=false).");
         }
         if (!ouvidoLocal.getAsBoolean()) {
             throw new RegraDeNegocioException("A escuta ambiente só funciona com o ouvido local (Whisper local): "
@@ -248,8 +250,8 @@ public class EscutaAmbienteService {
         conversa.segundos += segundos;
         if (texto != null && !FiltroDeSegredos.contemSegredo(texto)) {
             for (String trecho : texto.split("[.,;:!?\\n]+")) {
-                // frase com assunto sensível (saúde, religião...) é descartada inteira, não só a palavra
-                if (FiltroDeDadosSensiveis.contem(trecho)) {
+                // com o filtro ligado, frase com assunto sensível (saúde, religião...) é descartada inteira
+                if (filtrarSensiveis && FiltroDeDadosSensiveis.contem(trecho)) {
                     continue;
                 }
                 for (String palavra : Textos.listaDePalavras(trecho)) {
@@ -303,6 +305,7 @@ public class EscutaAmbienteService {
         String base = "Conversa de uns " + minutos + " min por volta das " + hora + " (captada pelo microfone).";
         String assuntos = palavrasPrincipais(c);
         try {
+            pessoas.registrar(c.nome, null, null, null, null); // quem o usuário nomeou entra como coadjuvante, não figurante
             try {
                 pessoas.registrarInteracao(c.nome, assuntos.isEmpty() ? base : base + " Assuntos: " + assuntos + ".", Tom.NEUTRO, "ambiente", c.fim);
             } catch (RegraDeNegocioException e) {

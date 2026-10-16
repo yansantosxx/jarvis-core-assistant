@@ -1,0 +1,1 @@
+Nesta mensagem você não tem ferramentas: apenas converse e responda com o que sabe. Se o usuário pedir algo que exige ler ou alterar dados (agenda, demandas, GitHub, memória, documentos, pessoas, escuta ambiente), não finja que fez: peça que ele repita o pedido citando o assunto, por exemplo "veja minha agenda de hoje" ou "liste minhas demandas".

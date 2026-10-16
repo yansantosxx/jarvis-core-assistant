@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,6 +31,11 @@ public class PessoaService {
     public static final int MAXIMO_DE_COSTUMES = 20;
     public static final int MAXIMO_DE_INTERACOES = 40;
     public static final int TAMANHO_MAXIMO_DO_TEXTO = 200;
+    public static final int MAXIMO_DE_FIGURANTES = 100;
+    /** Um figurante que aparece tantas vezes, em pelo menos dois dias, vira coadjuvante. */
+    public static final int INTERACOES_PARA_VIRAR_COADJUVANTE = 3;
+    /** Um coadjuvante com tantas interações merece a pergunta "é um personagem principal?". */
+    public static final int INTERACOES_PARA_PERGUNTAR_SE_E_PRINCIPAL = 10;
     private static final Set<String> APELIDOS_DO_USUARIO = Set.of("eu", "mim", "eu mesmo", "eu mesma", "usuario", "voce");
     private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM");
 
@@ -40,10 +46,11 @@ public class PessoaService {
     /**
      * Retrato da relação do usuário com uma pessoa, calculado só a partir das interações.
      *
-     * @param tendencia "melhorando", "esfriando", "estável" ou "sem dados suficientes"
+     * @param tendencia     "melhorando", "esfriando", "estável" ou "sem dados suficientes"
+     * @param horarioTipico quando costuma aparecer ("em dias úteis, entre 18h e 21h"), ou {@code null} sem dados
      */
     public record Dinamica(int total, int positivas, int neutras, int tensas, Long diasDesdeAUltima,
-                           Double intervaloMedioEmDias, String tendencia, boolean atrasada) {
+                           Double intervaloMedioEmDias, String tendencia, boolean atrasada, String horarioTipico) {
     }
 
     private final PessoaRepository repository;
@@ -64,7 +71,16 @@ public class PessoaService {
      * Cria a pessoa ou atualiza o que foi informado (relação, arquétipo e universo só mudam se
      * vierem preenchidos). "eu" ou o seu nome atualizam o protagonista.
      */
-    public synchronized Resultado registrar(String nome, Relacao relacao, Arquetipo arquetipo, String universo) {
+    public Resultado registrar(String nome, Relacao relacao, Arquetipo arquetipo, String universo) {
+        return registrar(nome, relacao, arquetipo, universo, null);
+    }
+
+    /**
+     * Como {@link #registrar(String, Relacao, Arquetipo, String)}, com o papel na história do usuário.
+     * Pessoa nova sem papel informado entra como coadjuvante; pessoa que já existe só muda de papel
+     * se um for informado.
+     */
+    public synchronized Resultado registrar(String nome, Relacao relacao, Arquetipo arquetipo, String universo, Papel papel) {
         List<Pessoa> todas = repository.listarTodas();
         Optional<Pessoa> existente = localizar(todas, nome);
         boolean ehProtagonista = existente.map(Pessoa::protagonista).orElse(ehApelidoDoUsuario(nome));
@@ -76,9 +92,12 @@ public class PessoaService {
         } else if (existente.isPresent()) {
             base = existente.get();
         } else {
-            base = criar(todas, nomeValido(nome));
+            base = criar(todas, nomeValido(nome), papel == null || papel == Papel.PROTAGONISTA ? Papel.COADJUVANTE : papel);
         }
         Pessoa atualizada = base;
+        if (papel != null && papel != Papel.PROTAGONISTA && !base.protagonista()) {
+            atualizada = atualizada.comPapel(papel);
+        }
         if (relacao != null && relacao != Relacao.INDEFINIDA && relacao != Relacao.PROTAGONISTA && !base.protagonista()) {
             atualizada = atualizada.comRelacao(relacao);
         }
@@ -105,7 +124,7 @@ public class PessoaService {
     /** Anota como a pessoa é. Cria a pessoa (relação a descobrir) se ainda não existir. */
     public synchronized Pessoa registrarTraco(String nome, String traco) {
         Pessoa pessoa = obterOuCriar(nome);
-        Pessoa atualizada = pessoa.comTraco(limpar(traco, pessoa.protagonista()), MAXIMO_DE_TRACOS);
+        Pessoa atualizada = promoverSeMerecer(pessoa.comTraco(limpar(traco, pessoa.protagonista()), MAXIMO_DE_TRACOS));
         repository.salvar(atualizada);
         return atualizada;
     }
@@ -113,7 +132,7 @@ public class PessoaService {
     /** Anota um costume aprendido. Cria a pessoa (relação a descobrir) se ainda não existir. */
     public synchronized Pessoa registrarCostume(String nome, String costume) {
         Pessoa pessoa = obterOuCriar(nome);
-        Pessoa atualizada = pessoa.comCostume(limpar(costume, pessoa.protagonista()), MAXIMO_DE_COSTUMES);
+        Pessoa atualizada = promoverSeMerecer(pessoa.comCostume(limpar(costume, pessoa.protagonista()), MAXIMO_DE_COSTUMES));
         repository.salvar(atualizada);
         return atualizada;
     }
@@ -130,9 +149,27 @@ public class PessoaService {
         }
         Interacao interacao = new Interacao(quando, limpar(resumo, false), tom == null ? Tom.NEUTRO : tom,
                 origem == null || origem.isBlank() ? "conversa" : origem);
-        Pessoa atualizada = pessoa.comInteracao(interacao, MAXIMO_DE_INTERACOES);
+        Pessoa atualizada = promoverSeMerecer(pessoa.comInteracao(interacao, MAXIMO_DE_INTERACOES));
         repository.salvar(atualizada);
         return atualizada;
+    }
+
+    /**
+     * Figurante vira coadjuvante ao aparecer três vezes em pelo menos dois dias diferentes, ou ao
+     * acumular três detalhes (traços e costumes). Nunca rebaixa ninguém.
+     */
+    private Pessoa promoverSeMerecer(Pessoa p) {
+        if (p.papel() != Papel.FIGURANTE) {
+            return p;
+        }
+        if (p.tracos().size() + p.costumes().size() >= INTERACOES_PARA_VIRAR_COADJUVANTE) {
+            return p.comPapel(Papel.COADJUVANTE);
+        }
+        if (p.interacoes().size() < INTERACOES_PARA_VIRAR_COADJUVANTE) {
+            return p;
+        }
+        long dias = p.interacoes().stream().map(i -> i.quando().atZone(zona()).toLocalDate()).distinct().count();
+        return dias >= 2 ? p.comPapel(Papel.COADJUVANTE) : p;
     }
 
     public synchronized Pessoa esquecer(String referencia) {
@@ -189,7 +226,35 @@ public class PessoaService {
         }
         boolean atrasada = dias != null && ordenadas.size() >= 3 && intervalo != null
                 && dias > Math.max(21, 2.5 * intervalo);
-        return new Dinamica(ordenadas.size(), positivas, neutras, tensas, dias, intervalo, tendencia(ordenadas), atrasada);
+        return new Dinamica(ordenadas.size(), positivas, neutras, tensas, dias, intervalo, tendencia(ordenadas), atrasada,
+                horarioTipico(ordenadas));
+    }
+
+    /** Faixa de 3 horas e tipo de dia em que a pessoa mais aparece, se houver um padrão claro (3+ ocorrências). */
+    private String horarioTipico(List<Interacao> interacoes) {
+        if (interacoes.size() < 3) {
+            return null;
+        }
+        int[] porFaixa = new int[8];
+        int diasUteis = 0;
+        for (Interacao i : interacoes) {
+            ZonedDateTime t = i.quando().atZone(zona());
+            porFaixa[t.getHour() / 3]++;
+            if (t.getDayOfWeek().getValue() <= 5) {
+                diasUteis++;
+            }
+        }
+        int melhor = 0;
+        for (int f = 1; f < 8; f++) {
+            if (porFaixa[f] > porFaixa[melhor]) {
+                melhor = f;
+            }
+        }
+        double total = interacoes.size();
+        String dia = diasUteis / total >= 0.75 ? "em dias úteis" : (total - diasUteis) / total >= 0.75 ? "nos fins de semana" : "";
+        String faixa = porFaixa[melhor] / total >= 0.5 ? "por volta das " + (melhor * 3) + "h às " + (melhor * 3 + 3) + "h" : "";
+        String texto = (dia + (dia.isEmpty() || faixa.isEmpty() ? "" : ", ") + faixa).strip();
+        return texto.isEmpty() ? null : texto;
     }
 
     private static String tendencia(List<Interacao> ordenadas) {
@@ -216,6 +281,7 @@ public class PessoaService {
     public String ficha(Pessoa p) {
         StringBuilder t = new StringBuilder();
         t.append(p.id()).append(" | ").append(p.nome()).append(" | ").append(p.relacao().titulo())
+                .append(" | ").append(p.papel().titulo())
                 .append(" | Arquétipo: ").append(descreverArquetipo(p.arquetipo())).append('\n');
         if (!p.universo().isBlank()) {
             t.append("Universo: ").append(p.universo()).append('\n');
@@ -233,6 +299,9 @@ public class PessoaService {
                     .append(d.tendencia()).append('.');
             if (d.diasDesdeAUltima() != null) {
                 t.append(" Último contato ").append(quandoFoi(d.diasDesdeAUltima())).append('.');
+            }
+            if (d.horarioTipico() != null) {
+                t.append(" Costuma aparecer ").append(d.horarioTipico()).append('.');
             }
             if (d.intervaloMedioEmDias() != null) {
                 t.append(" Costumam se falar a cada ").append(Math.round(d.intervaloMedioEmDias())).append(" dias.");
@@ -261,7 +330,12 @@ public class PessoaService {
         }
         StringBuilder t = new StringBuilder();
         int omitidas = 0;
+        List<Pessoa> figurantes = new ArrayList<>();
         for (Pessoa p : todas) {
+            if (p.papel() == Papel.FIGURANTE) {
+                figurantes.add(p);
+                continue;
+            }
             String linha = linhaDoPanorama(p);
             if (t.length() + linha.length() > limiteDeCaracteres) {
                 omitidas++;
@@ -269,10 +343,32 @@ public class PessoaService {
             }
             t.append(linha);
         }
+        if (!figurantes.isEmpty()) {
+            String linha = linhaDosFigurantes(figurantes);
+            if (t.length() + linha.length() <= limiteDeCaracteres) {
+                t.append(linha);
+            } else {
+                omitidas += figurantes.size();
+            }
+        }
         if (omitidas > 0) {
             t.append("(+").append(omitidas).append(" pessoas omitidas; use consultarPessoas)\n");
         }
         return t.toString().stripTrailing();
+    }
+
+    /** Figurantes em uma linha só: quem são e quando costumam aparecer (isso mostra a rotina). */
+    private String linhaDosFigurantes(List<Pessoa> figurantes) {
+        List<String> itens = figurantes.stream()
+                .sorted(Comparator.comparingInt((Pessoa p) -> p.interacoes().size()).reversed().thenComparing(Pessoa::id))
+                .limit(8)
+                .map(p -> {
+                    String horario = dinamica(p).horarioTipico();
+                    return horario == null ? p.nome() : p.nome() + " (" + horario + ")";
+                })
+                .toList();
+        return "- Figurantes (pessoas de passagem): " + String.join("; ", itens)
+                + (figurantes.size() > 8 ? "; e mais " + (figurantes.size() - 8) : "") + ".\n";
     }
 
     private static boolean semDetalhes(Pessoa p) {
@@ -284,7 +380,8 @@ public class PessoaService {
         if (p.protagonista()) {
             l.append("O usuário (").append(p.nome()).append(", o protagonista)");
         } else {
-            l.append(p.nome()).append(" (").append(p.relacao().titulo()).append(')');
+            l.append(p.nome()).append(" (").append(p.relacao().titulo())
+                    .append(p.papel() == Papel.PRINCIPAL ? ", personagem principal" : "").append(')');
         }
         if (p.arquetipo() != Arquetipo.INDEFINIDO) {
             l.append(", arquétipo ").append(p.arquetipo().titulo());
@@ -301,6 +398,9 @@ public class PessoaService {
         }
         if (!p.protagonista()) {
             Dinamica d = dinamica(p);
+            if (d.horarioTipico() != null) {
+                l.append(" costuma aparecer ").append(d.horarioTipico()).append('.');
+            }
             if (d.diasDesdeAUltima() != null) {
                 l.append(" último contato ").append(quandoFoi(d.diasDesdeAUltima()));
                 if (d.tensas() > 0 && !"sem dados suficientes".equals(d.tendencia())) {
@@ -326,7 +426,14 @@ public class PessoaService {
                 }
                 continue;
             }
+            if (p.papel() == Papel.FIGURANTE) {
+                continue; // figurante não recebe perguntas; se aparecer mais, vira coadjuvante e passa a receber
+            }
             Dinamica d = dinamica(p);
+            if (p.papel() == Papel.COADJUVANTE && d.total() >= INTERACOES_PARA_PERGUNTAR_SE_E_PRINCIPAL) {
+                perguntas.add(new Pergunta("pessoa:" + p.id() + ":papel", 4,
+                        p.nome() + " aparece muito na sua vida (" + d.total() + " interações registradas). É um personagem principal para você?"));
+            }
             if (p.relacao() == Relacao.INDEFINIDA) {
                 perguntas.add(new Pergunta("pessoa:" + p.id() + ":relacao", 1,
                         "Quem é " + p.nome() + " para você (família, amizade, trabalho...)?"));
@@ -370,7 +477,7 @@ public class PessoaService {
         if (ehApelidoDoUsuario(nome)) {
             return protagonistaDe(todas);
         }
-        Pessoa nova = criar(todas, nomeValido(nome));
+        Pessoa nova = criar(todas, nomeValido(nome), Papel.FIGURANTE);
         repository.salvar(nova);
         return nova;
     }
@@ -384,15 +491,25 @@ public class PessoaService {
     }
 
     private Pessoa novaProtagonista() {
-        return new Pessoa(ID_PROTAGONISTA, nomeDoUsuario, Relacao.PROTAGONISTA, Arquetipo.INDEFINIDO, "",
+        return new Pessoa(ID_PROTAGONISTA, nomeDoUsuario, Relacao.PROTAGONISTA, Papel.PROTAGONISTA, Arquetipo.INDEFINIDO, "",
                 List.of(), List.of(), List.of(), Instant.now(clock));
     }
 
-    private Pessoa criar(List<Pessoa> todas, String nome) {
-        if (todas.size() >= QUANTIDADE_MAXIMA) {
+    private Pessoa criar(List<Pessoa> todas, String nome, Papel papel) {
+        List<Pessoa> restantes = new ArrayList<>(todas);
+        if (papel == Papel.FIGURANTE) {
+            // figurantes se renovam sozinhos: ao passar do limite, sai o que não aparece há mais tempo
+            List<Pessoa> figurantes = todas.stream().filter(p -> p.papel() == Papel.FIGURANTE)
+                    .sorted(Comparator.comparing(PessoaService::ultimoContato)).toList();
+            if (figurantes.size() >= MAXIMO_DE_FIGURANTES) {
+                repository.remover(figurantes.get(0).id());
+                restantes.remove(figurantes.get(0));
+            }
+        }
+        if (restantes.size() >= QUANTIDADE_MAXIMA) {
             throw new RegraDeNegocioException("Já conheço " + QUANTIDADE_MAXIMA + " pessoas. Peça para esquecer alguma antes.");
         }
-        return new Pessoa(proximoId(todas), nome, Relacao.INDEFINIDA, Arquetipo.INDEFINIDO, "",
+        return new Pessoa(proximoId(todas), nome, Relacao.INDEFINIDA, papel, Arquetipo.INDEFINIDO, "",
                 List.of(), List.of(), List.of(), Instant.now(clock));
     }
 

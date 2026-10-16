@@ -13,7 +13,7 @@ import java.util.Objects;
  * @param tracos    como ela é (curtos)
  * @param costumes  hábitos aprendidos, especialmente os que aparecem na relação com o usuário
  */
-public record Pessoa(String id, String nome, Relacao relacao, Arquetipo arquetipo, String universo,
+public record Pessoa(String id, String nome, Relacao relacao, Papel papel, Arquetipo arquetipo, String universo,
                      List<String> tracos, List<String> costumes, List<Interacao> interacoes,
                      Instant criadaEm) {
 
@@ -21,6 +21,7 @@ public record Pessoa(String id, String nome, Relacao relacao, Arquetipo arquetip
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(nome, "nome");
         Objects.requireNonNull(relacao, "relacao");
+        Objects.requireNonNull(papel, "papel");
         Objects.requireNonNull(arquetipo, "arquetipo");
         Objects.requireNonNull(criadaEm, "criadaEm");
         if (id.isBlank() || nome.isBlank()) {
@@ -37,23 +38,27 @@ public record Pessoa(String id, String nome, Relacao relacao, Arquetipo arquetip
     }
 
     public Pessoa comRelacao(Relacao nova) {
-        return new Pessoa(id, nome, nova, arquetipo, universo, tracos, costumes, interacoes, criadaEm);
+        return new Pessoa(id, nome, nova, papel, arquetipo, universo, tracos, costumes, interacoes, criadaEm);
+    }
+
+    public Pessoa comPapel(Papel novo) {
+        return new Pessoa(id, nome, relacao, novo, arquetipo, universo, tracos, costumes, interacoes, criadaEm);
     }
 
     public Pessoa comArquetipo(Arquetipo novo) {
-        return new Pessoa(id, nome, relacao, novo, universo, tracos, costumes, interacoes, criadaEm);
+        return new Pessoa(id, nome, relacao, papel, novo, universo, tracos, costumes, interacoes, criadaEm);
     }
 
     public Pessoa comUniverso(String novo) {
-        return new Pessoa(id, nome, relacao, arquetipo, novo, tracos, costumes, interacoes, criadaEm);
+        return new Pessoa(id, nome, relacao, papel, arquetipo, novo, tracos, costumes, interacoes, criadaEm);
     }
 
     public Pessoa comTraco(String traco, int maximo) {
-        return new Pessoa(id, nome, relacao, arquetipo, universo, acrescentar(tracos, traco, maximo), costumes, interacoes, criadaEm);
+        return new Pessoa(id, nome, relacao, papel, arquetipo, universo, acrescentar(tracos, traco, maximo), costumes, interacoes, criadaEm);
     }
 
     public Pessoa comCostume(String costume, int maximo) {
-        return new Pessoa(id, nome, relacao, arquetipo, universo, tracos, acrescentar(costumes, costume, maximo), interacoes, criadaEm);
+        return new Pessoa(id, nome, relacao, papel, arquetipo, universo, tracos, acrescentar(costumes, costume, maximo), interacoes, criadaEm);
     }
 
     public Pessoa comInteracao(Interacao interacao, int maximo) {
@@ -62,7 +67,7 @@ public record Pessoa(String id, String nome, Relacao relacao, Arquetipo arquetip
         while (novas.size() > maximo) {
             novas.remove(0);
         }
-        return new Pessoa(id, nome, relacao, arquetipo, universo, tracos, costumes, novas, criadaEm);
+        return new Pessoa(id, nome, relacao, papel, arquetipo, universo, tracos, costumes, novas, criadaEm);
     }
 
     private static List<String> acrescentar(List<String> lista, String item, int maximo) {

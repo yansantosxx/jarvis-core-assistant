@@ -1,0 +1,118 @@
+package com.jarvis.domain.general;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class RoteadorDeIntencaoTest {
+
+    private final RoteadorDeIntencao roteador = new RoteadorDeIntencao(() -> List.of("Beatriz Souza", "Carlos", "Yo"));
+
+    private Set<Grupo> rotear(String texto) {
+        return roteador.rotear(texto);
+    }
+
+    @Test
+    void cadaPedidoComumVaiParaOTenenteCerto() {
+        assertEquals(Set.of(Grupo.AGENDA), rotear("O que tenho na agenda hoje?"));
+        assertEquals(Set.of(Grupo.AGENDA), rotear("cancela o AGD-003"));
+        assertEquals(Set.of(Grupo.AGENDA), rotear("Marca dentista amanhã às 15h"));
+        assertEquals(Set.of(Grupo.DEMANDAS), rotear("quais demandas são prioridade alta?"));
+        assertEquals(Set.of(Grupo.DEMANDAS), rotear("conclui a DEM-004"));
+        assertEquals(Set.of(Grupo.GITHUB), rotear("cria um repositório no GitHub chamado casa"));
+        assertEquals(Set.of(Grupo.MEMORIA), rotear("lembra que eu prefiro café sem açúcar"));
+        assertEquals(Set.of(Grupo.MEMORIA), rotear("esquece a MEM-002"));
+        assertEquals(Set.of(Grupo.CONHECIMENTO), rotear("o que diz meu documento sobre multa?"));
+        assertEquals(Set.of(Grupo.CONHECIMENTO), rotear("anota: comprar tinta"));
+        assertEquals(Set.of(Grupo.AMBIENTE), rotear("como está a rotina? mostra os ciclos"));
+    }
+
+    @Test
+    void pessoasPorRelacaoPorArquetipoEPeloNomeDeQuemOJarvisConhece() {
+        assertEquals(Set.of(Grupo.PESSOAS), rotear("minha irmã é muito controladora"));
+        assertEquals(Set.of(Grupo.PESSOAS), rotear("qual o arquétipo do meu chefe?"));
+        assertEquals(Set.of(Grupo.PESSOAS), rotear("devo convidar o Carlos pro churrasco?"));
+        assertEquals(Set.of(Grupo.PESSOAS), rotear("a Beatriz ligou de novo"));
+        assertEquals(Set.of(Grupo.PESSOAS), rotear("cadastra o PES-003"));
+    }
+
+    @Test
+    void nomesCurtosDemaisNaoViramGatilho() {
+        assertTrue(rotear("yo, tudo bem?").isEmpty());
+    }
+
+    @Test
+    void escutaEVozesVaoParaOAmbiente() {
+        assertEquals(Set.of(Grupo.AMBIENTE), rotear("ligue a escuta ambiente"));
+        assertEquals(Set.of(Grupo.AMBIENTE), rotear("a voz a"));
+        assertEquals(Set.of(Grupo.AMBIENTE, Grupo.PESSOAS), rotear("era a minha irmã"));
+    }
+
+    @Test
+    void doisAssuntosNaMesmaFraseLevamOsDoisTenentes() {
+        Set<Grupo> grupos = rotear("marca uma reunião com o Carlos amanhã");
+
+        assertTrue(grupos.contains(Grupo.AGENDA), grupos.toString());
+        assertTrue(grupos.contains(Grupo.PESSOAS), grupos.toString());
+    }
+
+    @Test
+    void sinalFracoPerdeParaSinalForte() {
+        assertEquals(Set.of(Grupo.DEMANDAS), rotear("quais demandas tenho pendentes hoje"));
+    }
+
+    @Test
+    void nuncaPassaDeTresGrupos() {
+        Set<Grupo> grupos = rotear("agenda demanda github memória documento pessoa escuta");
+
+        assertEquals(RoteadorDeIntencao.MAXIMO_DE_GRUPOS, grupos.size());
+    }
+
+    @Test
+    void conversaSemAssuntoNaoRecebeFerramentas() {
+        assertTrue(rotear("Bom dia, como você está?").isEmpty());
+        assertTrue(rotear("me conta uma piada").isEmpty());
+        assertTrue(rotear("   ").isEmpty());
+        assertTrue(rotear(null).isEmpty());
+    }
+
+    @Test
+    void respostasCurtasContinuamComOsTenentesDaMensagemAnterior() {
+        assertEquals(Set.of(Grupo.GITHUB), rotear("cria o repo casa-inteligente"));
+
+        assertEquals(Set.of(Grupo.GITHUB), rotear("sim, privado"));
+        assertEquals(Set.of(Grupo.GITHUB), rotear("pode"));
+    }
+
+    @Test
+    void aContinuacaoTemLimiteEUmaFraseLongaSemAssuntoEncerra() {
+        rotear("cria o repo casa");
+        assertEquals(Set.of(Grupo.GITHUB), rotear("sim"));
+        assertEquals(Set.of(Grupo.GITHUB), rotear("ok"));
+        assertEquals(Set.of(Grupo.GITHUB), rotear("certo"));
+        assertTrue(rotear("beleza").isEmpty());
+
+        rotear("cria o repo casa");
+        assertTrue(rotear("ontem o dia foi muito corrido e eu quase não parei para almoçar nada").isEmpty());
+        assertTrue(rotear("sim").isEmpty());
+    }
+
+    @Test
+    void falhaNaListaDeNomesAindaRoteiaPorPalavras() {
+        RoteadorDeIntencao r = new RoteadorDeIntencao(() -> {
+            throw new IllegalStateException("repositório fora do ar");
+        });
+
+        assertEquals(Set.of(Grupo.AGENDA), r.rotear("minha agenda de hoje"));
+    }
+
+    @Test
+    void palavrasParecidasNaoConfundem() {
+        assertTrue(rotear("a paixão pelo futebol é grande").isEmpty());
+        assertTrue(rotear("estou em uma situação ruim").isEmpty());
+    }
+}

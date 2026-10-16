@@ -47,16 +47,17 @@ public record JarvisProperties(
     /** As pessoas ao redor do usuário: personas, arquétipos e perguntas. */
     public record Pessoas(
             @DefaultValue("data/privado/pessoas.json") String arquivo,
-            @DefaultValue("true") boolean bloquearDadosSensiveis,
+            @DefaultValue("false") boolean bloquearDadosSensiveis,
             @DefaultValue("false") boolean enviarParaNuvem,
             @DefaultValue("1800") int limiteDoPrompt,
             @DefaultValue("2") int perguntasPorVez,
             @DefaultValue("12") int horasEntrePerguntasIguais) {
     }
 
-    /** Escuta ambiente (microfone aberto). Desligada até você permitir. */
+    /** Escuta ambiente (microfone aberto). Disponível, mas só liga por botão, comando de voz ou {@code iniciar-ligada}. */
     public record Ambiente(
-            @DefaultValue("false") boolean permitida,
+            @DefaultValue("true") boolean permitida,
+            @DefaultValue("false") boolean iniciarLigada,
             @DefaultValue("data/privado/ciclos.json") String ciclos,
             @DefaultValue("data/privado/voz-usuario.json") String vozDoUsuario) {
     }
@@ -91,7 +92,8 @@ public record JarvisProperties(
         public record Ollama(
                 @DefaultValue("http://localhost:11434") String baseUrl,
                 @DefaultValue("llama3.1:8b") String modelo,
-                @DefaultValue("0.3") double temperatura,
+                @DefaultValue("0.2") double temperatura,
+                @DefaultValue("8192") int contexto,
                 @DefaultValue("180") int timeoutSegundos) {
         }
 
@@ -158,6 +160,19 @@ public record JarvisProperties(
 
     public record Audio(
             @DefaultValue("16000") int sampleRate,
-            @DefaultValue("60") int maxRecordingSeconds) {
+            @DefaultValue("60") int maxRecordingSeconds,
+            Atenuacao atenuacao) {
+
+        public Audio {
+            atenuacao = atenuacao == null ? new Atenuacao(true, 0.2, 120, "scripts/volume-apps.ps1") : atenuacao;
+        }
+
+        /** Abaixar o volume dos outros programas enquanto o Jarvis ouve e responde (só Windows). */
+        public record Atenuacao(
+                @DefaultValue("true") boolean ativo,
+                @DefaultValue("0.2") double nivel,
+                @DefaultValue("120") long limiteSegundos,
+                @DefaultValue("scripts/volume-apps.ps1") String script) {
+        }
     }
 }

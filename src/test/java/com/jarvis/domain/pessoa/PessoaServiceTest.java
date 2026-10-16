@@ -219,7 +219,7 @@ class PessoaServiceTest {
 
         String ficha = servico.ficha(servico.buscar("Maria").orElseThrow());
 
-        assertTrue(ficha.startsWith("PES-001 | Maria | Família | Arquétipo: Cuidador (busca proteger e servir"));
+        assertTrue(ficha.startsWith("PES-001 | Maria | Família | Coadjuvante | Arquétipo: Cuidador (busca proteger e servir"));
         assertTrue(ficha.contains("Universo: faz mestrado"));
         assertTrue(ficha.contains("Costumes: liga aos domingos"));
         assertTrue(ficha.contains("Interações: 1 (1 boas, 0 neutras, 0 tensas)"));

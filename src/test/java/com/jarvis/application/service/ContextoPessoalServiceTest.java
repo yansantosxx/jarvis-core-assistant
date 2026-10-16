@@ -55,7 +55,7 @@ class ContextoPessoalServiceTest {
                 return false;
             }
         }, t -> "", p -> null, new PerfilDeVoz(), com.jarvis.domain.ambiente.RepositoriosNulos.perfil(), new CiclosDeRotina(relogio), com.jarvis.domain.ambiente.RepositoriosNulos.ciclos(), pessoas,
-                () -> true, true, Runnable::run, relogio);
+                () -> true, true, true, Runnable::run, relogio);
         return new ContextoPessoalService(pessoas, escuta, new Indagador(relogio, Duration.ofHours(12)),
                 () -> cerebroLocal, new LimitesDoContextoPessoal(1800, 2));
     }
