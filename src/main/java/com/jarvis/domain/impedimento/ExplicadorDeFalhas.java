@@ -23,6 +23,10 @@ public final class ExplicadorDeFalhas {
         String tudo = descricaoCompleta(erro).toLowerCase(Locale.ROOT);
         String cru = descricaoCompleta(erro);
 
+        if (tudo.contains("tool calling round trips") || tudo.contains("maxtoolcallingroundtrips")) {
+            return montar("O modelo entrou em um laço: ficou chamando ferramentas sem chegar a uma resposta.",
+                    "Tente pedir de outro jeito, em uma frase só e com os dados completos. Se repetir, o modelo local é pequeno demais para esse pedido; mande a frase exata que usou para eu ajustar as instruções.");
+        }
         if (tudo.contains("does not support tools") || tudo.contains("doesn't support tools")) {
             return montar("O modelo que está aceso não aceita ferramentas (tools), então não consigo agir por ele.",
                     "Troque o modelo do Ollama por um que aceite ferramentas, como llama3.1:8b ou qwen2.5:7b (variável JARVIS_OLLAMA_MODEL).");

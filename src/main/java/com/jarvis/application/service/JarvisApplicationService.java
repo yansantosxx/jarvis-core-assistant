@@ -103,6 +103,7 @@ public class JarvisApplicationService {
         if (resposta.isPresent()) {
             return resposta.get();
         }
+        com.jarvis.domain.general.TurnoDeConversa.reiniciar();
         try {
             // 1) quais Tenentes esta mensagem pede (sem modelo); 2) só o contexto que eles usam; 3) um General equipado só com eles
             Set<Grupo> grupos = roteador.rotear(pergunta);
@@ -127,6 +128,8 @@ public class JarvisApplicationService {
             ExplicadorDeFalhas.Explicacao explicacao = ExplicadorDeFalhas.explicar(e);
             impedimentos.registrar("cérebro", pergunta, explicacao.motivo(), explicacao.proximoPasso());
             return explicacao.texto();
+        } finally {
+            com.jarvis.domain.general.TurnoDeConversa.encerrar();
         }
     }
 
