@@ -30,22 +30,25 @@ jarvis:
   demandas:
     path: ${JARVIS_DEMANDAS_PATH:data/demandas.json}
 
+  # GitHub, Whisper e ElevenLabs sao opcionais para o Jarvis abrir: sem a chave, apenas
+  # o recurso correspondente responde avisando o que falta configurar.
   github:
-    token: ${GITHUB_TOKEN}
+    token: ${GITHUB_TOKEN:}
 
   openai:
-    api-key: ${OPENAI_API_KEY}
+    api-key: ${OPENAI_API_KEY:}
     base-url: https://api.openai.com/v1
     whisper:
       model: whisper-1
       language: pt
 
   elevenlabs:
-    api-key: ${ELEVENLABS_API_KEY}
+    api-key: ${ELEVENLABS_API_KEY:}
     base-url: https://api.elevenlabs.io/v1
-    voice-id: ${ELEVENLABS_VOICE_ID}
+    voice-id: ${ELEVENLABS_VOICE_ID:}
     model-id: eleven_multilingual_v2
-    output-format: mp3_44100_128
+    # Precisa ser PCM (pcm_16000, pcm_22050, pcm_24000...): toca direto pelo javax.sound.
+    output-format: pcm_24000
 
   audio:
     sample-rate: 16000

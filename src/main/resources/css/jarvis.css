@@ -1,0 +1,80 @@
+/* Tema escuro do Jarvis */
+
+.root {
+    -fx-font-family: "Segoe UI", "Ubuntu", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 14px;
+}
+
+.root-pane {
+    -fx-background-color: #0a111f;
+}
+
+.header {
+    -fx-padding: 16 20 12 20;
+}
+
+.title {
+    -fx-text-fill: #4fd1ff;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.status {
+    -fx-text-fill: #7a8aa6;
+    -fx-font-size: 12px;
+}
+
+.chat-area {
+    -fx-control-inner-background: #0f1a2e;
+    -fx-text-fill: #d6e2f5;
+    -fx-highlight-fill: #1f6f8b;
+    -fx-highlight-text-fill: #ffffff;
+    -fx-background-color: #1c2b46;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-font-size: 14px;
+}
+
+.chat-area .content {
+    -fx-background-color: #0f1a2e;
+    -fx-background-radius: 8;
+}
+
+.input-bar {
+    -fx-padding: 14 20 18 20;
+}
+
+.text-field {
+    -fx-background-color: #0f1a2e;
+    -fx-text-fill: #d6e2f5;
+    -fx-prompt-text-fill: #5b6b86;
+    -fx-background-radius: 8;
+    -fx-border-color: #1c2b46;
+    -fx-border-radius: 8;
+    -fx-padding: 9 12 9 12;
+}
+
+.text-field:focused {
+    -fx-border-color: #4fd1ff;
+}
+
+.button {
+    -fx-background-color: #14507a;
+    -fx-text-fill: #ffffff;
+    -fx-background-radius: 8;
+    -fx-padding: 9 20 9 20;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #1a6aa3;
+}
+
+.button:disabled {
+    -fx-opacity: 0.45;
+}
+
+.button.gravando {
+    -fx-background-color: #c0392b;
+}

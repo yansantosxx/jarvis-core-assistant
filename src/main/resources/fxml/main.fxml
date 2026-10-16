@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.jarvis.application.ui.MainController" styleClass="root-pane">
+    <top>
+        <VBox spacing="2" styleClass="header">
+            <Label text="J.A.R.V.I.S." styleClass="title"/>
+            <Label fx:id="statusLabel" text="Pronto" styleClass="status"/>
+        </VBox>
+    </top>
+    <center>
+        <TextArea fx:id="chatArea" editable="false" wrapText="true" styleClass="chat-area">
+            <BorderPane.margin>
+                <Insets left="20" right="20"/>
+            </BorderPane.margin>
+        </TextArea>
+    </center>
+    <bottom>
+        <HBox spacing="10" styleClass="input-bar">
+            <TextField fx:id="inputField" promptText="Digite sua mensagem e pressione Enter..."
+                       HBox.hgrow="ALWAYS"/>
+            <Button fx:id="sendButton" text="Enviar" onAction="#onEnviar" defaultButton="true"/>
+            <Button fx:id="talkButton" text="Falar" onAction="#onFalar"/>
+        </HBox>
+    </bottom>
+</BorderPane>

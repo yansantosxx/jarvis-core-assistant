@@ -27,7 +27,6 @@
 
         <javafx.version>21.0.8</javafx.version>
         <github-api.version>1.330</github-api.version>
-        <javafx-maven-plugin.version>0.0.8</javafx-maven-plugin.version>
 
         <!-- Classe de entrada sem "extends Application" (necessario para o fat jar com JavaFX) -->
         <start-class>com.jarvis.JarvisLauncher</start-class>
@@ -103,11 +102,6 @@
             <artifactId>javafx-fxml</artifactId>
             <version>${javafx.version}</version>
         </dependency>
-        <dependency>
-            <groupId>org.openjfx</groupId>
-            <artifactId>javafx-media</artifactId>
-            <version>${javafx.version}</version>
-        </dependency>
 
         <!-- Jackson (JSON de demandas) -->
         <dependency>
@@ -165,14 +159,6 @@
                             <artifactId>lombok</artifactId>
                         </exclude>
                     </excludes>
-                </configuration>
-            </plugin>
-            <plugin>
-                <groupId>org.openjfx</groupId>
-                <artifactId>javafx-maven-plugin</artifactId>
-                <version>${javafx-maven-plugin.version}</version>
-                <configuration>
-                    <mainClass>${start-class}</mainClass>
                 </configuration>
             </plugin>
         </plugins>
