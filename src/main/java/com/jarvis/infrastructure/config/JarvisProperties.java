@@ -4,17 +4,20 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Configurações do Jarvis (prefixo {@code jarvis} no application.yml). As chaves secretas
- * vêm de variáveis de ambiente; as de voz e GitHub são opcionais para o app abrir, e o
- * recurso correspondente avisa com clareza quando falta a chave.
+ * Configurações do Jarvis (prefixo {@code jarvis} no application.yml).
+ *
+ * <p>Cada peça (cérebro, ouvido, voz) tem uma lâmpada acesa por padrão ({@code ativo}) e as
+ * configurações de cada lâmpada possível. O padrão é 100% gratuito e local; as opções de
+ * nuvem só pedem chave quando você decide acendê-las.
  */
 @ConfigurationProperties(prefix = "jarvis")
 public record JarvisProperties(
         @DefaultValue Memory memory,
         @DefaultValue Demandas demandas,
         @DefaultValue GitHub github,
-        @DefaultValue OpenAi openai,
-        @DefaultValue ElevenLabs elevenlabs,
+        @DefaultValue Cerebro cerebro,
+        @DefaultValue Ouvido ouvido,
+        @DefaultValue Voz voz,
         @DefaultValue Audio audio) {
 
     public record Memory(@DefaultValue("30") int maxMessages) {
@@ -26,23 +29,80 @@ public record JarvisProperties(
     public record GitHub(@DefaultValue("") String token) {
     }
 
-    public record OpenAi(
-            @DefaultValue("") String apiKey,
-            @DefaultValue("https://api.openai.com/v1") String baseUrl,
-            @DefaultValue Whisper whisper) {
+    // --- Cérebro (LLM) ------------------------------------------------------------------
 
-        public record Whisper(
-                @DefaultValue("whisper-1") String model,
-                @DefaultValue("pt") String language) {
+    public record Cerebro(
+            @DefaultValue("ollama") String ativo,
+            @DefaultValue Ollama ollama,
+            @DefaultValue Claude claude,
+            @DefaultValue Groq groq) {
+
+        public record Ollama(
+                @DefaultValue("http://localhost:11434") String baseUrl,
+                @DefaultValue("llama3.1:8b") String modelo,
+                @DefaultValue("0.3") double temperatura,
+                @DefaultValue("180") int timeoutSegundos) {
+        }
+
+        public record Claude(
+                @DefaultValue("") String apiKey,
+                @DefaultValue("claude-sonnet-5-5") String modelo,
+                @DefaultValue("0.3") double temperatura,
+                @DefaultValue("2048") int maxTokens) {
+        }
+
+        public record Groq(
+                @DefaultValue("") String apiKey,
+                @DefaultValue("https://api.groq.com/openai/v1") String baseUrl,
+                @DefaultValue("llama-3.3-70b-versatile") String modelo,
+                @DefaultValue("0.3") double temperatura) {
         }
     }
 
-    public record ElevenLabs(
-            @DefaultValue("") String apiKey,
-            @DefaultValue("https://api.elevenlabs.io/v1") String baseUrl,
-            @DefaultValue("") String voiceId,
-            @DefaultValue("eleven_multilingual_v2") String modelId,
-            @DefaultValue("pcm_24000") String outputFormat) {
+    // --- Ouvido (STT) -------------------------------------------------------------------
+
+    public record Ouvido(
+            @DefaultValue("whisper-local") String ativo,
+            @DefaultValue("pt") String idioma,
+            @DefaultValue WhisperLocal whisperLocal,
+            @DefaultValue Groq groq,
+            @DefaultValue OpenAi openai) {
+
+        public record WhisperLocal(@DefaultValue("http://127.0.0.1:8081/v1") String baseUrl) {
+        }
+
+        public record Groq(
+                @DefaultValue("") String apiKey,
+                @DefaultValue("https://api.groq.com/openai/v1") String baseUrl,
+                @DefaultValue("whisper-large-v3-turbo") String modelo) {
+        }
+
+        public record OpenAi(
+                @DefaultValue("") String apiKey,
+                @DefaultValue("https://api.openai.com/v1") String baseUrl,
+                @DefaultValue("whisper-1") String modelo) {
+        }
+    }
+
+    // --- Voz (TTS) ----------------------------------------------------------------------
+
+    public record Voz(
+            @DefaultValue("piper") String ativo,
+            @DefaultValue Piper piper,
+            @DefaultValue ElevenLabs elevenlabs) {
+
+        public record Piper(
+                @DefaultValue("tools/piper/piper.exe") String executavel,
+                @DefaultValue("tools/piper/voices/pt_BR-faber-medium.onnx") String modelo) {
+        }
+
+        public record ElevenLabs(
+                @DefaultValue("") String apiKey,
+                @DefaultValue("https://api.elevenlabs.io/v1") String baseUrl,
+                @DefaultValue("") String voiceId,
+                @DefaultValue("eleven_multilingual_v2") String modelId,
+                @DefaultValue("pcm_24000") String outputFormat) {
+        }
     }
 
     public record Audio(

@@ -1,0 +1,142 @@
+package com.jarvis.infrastructure.config;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jarvis.domain.provedor.Opcao;
+import com.jarvis.domain.provedor.Peca;
+import com.jarvis.domain.provedor.SeletorDeProvedor;
+import com.jarvis.domain.voice.SpeechToText;
+import com.jarvis.domain.voice.TextToSpeech;
+import com.jarvis.infrastructure.provedor.ChatModelSelecionavel;
+import com.jarvis.infrastructure.provedor.Sondas;
+import com.jarvis.infrastructure.provedor.SpeechToTextSelecionavel;
+import com.jarvis.infrastructure.provedor.TextToSpeechSelecionavel;
+import com.jarvis.infrastructure.voice.elevenlabs.ElevenLabsTextToSpeech;
+import com.jarvis.infrastructure.voice.piper.PiperTextToSpeech;
+import com.jarvis.infrastructure.voice.whisper.WhisperSpeechToText;
+import dev.langchain4j.model.anthropic.AnthropicChatModel;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.ollama.OllamaChatModel;
+import dev.langchain4j.model.openai.OpenAiChatModel;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.net.http.HttpClient;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+
+/**
+ * Monta os três interruptores (cérebro, ouvido, voz) com as lâmpadas de cada um.
+ *
+ * <p>Cada lâmpada é criada só quando acesa pela primeira vez, então nenhuma chave de API é
+ * necessária para abrir o app. O que está aceso ao abrir vem de {@code jarvis.*.ativo}
+ * (padrão: Ollama, whisper.cpp e Piper, tudo gratuito e local).
+ *
+ * <p>Há um único {@link ChatModel} no contexto ({@link ChatModelSelecionavel}); é ele que o
+ * {@code @AiService} do General recebe, e ele consulta o interruptor a cada mensagem.
+ */
+@Configuration
+public class ProvedoresConfiguration {
+
+    // --- Cérebro ------------------------------------------------------------------------
+
+    @Bean
+    SeletorDeProvedor<ChatModel> seletorCerebro(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades) {
+        JarvisProperties.Cerebro c = propriedades.cerebro();
+
+        Opcao<ChatModel> ollama = new Opcao<>("ollama", "Ollama", c.ollama().modelo(), true,
+                () -> OllamaChatModel.builder()
+                        .baseUrl(c.ollama().baseUrl())
+                        .modelName(c.ollama().modelo())
+                        .temperature(c.ollama().temperatura())
+                        .timeout(Duration.ofSeconds(c.ollama().timeoutSegundos()))
+                        .build(),
+                () -> Sondas.ollama(http, mapper, c.ollama().baseUrl(), c.ollama().modelo()));
+
+        Opcao<ChatModel> claude = new Opcao<>("claude", "Claude", c.claude().modelo(), false,
+                () -> AnthropicChatModel.builder()
+                        .apiKey(c.claude().apiKey())
+                        .modelName(c.claude().modelo())
+                        .temperature(c.claude().temperatura())
+                        .maxTokens(c.claude().maxTokens())
+                        .timeout(Duration.ofSeconds(60))
+                        .maxRetries(2)
+                        .build(),
+                () -> Sondas.chave(c.claude().apiKey(), "ANTHROPIC_API_KEY"));
+
+        Opcao<ChatModel> groq = new Opcao<>("groq", "Groq", c.groq().modelo(), false,
+                () -> OpenAiChatModel.builder()
+                        .baseUrl(c.groq().baseUrl())
+                        .apiKey(c.groq().apiKey())
+                        .modelName(c.groq().modelo())
+                        .temperature(c.groq().temperatura())
+                        .timeout(Duration.ofSeconds(60))
+                        .maxRetries(2)
+                        .build(),
+                () -> Sondas.chave(c.groq().apiKey(), "GROQ_API_KEY"));
+
+        return new SeletorDeProvedor<>(Peca.CEREBRO, List.of(ollama, claude, groq), c.ativo());
+    }
+
+    @Bean
+    ChatModel chatModel(SeletorDeProvedor<ChatModel> seletorCerebro) {
+        return new ChatModelSelecionavel(seletorCerebro);
+    }
+
+    // --- Ouvido -------------------------------------------------------------------------
+
+    @Bean
+    SeletorDeProvedor<SpeechToText> seletorOuvido(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades) {
+        JarvisProperties.Ouvido o = propriedades.ouvido();
+        String raizLocal = Sondas.raizDe(o.whisperLocal().baseUrl());
+
+        Opcao<SpeechToText> local = new Opcao<>("whisper-local", "Whisper local", "whisper.cpp", true,
+                () -> new WhisperSpeechToText(http, mapper, "", o.whisperLocal().baseUrl(), "whisper-1",
+                        o.idioma(), false, ""),
+                () -> Sondas.servidorNoAr(http, "o servidor do whisper.cpp", raizLocal,
+                        "inicie o whisper-server, veja 'Como instalar' no README"));
+
+        Opcao<SpeechToText> groq = new Opcao<>("groq", "Groq Whisper", o.groq().modelo(), false,
+                () -> new WhisperSpeechToText(http, mapper, o.groq().apiKey(), o.groq().baseUrl(),
+                        o.groq().modelo(), o.idioma(), true, "GROQ_API_KEY"),
+                () -> Sondas.chave(o.groq().apiKey(), "GROQ_API_KEY"));
+
+        Opcao<SpeechToText> openai = new Opcao<>("openai", "OpenAI Whisper", o.openai().modelo(), false,
+                () -> new WhisperSpeechToText(http, mapper, o.openai().apiKey(), o.openai().baseUrl(),
+                        o.openai().modelo(), o.idioma(), true, "OPENAI_API_KEY"),
+                () -> Sondas.chave(o.openai().apiKey(), "OPENAI_API_KEY"));
+
+        return new SeletorDeProvedor<>(Peca.OUVIDO, List.of(local, groq, openai), o.ativo());
+    }
+
+    @Bean
+    SpeechToText speechToText(SeletorDeProvedor<SpeechToText> seletorOuvido) {
+        return new SpeechToTextSelecionavel(seletorOuvido);
+    }
+
+    // --- Voz ----------------------------------------------------------------------------
+
+    @Bean
+    SeletorDeProvedor<TextToSpeech> seletorVoz(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades) {
+        JarvisProperties.Voz v = propriedades.voz();
+        Path executavel = Path.of(v.piper().executavel());
+        Path modelo = Path.of(v.piper().modelo());
+
+        Opcao<TextToSpeech> piper = new Opcao<>("piper", "Piper", String.valueOf(modelo.getFileName()), true,
+                () -> new PiperTextToSpeech(executavel, modelo),
+                () -> Sondas.arquivos("o Piper", executavel, modelo));
+
+        JarvisProperties.Voz.ElevenLabs e = v.elevenlabs();
+        Opcao<TextToSpeech> eleven = new Opcao<>("elevenlabs", "ElevenLabs", e.modelId(), false,
+                () -> new ElevenLabsTextToSpeech(http, mapper, e.apiKey(), e.baseUrl(), e.voiceId(),
+                        e.modelId(), e.outputFormat()),
+                () -> Sondas.chaveEVoz(e.apiKey(), e.voiceId()));
+
+        return new SeletorDeProvedor<>(Peca.VOZ, List.of(piper, eleven), v.ativo());
+    }
+
+    @Bean
+    TextToSpeech textToSpeech(SeletorDeProvedor<TextToSpeech> seletorVoz) {
+        return new TextToSpeechSelecionavel(seletorVoz);
+    }
+}

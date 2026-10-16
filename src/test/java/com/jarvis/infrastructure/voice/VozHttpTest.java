@@ -193,4 +193,39 @@ class VozHttpTest {
         assertThrows(IllegalArgumentException.class, () -> new ElevenLabsTextToSpeech(
                 http, mapper, "k", "http://127.0.0.1:1", "voz", "m", "mp3_44100_128"));
     }
+
+    @Test
+    void whisperLocalNaoPedeChaveENaoEnviaAutorizacao(@TempDir Path pasta) throws IOException {
+        AtomicReference<String> autorizacao = new AtomicReference<>("(nao chamou)");
+        HttpServer servidor = iniciarServidor();
+        try {
+            servidor.createContext("/v1/audio/transcriptions", troca -> {
+                autorizacao.set(String.valueOf(troca.getRequestHeaders().getFirst("Authorization")));
+                troca.getRequestBody().readAllBytes();
+                byte[] resposta = "{\"text\": \"ola local\"}".getBytes(StandardCharsets.UTF_8);
+                troca.sendResponseHeaders(200, resposta.length);
+                troca.getResponseBody().write(resposta);
+                troca.close();
+            });
+            Path wav = Files.write(pasta.resolve("fala.wav"), new byte[]{1});
+            WhisperSpeechToText local = new WhisperSpeechToText(
+                    http, mapper, "", urlBase(servidor) + "/v1", "whisper-1", "pt", false, "");
+
+            assertEquals("ola local", local.transcrever(wav));
+            assertEquals("null", autorizacao.get());
+        } finally {
+            servidor.stop(0);
+        }
+    }
+
+    @Test
+    void whisperDeNuvemCitaAVariavelDeAmbienteCerta(@TempDir Path pasta) throws IOException {
+        WhisperSpeechToText groq = new WhisperSpeechToText(
+                http, mapper, "", "http://127.0.0.1:1", "whisper-large-v3-turbo", "pt", true, "GROQ_API_KEY");
+        Path wav = Files.write(pasta.resolve("fala.wav"), new byte[]{1});
+
+        FalhaDeVozException falha = assertThrows(FalhaDeVozException.class, () -> groq.transcrever(wav));
+
+        assertTrue(falha.getMessage().contains("GROQ_API_KEY"));
+    }
 }

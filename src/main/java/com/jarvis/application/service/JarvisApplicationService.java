@@ -53,7 +53,7 @@ public class JarvisApplicationService {
         microfone.iniciar();
     }
 
-    /** Para a gravação, transcreve no Whisper e apaga o arquivo temporário. */
+    /** Para a gravação, transcreve (ouvido ativo) e apaga o arquivo temporário. */
     public String pararGravacaoETranscrever() {
         Path wav = microfone.parar();
         try {
@@ -67,13 +67,21 @@ public class JarvisApplicationService {
         }
     }
 
-    /** Sintetiza o texto na ElevenLabs e toca nas caixas de som, até o fim. */
+    /** Sintetiza o texto (voz ativa) e toca nas caixas de som, até o fim. */
     public void falar(String texto) {
         String falavel = TextoParaFala.limpar(texto);
         if (falavel.isEmpty()) {
             return;
         }
         reprodutor.reproduzir(sintetizador.sintetizar(falavel));
+    }
+
+    /**
+     * Volume atual de áudio (microfone ou fala do Jarvis), de 0 a 1. Barato e sem bloqueio:
+     * a interface consulta a cada quadro para animar o plasma.
+     */
+    public double nivelDeAudio() {
+        return Math.max(microfone.nivel(), reprodutor.nivel());
     }
 
     @PreDestroy

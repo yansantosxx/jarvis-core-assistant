@@ -45,13 +45,13 @@ public class JarvisFxApplication extends Application {
                 Objects.requireNonNull(getClass().getResource("/fxml/main.fxml"), "main.fxml não encontrado"));
         carregador.setControllerFactory(tipo -> contexto.getBean(tipo));
 
-        Scene cena = new Scene(carregador.load(), 920, 660);
+        Scene cena = new Scene(carregador.load(), 1120, 820);
         cena.getStylesheets().add(Objects.requireNonNull(
                 getClass().getResource("/css/jarvis.css"), "jarvis.css não encontrado").toExternalForm());
 
         palco.setTitle("J.A.R.V.I.S.");
-        palco.setMinWidth(560);
-        palco.setMinHeight(420);
+        palco.setMinWidth(860);
+        palco.setMinHeight(620);
         palco.setScene(cena);
         palco.show();
     }
@@ -69,8 +69,8 @@ public class JarvisFxApplication extends Application {
             causa = causa.getCause();
         }
         String detalhe = causa.getMessage() == null ? causa.getClass().getSimpleName() : causa.getMessage();
-        String dica = detalhe.contains("ANTHROPIC_API_KEY")
-                ? "\n\nDefina a variável de ambiente ANTHROPIC_API_KEY e abra o Jarvis de novo."
+        String dica = detalhe.contains("Opção inicial desconhecida")
+                ? "\n\nConfira jarvis.cerebro.ativo, jarvis.ouvido.ativo e jarvis.voz.ativo no application.yml."
                 : "";
 
         Alert alerta = new Alert(Alert.AlertType.ERROR);

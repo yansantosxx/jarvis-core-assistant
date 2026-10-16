@@ -10,4 +10,9 @@ public interface AudioPlayer {
 
     /** Interrompe a reprodução em andamento, se houver. */
     void parar();
+
+    /** Volume atual da fala, de 0 (silêncio) a 1. Alimenta o plasma da interface. */
+    default double nivel() {
+        return 0;
+    }
 }

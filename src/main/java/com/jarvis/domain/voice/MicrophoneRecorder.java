@@ -22,4 +22,9 @@ public interface MicrophoneRecorder {
     void cancelar();
 
     boolean gravando();
+
+    /** Volume atual do microfone, de 0 (silêncio) a 1. Alimenta o plasma da interface. */
+    default double nivel() {
+        return 0;
+    }
 }

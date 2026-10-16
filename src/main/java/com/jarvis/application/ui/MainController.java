@@ -1,16 +1,27 @@
 package com.jarvis.application.ui;
 
 import com.jarvis.application.dto.MensagemChatDto;
+import com.jarvis.application.dto.OpcaoDto;
+import com.jarvis.application.dto.PecaDto;
 import com.jarvis.application.service.JarvisApplicationService;
+import com.jarvis.application.service.LampadasService;
+import com.jarvis.application.ui.plasma.PlasmaEngine;
+import com.jarvis.application.ui.plasma.PlasmaView;
+import com.jarvis.domain.provedor.Peca;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.VBox;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Consumer;
@@ -20,12 +31,24 @@ import java.util.function.Consumer;
  * roda na thread do JavaFX. Todo trabalho pesado vai para um {@link Task} executado em uma thread
  * de segundo plano; os callbacks de sucesso/falha do Task voltam para a thread da interface,
  * onde é seguro mexer nos componentes visuais.
+ *
+ * <p>A interface tem o plasma (que muda de cor e ritmo conforme o estado e pulsa com a voz) e o
+ * painel de interruptores, onde cada peça (cérebro, ouvido, voz) tem uma lâmpada acesa.
  */
 @Component
 public class MainController {
 
     private enum Estado {
-        OCIOSO, GRAVANDO, PROCESSANDO
+        OCIOSO(PlasmaEngine.Modo.OCIOSO),
+        GRAVANDO(PlasmaEngine.Modo.OUVINDO),
+        PROCESSANDO(PlasmaEngine.Modo.PENSANDO),
+        FALANDO(PlasmaEngine.Modo.FALANDO);
+
+        private final PlasmaEngine.Modo modoDoPlasma;
+
+        Estado(PlasmaEngine.Modo modoDoPlasma) {
+            this.modoDoPlasma = modoDoPlasma;
+        }
     }
 
     @FXML
@@ -38,23 +61,38 @@ public class MainController {
     private Button talkButton;
     @FXML
     private Label statusLabel;
+    @FXML
+    private Label resumoLabel;
+    @FXML
+    private PlasmaView plasma;
+    @FXML
+    private VBox lampadasBox;
+    @FXML
+    private Button atualizarButton;
 
     private final JarvisApplicationService servico;
+    private final LampadasService lampadas;
     private final ExecutorService executor;
+
+    /** Último estado conhecido do painel (só na thread do JavaFX). */
+    private final Map<Peca, PecaDto> painel = new EnumMap<>(Peca.class);
 
     /** Só é lido e escrito na thread do JavaFX. */
     private Estado estado = Estado.OCIOSO;
 
-    public MainController(JarvisApplicationService servico,
+    public MainController(JarvisApplicationService servico, LampadasService lampadas,
                           @Qualifier("jarvisExecutor") ExecutorService executor) {
         this.servico = servico;
+        this.lampadas = lampadas;
         this.executor = executor;
     }
 
     @FXML
     private void initialize() {
+        plasma.setFonteDeNivel(servico::nivelDeAudio);
         adicionar(MensagemChatDto.sistema("Olá, sou o Jarvis. Digite uma mensagem ou clique em Falar."));
         aplicarEstado(Estado.OCIOSO, "Pronto");
+        recarregarPainel(false);
     }
 
     // --- Eventos da interface -----------------------------------------------------------
@@ -77,10 +115,95 @@ public class MainController {
         switch (estado) {
             case OCIOSO -> iniciarGravacao();
             case GRAVANDO -> pararGravacaoETranscrever();
-            case PROCESSANDO -> {
+            case PROCESSANDO, FALANDO -> {
                 // ignora cliques enquanto o Jarvis está ocupado
             }
         }
+    }
+
+    @FXML
+    private void onAtualizarPainel() {
+        if (estado == Estado.OCIOSO) {
+            recarregarPainel(true);
+        }
+    }
+
+    // --- Interruptores (lâmpadas) -------------------------------------------------------
+
+    /** Verifica todas as lâmpadas em segundo plano (inclui chamadas de rede) e redesenha o painel. */
+    private void recarregarPainel(boolean avisar) {
+        atualizarButton.setDisable(true);
+        emSegundoPlano(
+                lampadas::painel,
+                pecas -> {
+                    painel.clear();
+                    pecas.forEach(peca -> painel.put(peca.peca(), peca));
+                    desenharPainel();
+                    if (avisar) {
+                        adicionar(MensagemChatDto.sistema("Interruptores verificados."));
+                    }
+                },
+                erro -> {
+                    atualizarButton.setDisable(estado != Estado.OCIOSO);
+                    adicionar(MensagemChatDto.sistema("Não foi possível verificar os interruptores: " + mensagemDe(erro)));
+                });
+    }
+
+    private void acender(Peca peca, OpcaoDto opcao) {
+        if (estado != Estado.OCIOSO || opcao.ativa()) {
+            return;
+        }
+        aplicarEstado(Estado.PROCESSANDO, "Trocando " + peca.rotulo().toLowerCase() + " para " + opcao.rotulo() + "...");
+        emSegundoPlano(
+                () -> lampadas.selecionar(peca, opcao.id()),
+                atualizada -> {
+                    painel.put(peca, atualizada);
+                    desenharPainel();
+                    adicionar(MensagemChatDto.sistema(peca.rotulo() + ": agora usando " + opcao.rotulo() + "."));
+                    aplicarEstado(Estado.OCIOSO, "Pronto");
+                },
+                erro -> {
+                    adicionar(MensagemChatDto.sistema(peca.rotulo() + " continua como estava. " + mensagemDe(erro)));
+                    aplicarEstado(Estado.OCIOSO, "Pronto");
+                });
+    }
+
+    /** Monta uma linha por peça, com um botão-lâmpada para cada opção. */
+    private void desenharPainel() {
+        lampadasBox.getChildren().clear();
+        StringBuilder resumo = new StringBuilder();
+        for (Peca peca : Peca.values()) {
+            PecaDto dto = painel.get(peca);
+            if (dto == null) {
+                continue;
+            }
+            VBox bloco = new VBox(6);
+            Label titulo = new Label(peca.rotulo().toUpperCase() + "  ·  " + peca.funcao());
+            titulo.getStyleClass().add("peca-titulo");
+            bloco.getChildren().add(titulo);
+
+            for (OpcaoDto opcao : dto.opcoes()) {
+                Button lampada = new Button((opcao.ativa() ? "●  " : "○  ") + opcao.rotulo() + "  ·  " + opcao.descricao());
+                lampada.getStyleClass().add("lampada");
+                lampada.getStyleClass().add(opcao.gratuitoLocal() ? "local" : "nuvem");
+                if (opcao.ativa()) {
+                    lampada.getStyleClass().add("acesa");
+                    resumo.append(opcao.rotulo()).append("  ·  ");
+                }
+                if (!opcao.disponivel()) {
+                    lampada.getStyleClass().add("indisponivel");
+                }
+                lampada.setTooltip(new Tooltip(!opcao.disponivel()
+                        ? "Indisponível: " + opcao.motivo()
+                        : (opcao.ativa() ? "Acesa" : "Clique para acender")
+                                + (opcao.gratuitoLocal() ? " (grátis e local)" : " (nuvem: usa sua chave de API)")));
+                lampada.setOnAction(evento -> acender(peca, opcao));
+                bloco.getChildren().add(lampada);
+            }
+            lampadasBox.getChildren().add(bloco);
+        }
+        resumoLabel.setText(resumo.length() < 5 ? "" : resumo.substring(0, resumo.length() - 5));
+        aplicarEstado(estado, statusLabel.getText());
     }
 
     // --- Fluxos -------------------------------------------------------------------------
@@ -105,7 +228,7 @@ public class MainController {
     }
 
     private void falar(String resposta) {
-        aplicarEstado(Estado.PROCESSANDO, "Jarvis está falando...");
+        aplicarEstado(Estado.FALANDO, "Jarvis está falando...");
         emSegundoPlano(
                 () -> {
                     servico.falar(resposta);
@@ -177,8 +300,11 @@ public class MainController {
 
         inputField.setDisable(!ocioso);
         sendButton.setDisable(!ocioso);
-        talkButton.setDisable(novoEstado == Estado.PROCESSANDO);
+        talkButton.setDisable(novoEstado == Estado.PROCESSANDO || novoEstado == Estado.FALANDO);
         talkButton.setText(gravando ? "Parar" : "Falar");
+        atualizarButton.setDisable(!ocioso);
+        lampadasBox.setDisable(!ocioso);
+        plasma.setModo(novoEstado.modoDoPlasma);
 
         if (gravando) {
             if (!talkButton.getStyleClass().contains("gravando")) {

@@ -17,7 +17,9 @@ import java.time.Duration;
 import java.util.Objects;
 
 /**
- * Transcrição de fala pela API OpenAI Whisper ({@code POST /audio/transcriptions}).
+ * Transcrição de fala por qualquer servidor compatível com a API de transcrição da OpenAI
+ * ({@code POST {base}/audio/transcriptions}): OpenAI, Groq ou o servidor local do whisper.cpp.
+ * Os servidores locais não exigem chave.
  */
 public class WhisperSpeechToText implements SpeechToText {
 
@@ -29,9 +31,24 @@ public class WhisperSpeechToText implements SpeechToText {
     private final String urlBase;
     private final String modelo;
     private final String idioma;
+    private final boolean exigeChave;
+    private final String nomeDaVariavel;
 
+    /** Versão para a API da OpenAI: exige {@code OPENAI_API_KEY}. */
     public WhisperSpeechToText(HttpClient http, ObjectMapper mapper, String chaveDaApi,
                                String urlBase, String modelo, String idioma) {
+        this(http, mapper, chaveDaApi, urlBase, modelo, idioma, true, "OPENAI_API_KEY");
+    }
+
+    /**
+     * @param exigeChave     {@code false} para servidor local (whisper.cpp): sem chave, sem cabeçalho de autorização
+     * @param nomeDaVariavel variável de ambiente citada na mensagem quando a chave falta
+     */
+    public WhisperSpeechToText(HttpClient http, ObjectMapper mapper, String chaveDaApi,
+                               String urlBase, String modelo, String idioma,
+                               boolean exigeChave, String nomeDaVariavel) {
+        this.exigeChave = exigeChave;
+        this.nomeDaVariavel = nomeDaVariavel;
         this.http = Objects.requireNonNull(http, "http");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
         this.chaveDaApi = chaveDaApi == null ? "" : chaveDaApi.trim();
@@ -42,9 +59,9 @@ public class WhisperSpeechToText implements SpeechToText {
 
     @Override
     public String transcrever(Path arquivoWav) {
-        if (chaveDaApi.isEmpty()) {
+        if (exigeChave && chaveDaApi.isEmpty()) {
             throw new FalhaDeVozException(
-                    "OPENAI_API_KEY não configurada. Defina a variável de ambiente e reinicie o Jarvis.");
+                    nomeDaVariavel + " não configurada. Defina a variável de ambiente e reinicie o Jarvis.");
         }
         try {
             MultipartFormData formulario = new MultipartFormData()
@@ -56,17 +73,19 @@ public class WhisperSpeechToText implements SpeechToText {
             formulario.arquivo("file", arquivoWav.getFileName().toString(), "audio/wav",
                     Files.readAllBytes(arquivoWav));
 
-            HttpRequest requisicao = HttpRequest.newBuilder(URI.create(urlBase + "/audio/transcriptions"))
+            HttpRequest.Builder construtor = HttpRequest.newBuilder(URI.create(urlBase + "/audio/transcriptions"))
                     .timeout(TEMPO_LIMITE)
-                    .header("Authorization", "Bearer " + chaveDaApi)
                     .header("Content-Type", formulario.contentType())
-                    .POST(HttpRequest.BodyPublishers.ofByteArray(formulario.bytes()))
-                    .build();
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(formulario.bytes()));
+            if (!chaveDaApi.isEmpty()) {
+                construtor.header("Authorization", "Bearer " + chaveDaApi);
+            }
+            HttpRequest requisicao = construtor.build();
 
             HttpResponse<String> resposta =
                     http.send(requisicao, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (resposta.statusCode() / 100 != 2) {
-                throw new FalhaDeVozException("Falha na transcrição (Whisper) - "
+                throw new FalhaDeVozException("Falha na transcrição - "
                         + ErroHttp.descrever(mapper, resposta.statusCode(), resposta.body()));
             }
             return mapper.readTree(resposta.body()).path("text").asText("").trim();

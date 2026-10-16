@@ -21,9 +21,9 @@
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-        <!-- LangChain4j: core/anthropic seguem a versao estavel; starters Spring usam sufixo -beta -->
-        <langchain4j.version>1.17.2</langchain4j.version>
-        <langchain4j-spring.version>1.17.2-beta27</langchain4j-spring.version>
+        <!-- LangChain4j: bibliotecas seguem a versao estavel; o starter Spring usa sufixo -beta -->
+        <langchain4j.version>1.22.0</langchain4j.version>
+        <langchain4j-spring.version>1.22.0-beta32</langchain4j-spring.version>
 
         <javafx.version>21.0.8</javafx.version>
         <github-api.version>1.330</github-api.version>
@@ -69,18 +69,23 @@
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-core</artifactId>
         </dependency>
+        <!-- Cerebros (as lampadas): Ollama (local, padrao), Claude e Groq (via API compativel com OpenAI).
+             Os modelos sao criados "na mao", so quando acesos: nenhuma chave e exigida para abrir o app. -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-ollama</artifactId>
+        </dependency>
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-anthropic</artifactId>
         </dependency>
         <dependency>
             <groupId>dev.langchain4j</groupId>
-            <artifactId>langchain4j-spring-boot-starter</artifactId>
-            <version>${langchain4j-spring.version}</version>
+            <artifactId>langchain4j-open-ai</artifactId>
         </dependency>
         <dependency>
             <groupId>dev.langchain4j</groupId>
-            <artifactId>langchain4j-anthropic-spring-boot-starter</artifactId>
+            <artifactId>langchain4j-spring-boot-starter</artifactId>
             <version>${langchain4j-spring.version}</version>
         </dependency>
 

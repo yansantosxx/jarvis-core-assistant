@@ -6,22 +6,10 @@ spring:
     banner-mode: off
 
 # ---------------------------------------------------------------------------
-# LangChain4j - Claude (Anthropic). Chave lida da variavel de ambiente.
-# ---------------------------------------------------------------------------
-langchain4j:
-  anthropic:
-    chat-model:
-      api-key: ${ANTHROPIC_API_KEY}
-      model-name: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
-      temperature: 0.3
-      max-tokens: 2048
-      timeout: 60s
-      max-retries: 2
-      log-requests: false
-      log-responses: false
-
-# ---------------------------------------------------------------------------
-# Configuracoes proprias do Jarvis
+# Jarvis. Cada peca (cerebro, ouvido, voz) tem varias "lampadas" e UMA fica acesa.
+# O padrao e 100% gratuito e local: Ollama + whisper.cpp + Piper. Nenhuma chave e
+# necessaria para abrir o app; as opcoes de nuvem so pedem a chave quando acesas
+# (pelo painel da interface). Dica: para abrir ja com outra lampada acesa, troque `ativo`.
 # ---------------------------------------------------------------------------
 jarvis:
   memory:
@@ -30,25 +18,56 @@ jarvis:
   demandas:
     path: ${JARVIS_DEMANDAS_PATH:data/demandas.json}
 
-  # GitHub, Whisper e ElevenLabs sao opcionais para o Jarvis abrir: sem a chave, apenas
-  # o recurso correspondente responde avisando o que falta configurar.
   github:
     token: ${GITHUB_TOKEN:}
 
-  openai:
-    api-key: ${OPENAI_API_KEY:}
-    base-url: https://api.openai.com/v1
-    whisper:
-      model: whisper-1
-      language: pt
+  # --- CEREBRO (modelo de linguagem): ollama | claude | groq -----------------
+  cerebro:
+    ativo: ${JARVIS_CEREBRO:ollama}
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      modelo: ${JARVIS_OLLAMA_MODEL:llama3.1:8b}   # precisa ter ferramentas (tools); baixe com: ollama pull llama3.1:8b
+      temperatura: 0.3
+      timeout-segundos: 180
+    claude:
+      api-key: ${ANTHROPIC_API_KEY:}
+      modelo: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
+      temperatura: 0.3
+      max-tokens: 2048
+    groq:
+      api-key: ${GROQ_API_KEY:}
+      base-url: https://api.groq.com/openai/v1
+      modelo: ${GROQ_MODEL:llama-3.3-70b-versatile}
+      temperatura: 0.3
 
-  elevenlabs:
-    api-key: ${ELEVENLABS_API_KEY:}
-    base-url: https://api.elevenlabs.io/v1
-    voice-id: ${ELEVENLABS_VOICE_ID:}
-    model-id: eleven_multilingual_v2
-    # Precisa ser PCM (pcm_16000, pcm_22050, pcm_24000...): toca direto pelo javax.sound.
-    output-format: pcm_24000
+  # --- OUVIDO (fala para texto): whisper-local | groq | openai ---------------
+  ouvido:
+    ativo: ${JARVIS_OUVIDO:whisper-local}
+    idioma: pt
+    whisper-local:
+      base-url: ${WHISPER_BASE_URL:http://127.0.0.1:8081/v1}   # whisper-server do whisper.cpp
+    groq:
+      api-key: ${GROQ_API_KEY:}
+      base-url: https://api.groq.com/openai/v1
+      modelo: whisper-large-v3-turbo
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      base-url: https://api.openai.com/v1
+      modelo: whisper-1
+
+  # --- VOZ (texto para fala): piper | elevenlabs ------------------------------
+  voz:
+    ativo: ${JARVIS_VOZ:piper}
+    piper:
+      executavel: ${PIPER_EXECUTAVEL:tools/piper/piper.exe}
+      modelo: ${PIPER_MODELO:tools/piper/voices/pt_BR-faber-medium.onnx}
+    elevenlabs:
+      api-key: ${ELEVENLABS_API_KEY:}
+      base-url: https://api.elevenlabs.io/v1
+      voice-id: ${ELEVENLABS_VOICE_ID:}
+      model-id: eleven_multilingual_v2
+      # Precisa ser PCM (pcm_16000, pcm_22050, pcm_24000...): toca direto pelo javax.sound.
+      output-format: pcm_24000
 
   audio:
     sample-rate: 16000

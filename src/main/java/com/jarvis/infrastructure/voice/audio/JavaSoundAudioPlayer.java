@@ -16,10 +16,11 @@ import javax.sound.sampled.SourceDataLine;
  */
 public class JavaSoundAudioPlayer implements AudioPlayer {
 
-    private static final int TAMANHO_DO_BLOCO = 4096;
+    private static final int TAMANHO_DO_BLOCO = 1024;
 
     private volatile SourceDataLine linhaAtual;
     private volatile boolean interrompido;
+    private volatile double nivelAtual;
 
     @Override
     public void reproduzir(AudioFala audio) {
@@ -37,7 +38,9 @@ public class JavaSoundAudioPlayer implements AudioPlayer {
             byte[] dados = audio.pcm();
             int posicao = 0;
             while (posicao < dados.length && !interrompido) {
-                posicao += linha.write(dados, posicao, Math.min(TAMANHO_DO_BLOCO, dados.length - posicao));
+                int tamanho = Math.min(TAMANHO_DO_BLOCO, dados.length - posicao);
+                nivelAtual = NivelDeAudio.rms(dados, posicao, tamanho);
+                posicao += linha.write(dados, posicao, tamanho);
             }
             if (!interrompido) {
                 linha.drain();
@@ -46,7 +49,13 @@ public class JavaSoundAudioPlayer implements AudioPlayer {
             throw new FalhaDeVozException("Não foi possível abrir a saída de áudio: " + e.getMessage(), e);
         } finally {
             linhaAtual = null;
+            nivelAtual = 0;
         }
+    }
+
+    @Override
+    public double nivel() {
+        return nivelAtual;
     }
 
     @Override

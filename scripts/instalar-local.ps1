@@ -1,0 +1,123 @@
+<#
+.SYNOPSIS
+  Instala as pecas GRATUITAS E LOCAIS do Jarvis na pasta tools\ do projeto:
+  Piper (voz), whisper.cpp (ouvido) e o modelo do Ollama (cerebro).
+
+.DESCRIPTION
+  AVISO: este script foi escrito sem poder ser executado no ambiente de desenvolvimento
+  (que nao tem Windows nem PowerShell). Ele usa so comandos basicos e links conferidos,
+  mas e a primeira vez que roda de verdade na sua maquina. Se algo falhar, a mensagem diz
+  qual passo e o README tem os mesmos passos feitos a mao.
+
+  Nao instala JDK, Maven nem Ollama sozinho (so avisa o que falta). Use -InstalarFerramentas
+  para o script tentar instalar JDK 21 e Ollama com o winget.
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File scripts\instalar-local.ps1
+  powershell -ExecutionPolicy Bypass -File scripts\instalar-local.ps1 -InstalarFerramentas
+#>
+param(
+    [switch]$InstalarFerramentas,
+    [string]$ModeloOllama = 'llama3.1:8b',
+    [string]$ModeloWhisper = 'ggml-small.bin'
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'   # sem barra de progresso o download e muito mais rapido
+
+$raiz = Split-Path -Parent $PSScriptRoot
+$tools = Join-Path $raiz 'tools'
+
+# Links conferidos em 2026-10: assets de rhasspy/piper 2023.11.14-2, ggml-org/whisper.cpp b4938 e Hugging Face.
+$piperZip = 'https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip'
+$vozBase = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium'
+$whisperZip = 'https://github.com/ggml-org/whisper.cpp/releases/download/b4938/whisper-bin-x64.zip'
+$whisperModeloUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$ModeloWhisper"
+
+function Passo($texto) { Write-Host "`n==> $texto" -ForegroundColor Cyan }
+
+function Baixar($url, $destino) {
+    Write-Host "    baixando $url"
+    Invoke-WebRequest -Uri $url -OutFile $destino -UseBasicParsing
+}
+
+function Tem($comando) { return [bool](Get-Command $comando -ErrorAction SilentlyContinue) }
+
+# --- 1. Ferramentas base ------------------------------------------------------------------
+Passo 'Conferindo JDK, Maven e Ollama'
+$faltando = @()
+if (-not (Tem 'java')) { $faltando += 'java' }
+if (-not (Tem 'mvn')) { $faltando += 'mvn' }
+if (-not (Tem 'ollama')) { $faltando += 'ollama' }
+
+if ($faltando.Count -gt 0 -and $InstalarFerramentas -and (Tem 'winget')) {
+    if ($faltando -contains 'java') { winget install --id EclipseAdoptium.Temurin.21.JDK -e --accept-source-agreements --accept-package-agreements }
+    if ($faltando -contains 'ollama') { winget install --id Ollama.Ollama -e --accept-source-agreements --accept-package-agreements }
+    Write-Host '    Feche e abra o terminal para o PATH atualizar, depois rode este script de novo.' -ForegroundColor Yellow
+    exit 0
+}
+if ($faltando.Count -gt 0) {
+    Write-Host "    Faltando: $($faltando -join ', ')" -ForegroundColor Yellow
+    Write-Host '    Instale com:' -ForegroundColor Yellow
+    Write-Host '      winget install EclipseAdoptium.Temurin.21.JDK'
+    Write-Host '      winget install Apache.Maven      (se nao achar, baixe em https://maven.apache.org/download.cgi)'
+    Write-Host '      winget install Ollama.Ollama'
+    Write-Host '    Ou rode este script com -InstalarFerramentas (JDK e Ollama).'
+}
+
+New-Item -ItemType Directory -Force -Path $tools | Out-Null
+
+# --- 2. Piper (voz) -----------------------------------------------------------------------
+Passo 'Piper (voz local)'
+$piperExe = Join-Path $tools 'piper\piper.exe'
+if (Test-Path $piperExe) {
+    Write-Host '    ja instalado'
+} else {
+    $zip = Join-Path $tools 'piper.zip'
+    Baixar $piperZip $zip
+    Expand-Archive -Path $zip -DestinationPath $tools -Force
+    Remove-Item $zip
+    if (-not (Test-Path $piperExe)) { throw "piper.exe nao apareceu em $piperExe depois de extrair." }
+}
+$vozes = Join-Path $tools 'piper\voices'
+New-Item -ItemType Directory -Force -Path $vozes | Out-Null
+foreach ($arquivo in @('pt_BR-faber-medium.onnx', 'pt_BR-faber-medium.onnx.json')) {
+    $destino = Join-Path $vozes $arquivo
+    if (-not (Test-Path $destino)) { Baixar "$vozBase/$arquivo" $destino }
+}
+
+# --- 3. whisper.cpp (ouvido) --------------------------------------------------------------
+Passo 'whisper.cpp (ouvido local)'
+$whisperPasta = Join-Path $tools 'whisper'
+$servidor = Get-ChildItem -Path $whisperPasta -Recurse -Filter 'whisper-server.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($servidor) {
+    Write-Host '    ja instalado'
+} else {
+    New-Item -ItemType Directory -Force -Path $whisperPasta | Out-Null
+    $zip = Join-Path $tools 'whisper.zip'
+    Baixar $whisperZip $zip
+    Expand-Archive -Path $zip -DestinationPath $whisperPasta -Force
+    Remove-Item $zip
+    $servidor = Get-ChildItem -Path $whisperPasta -Recurse -Filter 'whisper-server.exe' | Select-Object -First 1
+    if (-not $servidor) {
+        throw 'whisper-server.exe nao esta no zip baixado. Veja o README (secao "whisper.cpp") para baixar outra versao ou compilar.'
+    }
+}
+$modelosPasta = Join-Path $whisperPasta 'models'
+New-Item -ItemType Directory -Force -Path $modelosPasta | Out-Null
+$modeloWhisper = Join-Path $modelosPasta $ModeloWhisper
+if (-not (Test-Path $modeloWhisper)) { Baixar $whisperModeloUrl $modeloWhisper }
+
+# --- 4. Modelo do Ollama (cerebro) --------------------------------------------------------
+Passo "Modelo do Ollama ($ModeloOllama)"
+if (Tem 'ollama') {
+    & ollama pull $ModeloOllama
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host '    O pull falhou. Abra o aplicativo Ollama (icone na bandeja) e rode: ollama pull' $ModeloOllama -ForegroundColor Yellow
+    }
+} else {
+    Write-Host "    Ollama nao encontrado: instale e rode depois: ollama pull $ModeloOllama" -ForegroundColor Yellow
+}
+
+Passo 'Pronto'
+Write-Host '    Para abrir o Jarvis: powershell -ExecutionPolicy Bypass -File scripts\iniciar.ps1'

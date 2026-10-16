@@ -32,6 +32,7 @@ public class JavaSoundMicrophoneRecorder implements MicrophoneRecorder {
     private Thread threadDeCaptura;
     private ByteArrayOutputStream capturado;
     private volatile boolean capturando;
+    private volatile double nivelAtual;
 
     public JavaSoundMicrophoneRecorder(int taxaDeAmostragemHz, int duracaoMaximaEmSegundos) {
         if (taxaDeAmostragemHz <= 0 || duracaoMaximaEmSegundos <= 0) {
@@ -106,6 +107,11 @@ public class JavaSoundMicrophoneRecorder implements MicrophoneRecorder {
     }
 
     @Override
+    public double nivel() {
+        return nivelAtual;
+    }
+
+    @Override
     public boolean gravando() {
         synchronized (trava) {
             return linha != null;
@@ -133,16 +139,18 @@ public class JavaSoundMicrophoneRecorder implements MicrophoneRecorder {
     }
 
     private void capturar(TargetDataLine origem, ByteArrayOutputStream destino) {
-        byte[] bloco = new byte[4096];
+        byte[] bloco = new byte[1024];
         while (capturando) {
             int lidos = origem.read(bloco, 0, bloco.length);
             if (lidos <= 0) {
                 break;
             }
+            nivelAtual = NivelDeAudio.rms(bloco, 0, lidos);
             destino.write(bloco, 0, lidos);
             if (destino.size() >= limiteDeBytes) {
                 capturando = false;
             }
         }
+        nivelAtual = 0;
     }
 }

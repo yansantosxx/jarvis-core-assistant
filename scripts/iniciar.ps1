@@ -1,0 +1,27 @@
+<#
+.SYNOPSIS
+  Abre o Jarvis: sobe o servidor do whisper.cpp (ouvido local), se ainda nao estiver no ar,
+  e roda o aplicativo com o Maven. Escrito sem poder ser executado no ambiente de
+  desenvolvimento (sem Windows/PowerShell): confira a primeira execucao.
+#>
+$ErrorActionPreference = 'Stop'
+$raiz = Split-Path -Parent $PSScriptRoot
+Set-Location $raiz
+
+$porta = 8081
+$modelo = Join-Path $raiz 'tools\whisper\models\ggml-small.bin'
+$servidor = Get-ChildItem -Path (Join-Path $raiz 'tools\whisper') -Recurse -Filter 'whisper-server.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+
+$noAr = Test-NetConnection -ComputerName 127.0.0.1 -Port $porta -InformationLevel Quiet -WarningAction SilentlyContinue
+if ($noAr) {
+    Write-Host "Ouvido local ja esta no ar na porta $porta."
+} elseif ($servidor -and (Test-Path $modelo)) {
+    Write-Host 'Iniciando o ouvido local (whisper.cpp)...'
+    $argumentos = @('-m', $modelo, '--host', '127.0.0.1', '--port', "$porta", '--inference-path', '/v1/audio/transcriptions', '-l', 'pt')
+    Start-Process -FilePath $servidor.FullName -ArgumentList $argumentos -WindowStyle Minimized | Out-Null
+    Start-Sleep -Seconds 3
+} else {
+    Write-Host 'Ouvido local nao instalado: rode scripts\instalar-local.ps1 (ou acenda outra lampada de ouvido na interface).' -ForegroundColor Yellow
+}
+
+mvn spring-boot:run
