@@ -1,5 +1,6 @@
 package com.jarvis.application.service;
 
+import com.jarvis.domain.ambiente.EscutaAmbienteService;
 import com.jarvis.domain.conhecimento.ConhecimentoService;
 import com.jarvis.domain.general.GeneralJarvis;
 import com.jarvis.domain.memoria.MemoriaService;
@@ -30,6 +31,8 @@ public class JarvisApplicationService {
     private final MemoriaService memoria;
     private final ConhecimentoService conhecimento;
     private final LimitesDoPrompt limites;
+    private final ContextoPessoalService contextoPessoal;
+    private final EscutaAmbienteService escutaAmbiente;
     private final MicrophoneRecorder microfone;
     private final SpeechToText transcritor;
     private final TextToSpeech sintetizador;
@@ -37,12 +40,15 @@ public class JarvisApplicationService {
 
     public JarvisApplicationService(GeneralJarvis general, MemoriaService memoria,
                                     ConhecimentoService conhecimento, LimitesDoPrompt limites,
+                                    ContextoPessoalService contextoPessoal, EscutaAmbienteService escutaAmbiente,
                                     MicrophoneRecorder microfone, SpeechToText transcritor,
                                     TextToSpeech sintetizador, AudioPlayer reprodutor) {
         this.general = general;
         this.memoria = memoria;
         this.conhecimento = conhecimento;
         this.limites = limites;
+        this.contextoPessoal = contextoPessoal;
+        this.escutaAmbiente = escutaAmbiente;
         this.microfone = microfone;
         this.transcritor = transcritor;
         this.sintetizador = sintetizador;
@@ -56,7 +62,9 @@ public class JarvisApplicationService {
         }
         log.debug("Mensagem para o General: {} caracteres", mensagem.length());
         String pergunta = mensagem.trim();
-        return general.conversar(pergunta, memoria.perfil(limites.caracteresDoPerfil()), contextoDosDocumentos(pergunta));
+        ContextoPessoalService.ContextoPessoal pessoal = contextoPessoal.montar();
+        return general.conversar(pergunta, memoria.perfil(limites.caracteresDoPerfil()), contextoDosDocumentos(pergunta),
+                pessoal.pessoas(), pessoal.rotinas(), pessoal.perguntas());
     }
 
     /** Trechos dos documentos do usuário relevantes para a pergunta; nunca derruba a conversa. */
@@ -78,6 +86,7 @@ public class JarvisApplicationService {
     public String pararGravacaoETranscrever() {
         Path wav = microfone.parar();
         try {
+            escutaAmbiente.aprenderVozDoUsuario(wav); // melhora a separação entre você e os outros; nunca falha
             return transcritor.transcrever(wav);
         } finally {
             try {
@@ -95,6 +104,15 @@ public class JarvisApplicationService {
             return;
         }
         reprodutor.reproduzir(sintetizador.sintetizar(falavel));
+    }
+
+    /** Liga ou desliga a escuta ambiente e devolve o estado em texto. Pode bloquear: chame fora da thread da interface. */
+    public String alternarEscutaAmbiente() {
+        return escutaAmbiente.ligada() ? escutaAmbiente.desligar() : escutaAmbiente.ligar();
+    }
+
+    public boolean escutaAmbienteLigada() {
+        return escutaAmbiente.ligada();
     }
 
     /**

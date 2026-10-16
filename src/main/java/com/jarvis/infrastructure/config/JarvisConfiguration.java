@@ -1,9 +1,17 @@
 package com.jarvis.infrastructure.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jarvis.application.service.LimitesDoContextoPessoal;
 import com.jarvis.application.service.LimitesDoPrompt;
 import com.jarvis.domain.agenda.AgendaRepository;
 import com.jarvis.domain.agenda.AgendaService;
+import com.jarvis.domain.ambiente.CapturaContinua;
+import com.jarvis.domain.ambiente.CiclosDeRotina;
+import com.jarvis.domain.ambiente.CiclosRepository;
+import com.jarvis.domain.ambiente.EscutaAmbienteService;
+import com.jarvis.domain.ambiente.PerfilDeVoz;
+import com.jarvis.domain.ambiente.PerfilDeVozRepository;
+import com.jarvis.domain.ambiente.TranscritorDeTrecho;
 import com.jarvis.domain.conhecimento.ConhecimentoRepository;
 import com.jarvis.domain.conhecimento.ConhecimentoService;
 import com.jarvis.domain.conhecimento.Embedder;
@@ -11,35 +19,56 @@ import com.jarvis.domain.demanda.DemandaRepository;
 import com.jarvis.domain.demanda.DemandaService;
 import com.jarvis.domain.github.GitHubGateway;
 import com.jarvis.domain.memoria.MemoriaRepository;
+import com.jarvis.domain.pessoa.Indagador;
+import com.jarvis.domain.pessoa.PessoaRepository;
+import com.jarvis.domain.pessoa.PessoaService;
+import com.jarvis.domain.privacidade.PoliticaDePrivacidade;
+import com.jarvis.domain.provedor.SeletorDeProvedor;
+import com.jarvis.domain.voice.LeitorDeAudio;
+import com.jarvis.domain.voice.SpeechToText;
 import com.jarvis.domain.memoria.MemoriaService;
 import com.jarvis.domain.voice.AudioPlayer;
 import com.jarvis.domain.voice.MicrophoneRecorder;
+import com.jarvis.infrastructure.ambiente.JavaSoundCapturaContinua;
+import com.jarvis.infrastructure.ambiente.LeitorDeWav;
+import com.jarvis.infrastructure.ambiente.TranscritorDeTrechoWav;
 import com.jarvis.infrastructure.conhecimento.EmbedderDesligado;
 import com.jarvis.infrastructure.conhecimento.IndexadorDaPasta;
 import com.jarvis.infrastructure.conhecimento.OllamaEmbedder;
 import com.jarvis.infrastructure.conhecimento.PastaDeConhecimento;
 import com.jarvis.infrastructure.github.KohsukeGitHubGateway;
+import com.jarvis.infrastructure.persistence.json.JsonCiclosRepository;
 import com.jarvis.infrastructure.persistence.json.JsonConhecimentoRepository;
 import com.jarvis.infrastructure.persistence.json.JsonDemandaRepository;
 import com.jarvis.infrastructure.persistence.json.JsonMemoriaRepository;
+import com.jarvis.infrastructure.persistence.json.JsonPerfilDeVozRepository;
+import com.jarvis.infrastructure.persistence.json.JsonPessoaRepository;
+import com.jarvis.infrastructure.provedor.PoliticaDoCerebro;
+import com.jarvis.infrastructure.seguranca.ProtecaoDeDiretorios;
 import com.jarvis.infrastructure.persistence.memory.AgendaExemplo;
 import com.jarvis.infrastructure.persistence.memory.InMemoryAgendaRepository;
 import com.jarvis.infrastructure.voice.audio.JavaSoundAudioPlayer;
 import com.jarvis.infrastructure.voice.audio.JavaSoundMicrophoneRecorder;
 import dev.langchain4j.memory.ChatMemory;
+import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 
 import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -61,6 +90,19 @@ public class JarvisConfiguration {
     @Bean
     ChatMemory chatMemory(JarvisProperties propriedades) {
         return MessageWindowChatMemory.withMaxMessages(propriedades.memory().maxMessages());
+    }
+
+    // --- Segurança dos dados pessoais -----------------------------------------------------
+
+    /** Tranca a pasta de dados pessoais antes de qualquer outra coisa rodar. */
+    @Bean
+    @Order(Ordered.HIGHEST_PRECEDENCE)
+    ApplicationRunner protegerDadosPessoais(JarvisProperties propriedades) {
+        return argumentos -> {
+            if (propriedades.seguranca().ativo()) {
+                ProtecaoDeDiretorios.doSistema(Path.of(propriedades.seguranca().raiz()), Path.of(".gitignore")).proteger();
+            }
+        };
     }
 
     // --- Demandas -----------------------------------------------------------------------
@@ -138,6 +180,96 @@ public class JarvisConfiguration {
                                                  @Qualifier("jarvisExecutor") ExecutorService executor) {
         IndexadorDaPasta indexador = new IndexadorDaPasta(conhecimento, pasta.caminho(), executor);
         return argumentos -> indexador.iniciar();
+    }
+
+    // --- Pessoas ao redor (personas e arquétipos) ------------------------------------------
+
+    @Bean
+    PessoaRepository pessoaRepository(ObjectMapper mapper, JarvisProperties propriedades) {
+        return new JsonPessoaRepository(mapper, Path.of(propriedades.pessoas().arquivo()));
+    }
+
+    @Bean
+    PessoaService pessoaService(PessoaRepository repositorio, Clock clock, JarvisProperties propriedades) {
+        return new PessoaService(repositorio, clock, propriedades.usuario().nome(),
+                propriedades.pessoas().bloquearDadosSensiveis());
+    }
+
+    @Bean
+    Indagador indagador(Clock clock, JarvisProperties propriedades) {
+        return new Indagador(clock, Duration.ofHours(propriedades.pessoas().horasEntrePerguntasIguais()));
+    }
+
+    @Bean
+    PoliticaDePrivacidade politicaDePrivacidade(SeletorDeProvedor<ChatModel> seletorCerebro, JarvisProperties propriedades) {
+        return new PoliticaDoCerebro(seletorCerebro, propriedades.pessoas().enviarParaNuvem());
+    }
+
+    @Bean
+    LimitesDoContextoPessoal limitesDoContextoPessoal(JarvisProperties propriedades) {
+        return new LimitesDoContextoPessoal(propriedades.pessoas().limiteDoPrompt(), propriedades.pessoas().perguntasPorVez());
+    }
+
+    // --- Escuta ambiente ------------------------------------------------------------------
+
+    @Bean
+    PerfilDeVozRepository perfilDeVozRepository(ObjectMapper mapper, JarvisProperties propriedades) {
+        return new JsonPerfilDeVozRepository(mapper, Path.of(propriedades.ambiente().vozDoUsuario()));
+    }
+
+    @Bean
+    PerfilDeVoz perfilDeVoz(PerfilDeVozRepository repositorio) {
+        return repositorio.carregar().map(PerfilDeVoz::new).orElseGet(PerfilDeVoz::new);
+    }
+
+    @Bean
+    CiclosRepository ciclosRepository(ObjectMapper mapper, JarvisProperties propriedades) {
+        return new JsonCiclosRepository(mapper, Path.of(propriedades.ambiente().ciclos()));
+    }
+
+    @Bean
+    CiclosDeRotina ciclosDeRotina(CiclosRepository repositorio, Clock clock) {
+        return repositorio.carregar().map(estado -> new CiclosDeRotina(clock, estado)).orElseGet(() -> new CiclosDeRotina(clock));
+    }
+
+    @Bean
+    LeitorDeAudio leitorDeAudio() {
+        return new LeitorDeWav();
+    }
+
+    /** O ouvido para a escuta ambiente é o mesmo da conversa (e só vale se for local). */
+    @Bean
+    TranscritorDeTrecho transcritorDeTrecho(SpeechToText speechToText) {
+        return new TranscritorDeTrechoWav(speechToText);
+    }
+
+    @Bean
+    CapturaContinua capturaContinua(JarvisProperties propriedades, Clock clock, MicrophoneRecorder microfone, AudioPlayer reprodutor) {
+        return new JavaSoundCapturaContinua(propriedades.audio().sampleRate(), clock,
+                () -> microfone.gravando() || reprodutor.nivel() > 0.01);
+    }
+
+    /** Uma fila pequena e uma thread só: se o Whisper local atrasar, as falas mais antigas são descartadas. */
+    @Bean(destroyMethod = "shutdownNow")
+    ThreadPoolExecutor ambienteExecutor() {
+        return new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(8), tarefa -> {
+            Thread thread = new Thread(tarefa, "jarvis-ambiente-worker");
+            thread.setDaemon(true);
+            return thread;
+        }, new ThreadPoolExecutor.DiscardOldestPolicy());
+    }
+
+    @Bean(destroyMethod = "desligar")
+    EscutaAmbienteService escutaAmbienteService(CapturaContinua captura, TranscritorDeTrecho transcritor,
+                                                LeitorDeAudio leitor, PerfilDeVoz perfil,
+                                                PerfilDeVozRepository perfilRepository, CiclosDeRotina ciclos,
+                                                CiclosRepository ciclosRepository, PessoaService pessoas,
+                                                SeletorDeProvedor<SpeechToText> seletorOuvido,
+                                                @Qualifier("ambienteExecutor") ThreadPoolExecutor executor,
+                                                Clock clock, JarvisProperties propriedades) {
+        return new EscutaAmbienteService(captura, transcritor, leitor, perfil, perfilRepository, ciclos,
+                ciclosRepository, pessoas, () -> seletorOuvido.ativo().gratuitoLocal(),
+                propriedades.ambiente().permitida(), executor, clock);
     }
 
     // --- GitHub -------------------------------------------------------------------------

@@ -10,6 +10,7 @@ target/
 application-local.yml
 *.tmp
 jarvis-recording-*.wav
+jarvis-ambiente-*.wav
 
 # Ferramentas locais baixadas pelo usuario (Piper, whisper.cpp)
 tools/

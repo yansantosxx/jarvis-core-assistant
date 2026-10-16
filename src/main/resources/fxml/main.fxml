@@ -41,6 +41,11 @@
             </ScrollPane>
             <Button fx:id="atualizarButton" text="Verificar de novo" onAction="#onAtualizarPainel"
                     styleClass="secundario" maxWidth="Infinity"/>
+            <Label text="ESCUTA AMBIENTE" styleClass="painel-titulo"/>
+            <Label text="Microfone aberto para entender quem está por perto. Só com o ouvido local; áudio nunca sai do computador."
+                   styleClass="painel-ajuda" wrapText="true"/>
+            <Button fx:id="ambienteButton" text="Escuta ambiente: desligada" onAction="#onAlternarAmbiente"
+                    styleClass="secundario" maxWidth="Infinity"/>
         </VBox>
     </right>
     <bottom>

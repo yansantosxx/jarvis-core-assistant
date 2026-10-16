@@ -57,11 +57,14 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 5 | Interruptores de provedor, padrão gratuito/local, plasma reativo, painel de lâmpadas | Concluída |
 | 6 | Memória de longo prazo: o General aprende sobre você | Concluída |
 | 7 | Conhecimento (RAG): respostas com base nas suas notas e documentos | Concluída |
-| 8–11 | Lembretes e hábitos, Arquivos, pontes MCP, Finanças | Planejadas (veja o Roadmap) |
+| 8 | Proteção automática da pasta de dados pessoais | Concluída |
+| 9 | Pessoas ao seu redor: personas, arquétipos, costumes, interações e perguntas | Concluída |
+| 10 | Escuta ambiente: separa a sua voz das outras, aprende ciclos e rotinas | Concluída |
+| 11–14 | Lembretes e hábitos, Arquivos, pontes MCP, Finanças | Planejadas (veja o Roadmap) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso) e o motor do plasma: **152 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **270 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
-**O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
+**O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
 ## O Jarvis aprende sobre você
 
@@ -85,6 +88,58 @@ RAG (*retrieval-augmented generation*) significa buscar os trechos certos dos se
 4. Dá para ditar notas ("anote que a reunião ficou para sexta") e pedir "atualize meus documentos". A pasta só é lida dentro do seu limite: só `.md`/`.txt`, até 1 MB por arquivo, sem seguir atalhos.
 
 Instale o modelo de embeddings com `ollama pull nomic-embed-text` (o `scripts\instalar-local.ps1` já faz isso). Sem ele, tudo funciona só por palavras.
+
+## Seus dados ficam trancados
+
+Tudo o que é pessoal (memória, pessoas, ciclos, documentos, perfil da sua voz) mora em `data/privado/`. Ao abrir, o Jarvis **tranca essa pasta sozinho**, sem nenhum passo seu:
+
+- **Windows:** `icacls` remove a herança de permissões e deixa só o seu usuário e o SISTEMA (backup e antivírus seguem funcionando). Arquivos novos herdam isso.
+- **Linux/macOS:** pastas `700` e arquivos `600`.
+- O Jarvis roda como **você**, então a automação continua igual: lê e grava normalmente.
+- Confere também se `data/privado/` está no `.gitignore` e avisa no log se a pasta estiver dentro de OneDrive, Dropbox, Google Drive ou iCloud (uma cópia iria para a nuvem).
+
+**O que isso não cobre:** um programa malicioso rodando como você, ou alguém com o seu disco nas mãos. Para o segundo caso, ligue o **BitLocker** (o Windows 11 Pro tem). Desative a trava só com `jarvis.seguranca.ativo=false`.
+
+Duas regras adicionais protegem dados sobre **outras pessoas**:
+
+1. **Cérebro na nuvem não lê pessoas.** Nomes, arquétipos, costumes e rotinas só entram no prompt (e nas respostas das ferramentas) se a lâmpada do cérebro for local (Ollama). Com Claude ou Groq aceso, o Jarvis diz que esses dados ficam só no computador. Para liberar mesmo assim: `jarvis.pessoas.enviar-para-nuvem=true`.
+2. **Sem dados sensíveis de terceiros.** Saúde, vida sexual, religião, política, filiação sindical e origem étnica (LGPD, art. 5º, II) não são anotados sobre ninguém, só o que é seu. Desative com `jarvis.pessoas.bloquear-dados-sensiveis=false`.
+
+## As pessoas ao seu redor (Tenente Pessoas)
+
+Você é o protagonista; cada pessoa tem o próprio universo. O Jarvis guarda uma **persona** de cada uma em `data/privado/pessoas.json`:
+
+- **Relação** (família, parceiro, amigo, colega, chefia...), **arquétipo**, **universo** (o que ela vive e quer hoje), **traços**, **costumes** e **interações** com você (com o clima: boa, neutra ou tensa).
+- Os **12 arquétipos** (Inocente, Sábio, Explorador, Governante, Criador, Cuidador, Mago, Herói, Fora da lei, Amante, Bobo da corte, Pessoa comum) têm desejo e lado difícil. Servem para raciocinar sobre motivações, não são diagnóstico: o Jarvis sugere, você decide. O **seu** arquétipo se define dizendo "eu sou mais Herói" (nome `eu`).
+- A **dinâmica** de cada relação é calculada por regra, sem IA: tendência (melhorando, estável, esfriando), ritmo médio de contato e atraso ("faz 85 dias que você não fala com sua irmã, mais que o normal entre vocês").
+- Antes de aconselhar numa decisão que envolva alguém, o General consulta a ficha e apresenta a leitura como **hipótese**.
+
+**O Jarvis pergunta.** A cada mensagem ele recebe até 2 perguntas sobre o que ainda não sabe, em ordem de importância: o seu arquétipo; quem é fulano para você; o que acontece antes das conversas tensas; "faz tempo que você não fala com X"; "pelo que me contou, X parece o arquétipo Cuidador, faz sentido?"; o que X está vivendo. Ele faz **no máximo uma** por resposta, só quando combina com o momento, e a mesma pergunta só volta depois de 12 horas.
+
+Exemplos: "minha irmã Maria é bem cuidadora, faz mestrado e liga todo domingo", "discuti com o João sobre o prazo", "o que você acha de eu chamar a Maria para viajar?", "esqueça o Carlos".
+
+## Escuta ambiente (Tenente Ambiente)
+
+Com o microfone aberto, o Jarvis separa **a sua fala da de outras pessoas**, aprende em que horários há gente por perto (seus ciclos e rotinas) e pergunta quem eram as vozes desconhecidas, para ligar cada conversa à pessoa certa.
+
+**Vem desligada.** Para permitir: `JARVIS_ESCUTA_AMBIENTE=true` (ou `jarvis.ambiente.permitida=true`) e use o botão **Escuta ambiente** do painel (fica vermelho enquanto ligada) ou peça "ligue a escuta ambiente".
+
+Como funciona:
+
+1. **Aprende a sua voz sozinho.** A cada vez que você usa o botão Falar, o Jarvis mede o tom (f0) e o "brilho" da sua fala. Depois de 5 falas já sabe o seu jeito. São 4 números sobre **você**, em `voz-usuario.json`.
+2. **Recorta falas.** Um detector de volume corta as falas do silêncio (que nunca é gravado). Enquanto o Jarvis fala ou você grava para ele, o que o microfone ouvir é descartado, para ele não se transcrever.
+3. **Classifica.** Perto do seu tom: você. Longe: outra pessoa. Na dúvida: indeterminado, que **só conta o tempo e não é transcrito**.
+4. **Ciclos.** Para cada dia da semana e hora, soma os segundos de fala sua e dos outros (`ciclos.json`, só contadores). Daí vem, por conta simples: "em dias úteis há outras vozes entre 18h e 21h" e "agora é um horário movimentado".
+5. **Quem era?** Vozes diferentes da sua ganham rótulos provisórios (voz a, voz b). Depois de uma conversa de ao menos 20 s, o Jarvis pergunta quem era; ao responder, a conversa vira uma **interação** com aquela pessoa (hora, duração e até 5 palavras-chave) e as próximas dessa voz entram sozinhas até você fechar o app. Respondendo "ignorar" (TV, rádio), a voz é descartada.
+
+**Privacidade, por construção:**
+
+- Só funciona com o **ouvido local** (Whisper local). Se o ouvido passar a ser de nuvem, a escuta se desliga sozinha; o áudio de terceiros nunca vai para a nuvem.
+- Do que os outros dizem, o Jarvis guarda **apenas palavras-chave, em memória, por no máximo 6 horas**. Nunca áudio, nunca frases. Trechos com senhas, chaves ou cartões são descartados, e frases com assuntos sensíveis (saúde, religião...) nem viram palavra-chave.
+- **Nenhuma impressão de voz de terceiros** é guardada: os rótulos e as medidas somem ao fechar o app.
+- Com cérebro na nuvem, as perguntas sobre vozes não incluem palavra-chave nenhuma.
+
+**Limites honestos:** a separação usa só tom e brilho, não é biometria de verdade. Vozes parecidas com a sua (mesmo sexo e faixa de tom) podem ser tomadas por você, e vozes pelo telefone ou TV podem enganar; os testes usaram sinais sintéticos, **não pessoas reais**, então a taxa de acerto no dia a dia só dá para medir na sua casa. Duas vozes parecidas entre si também podem receber o mesmo rótulo. E há a questão legal: gravar conversas de terceiros sem que saibam pode ser problema; use onde as pessoas por perto saibam que o microfone está aberto (isto não é aconselhamento jurídico).
 
 ## Como instalar (Windows 11)
 
@@ -162,6 +217,7 @@ Para abrir o Jarvis já com outra lâmpada acesa: `JARVIS_CEREBRO` (`ollama`, `c
 - **Enviar**: digite e pressione Enter. A resposta aparece no chat (só texto).
 - **Falar**: clique para gravar, fale, clique em **Parar**. A fala é transcrita, enviada ao General e a resposta é lida em voz alta.
 - **Interruptores**: clique numa lâmpada do painel para trocar de cérebro, ouvido ou voz.
+- **Escuta ambiente**: botão no painel (precisa ser permitida antes; veja a seção própria).
 - Exemplos: "quais são minhas demandas de prioridade alta?", "marque a DEM-002 como concluída", "o que tenho na agenda hoje?", "agende um dentista amanhã das 15h às 16h", "crie um repositório privado chamado teste-jarvis".
 - O Jarvis pede confirmação do nome e da visibilidade antes de criar um repositório.
 
@@ -185,6 +241,10 @@ Nenhum segredo fica no código: o `application.yml` lê tudo de variáveis de am
 | `JARVIS_MEMORIA_PATH` | Arquivo da memória de longo prazo | `data/privado/memoria.json` |
 | `JARVIS_CONHECIMENTO_PASTA` | Pasta dos seus documentos (RAG) | `data/privado/conhecimento` |
 | `JARVIS_EMBEDDING_MODEL` | Modelo de embeddings do Ollama | `nomic-embed-text` |
+| `JARVIS_NOME_DO_USUARIO` | Como o Jarvis chama você nas fichas | `Você` |
+| `JARVIS_ESCUTA_AMBIENTE` | Permite a escuta ambiente (microfone aberto) | `false` |
+
+Outras opções (no `application.yml`): `jarvis.seguranca.ativo`, `jarvis.pessoas.bloquear-dados-sensiveis`, `jarvis.pessoas.enviar-para-nuvem`, `jarvis.pessoas.perguntas-por-vez`, `jarvis.pessoas.horas-entre-perguntas-iguais`.
 
 Opções finas (temperatura, tempo limite, taxa de amostragem...) ficam em `src/main/resources/application.yml`. O token do GitHub precisa poder criar repositórios: token clássico com o escopo `repo`, ou fine-grained com permissão de escrita em Administration. A ElevenLabs precisa devolver PCM (`pcm_16000`, `pcm_22050` ou `pcm_24000`), porque o `javax.sound` não toca MP3; os formatos dependem do seu plano.
 
@@ -197,13 +257,16 @@ src/main/java/com/jarvis/
 ├── application/              Casos de uso e interface com o usuário
 │   ├── ui/                   JarvisFxApplication (JavaFX + Spring) e MainController
 │   │   └── plasma/           PlasmaEngine (renderizador em Java puro) e PlasmaView (componente JavaFX)
-│   ├── service/              JarvisApplicationService, LampadasService, TextoParaFala
+│   ├── service/              JarvisApplicationService, LampadasService, ContextoPessoalService, TextoParaFala
 │   └── dto/                  MensagemChatDto, PecaDto, OpcaoDto
 ├── domain/                   Regras de negócio, sem dependência de frameworks
 │   ├── general/              GeneralJarvis (@AiService)
 │   ├── provedor/             Peca, Opcao, Disponibilidade, SeletorDeProvedor (o interruptor)
 │   ├── memoria/              Memoria, MemoriaService, FiltroDeSegredos (o que o Jarvis sabe sobre você)
 │   ├── conhecimento/         ConhecimentoService, Chunker, VetorLexico, Embedder (RAG)
+│   ├── pessoa/               Pessoa, Arquetipo, Relacao, Tom, PessoaService, Indagador, FiltroDeDadosSensiveis
+│   ├── ambiente/             EscutaAmbienteService, DetectorDeFala, AnalisadorDeVoz, PerfilDeVoz, ClassificadorDeFalante, AgrupadorDeVozes, CiclosDeRotina
+│   ├── privacidade/          PoliticaDePrivacidade (quando o cérebro pode ler dados de pessoas)
 │   ├── texto/                Textos (normalização e radicais em português)
 │   ├── demanda/              Demanda, Prioridade, StatusDemanda, DemandaService, DemandaRepository
 │   ├── agenda/               Compromisso, AgendaService (conflitos de horário), AgendaRepository
@@ -212,7 +275,9 @@ src/main/java/com/jarvis/
 └── infrastructure/           Implementações e configuração
     ├── config/               JarvisConfiguration, ProvedoresConfiguration (as lâmpadas), JarvisProperties
     ├── provedor/             ChatModelSelecionavel, SpeechToTextSelecionavel, TextToSpeechSelecionavel, Sondas
-    ├── tool/                 Tenentes: Demandas, Agenda, GitHub, Memória, Conhecimento
+    ├── tool/                 Tenentes: Demandas, Agenda, GitHub, Memória, Conhecimento, Pessoas, Ambiente
+    ├── seguranca/            ProtecaoDeDiretorios (icacls / permissões POSIX)
+    ├── ambiente/             JavaSoundCapturaContinua, TranscritorDeTrechoWav, LeitorDeWav
     ├── conhecimento/         OllamaEmbedder, IndexadorDaPasta (leitura da pasta em segundo plano)
     ├── github/               KohsukeGitHubGateway (org.kohsuke:github-api)
     ├── voice/
@@ -221,7 +286,7 @@ src/main/java/com/jarvis/
     │   ├── piper/            PiperTextToSpeech (executável local)
     │   └── elevenlabs/       ElevenLabsTextToSpeech
     └── persistence/
-        ├── json/             JsonDemandaRepository, JsonMemoriaRepository, JsonConhecimentoRepository
+        ├── json/             JsonDemandaRepository, JsonMemoriaRepository, JsonConhecimentoRepository, JsonPessoaRepository, JsonCiclosRepository, JsonPerfilDeVozRepository
         └── memory/           InMemoryAgendaRepository e AgendaExemplo (dados de exemplo)
 ```
 
@@ -245,8 +310,10 @@ O `GeneralJarvis` é uma interface anotada com `@AiService`. O LangChain4j gera 
 | GitHub | `criarRepositorioGitHub` |
 | Memória | `lembrarSobreUsuario`, `esquecerMemoria`, `listarMemorias`, `buscarNasMemorias` |
 | Conhecimento | `buscarNosMeusDocumentos`, `anotar`, `atualizarIndiceDaPasta`, `listarFontes`, `esquecerFonte` |
+| Pessoas | `registrarPessoa`, `registrarObservacaoSobrePessoa`, `consultarPessoas`, `esquecerPessoa` |
+| Ambiente | `controlarEscutaAmbiente`, `identificarVoz`, `consultarRotinas` |
 
-Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas. Com um modelo local de 8B, passar de uns 12 a 15 ferramentas deixa a escolha menos confiável (hoje são 17); com Claude ou Groq isso melhora. Se na prática o modelo local se confundir, o próximo passo é agrupar as ferramentas por assunto.
+Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas. Com um modelo local de 8B, passar de uns 12 a 15 ferramentas deixa a escolha menos confiável (hoje são 24); com Claude ou Groq isso melhora. Com 24 ferramentas, o `llama3.1:8b` pode errar a escolha: se acontecer, acenda um cérebro maior (Claude ou Groq; lembre que aí os dados de pessoas ficam ocultos, a menos que você libere) ou peça a ação com mais clareza. O próximo passo, se for preciso, é agrupar as ferramentas por assunto.
 
 ### Threads
 
@@ -289,6 +356,7 @@ Nada que bloqueie roda na thread do JavaFX. O `MainController` envia IA, rede, m
 - Nunca versione tokens ou chaves. O `.gitignore` já ignora `.env*`, `application-local.yml` e a pasta `tools/`.
 - Use tokens com o menor escopo possível e validade curta. Revogue qualquer token que tenha sido colado em chats ou logs.
 - O Jarvis só cria repositório depois de você confirmar nome e visibilidade, e o modelo é instruído a preferir repositórios privados.
+- Os dados pessoais ficam em `data/privado/`, trancada para o seu usuário (veja "Seus dados ficam trancados"). Ative o BitLocker para proteger o disco.
 - Com as lâmpadas locais acesas, nada do que você diz ou digita sai da sua máquina. Com lâmpadas de nuvem, o conteúdo vai para o provedor escolhido.
 
 ## Roadmap
@@ -297,9 +365,9 @@ Decisões já tomadas, na ordem de construção:
 
 | Etapa | Tenente | O que faz |
 |---|---|---|
-| 8 | Lembretes e hábitos | avisa na hora certa; conta, sem usar IA, quando e o que você costuma pedir, e usa isso no perfil |
-| 9 | Arquivos | lê, busca e organiza uma pasta sua, sem sair dela |
-| 10 | Pontes MCP | e-mail, calendário real e web, ligados por configuração via MCP (*Model Context Protocol*: ferramentas externas padronizadas, sem escrever um Tenente em Java para cada serviço) |
-| 11 | Finanças | registra gastos e resume o mês |
+| 11 | Lembretes e hábitos | avisa na hora certa; conta, sem usar IA, quando e o que você costuma pedir, e usa isso no perfil |
+| 12 | Arquivos | lê, busca e organiza uma pasta sua, sem sair dela |
+| 13 | Pontes MCP | e-mail, calendário real e web, ligados por configuração via MCP (*Model Context Protocol*: ferramentas externas padronizadas, sem escrever um Tenente em Java para cada serviço) |
+| 14 | Finanças | registra gastos e resume o mês |
 
 Também no radar: conferir e ajustar o que só aparece na execução real (modelo local, voz, janela, scripts do PowerShell), persistir a agenda e a memória da conversa, mais lâmpadas e CI com GitHub Actions.

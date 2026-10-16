@@ -14,7 +14,10 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record JarvisProperties(
         @DefaultValue Memory memory,
         @DefaultValue Demandas demandas,
+        @DefaultValue Seguranca seguranca,
         @DefaultValue Usuario usuario,
+        @DefaultValue Pessoas pessoas,
+        @DefaultValue Ambiente ambiente,
         @DefaultValue Conhecimento conhecimento,
         @DefaultValue GitHub github,
         @DefaultValue Cerebro cerebro,
@@ -28,10 +31,34 @@ public record JarvisProperties(
     public record Demandas(@DefaultValue("data/demandas.json") String path) {
     }
 
+    /** Proteção automática da pasta com dados pessoais. */
+    public record Seguranca(
+            @DefaultValue("true") boolean ativo,
+            @DefaultValue("data/privado") String raiz) {
+    }
+
     /** Memória de longo prazo sobre o usuário. */
     public record Usuario(
+            @DefaultValue("Você") String nome,
             @DefaultValue("data/privado/memoria.json") String arquivo,
             @DefaultValue("1500") int limiteDoPrompt) {
+    }
+
+    /** As pessoas ao redor do usuário: personas, arquétipos e perguntas. */
+    public record Pessoas(
+            @DefaultValue("data/privado/pessoas.json") String arquivo,
+            @DefaultValue("true") boolean bloquearDadosSensiveis,
+            @DefaultValue("false") boolean enviarParaNuvem,
+            @DefaultValue("1800") int limiteDoPrompt,
+            @DefaultValue("2") int perguntasPorVez,
+            @DefaultValue("12") int horasEntrePerguntasIguais) {
+    }
+
+    /** Escuta ambiente (microfone aberto). Desligada até você permitir. */
+    public record Ambiente(
+            @DefaultValue("false") boolean permitida,
+            @DefaultValue("data/privado/ciclos.json") String ciclos,
+            @DefaultValue("data/privado/voz-usuario.json") String vozDoUsuario) {
     }
 
     /** Documentos do usuário (RAG). */

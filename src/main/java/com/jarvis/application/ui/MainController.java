@@ -69,6 +69,8 @@ public class MainController {
     private VBox lampadasBox;
     @FXML
     private Button atualizarButton;
+    @FXML
+    private Button ambienteButton;
 
     private final JarvisApplicationService servico;
     private final LampadasService lampadas;
@@ -119,6 +121,34 @@ public class MainController {
                 // ignora cliques enquanto o Jarvis está ocupado
             }
         }
+    }
+
+    @FXML
+    private void onAlternarAmbiente() {
+        if (estado != Estado.OCIOSO) {
+            return;
+        }
+        ambienteButton.setDisable(true);
+        emSegundoPlano(
+                servico::alternarEscutaAmbiente,
+                mensagem -> {
+                    atualizarBotaoDoAmbiente();
+                    adicionar(MensagemChatDto.sistema(mensagem));
+                },
+                erro -> {
+                    atualizarBotaoDoAmbiente();
+                    adicionar(MensagemChatDto.sistema("Escuta ambiente: " + mensagemDe(erro)));
+                });
+    }
+
+    private void atualizarBotaoDoAmbiente() {
+        boolean ligada = servico.escutaAmbienteLigada();
+        ambienteButton.setText(ligada ? "Escuta ambiente: LIGADA" : "Escuta ambiente: desligada");
+        ambienteButton.getStyleClass().remove("gravando");
+        if (ligada) {
+            ambienteButton.getStyleClass().add("gravando");
+        }
+        ambienteButton.setDisable(estado != Estado.OCIOSO);
     }
 
     @FXML
@@ -303,6 +333,7 @@ public class MainController {
         talkButton.setDisable(novoEstado == Estado.PROCESSANDO || novoEstado == Estado.FALANDO);
         talkButton.setText(gravando ? "Parar" : "Falar");
         atualizarButton.setDisable(!ocioso);
+        ambienteButton.setDisable(!ocioso);
         lampadasBox.setDisable(!ocioso);
         plasma.setModo(novoEstado.modoDoPlasma);
 

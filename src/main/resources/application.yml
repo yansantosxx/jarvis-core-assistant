@@ -21,10 +21,34 @@ jarvis:
   github:
     token: ${GITHUB_TOKEN:}
 
+  # --- Protecao automatica da pasta de dados pessoais (data/privado) -----------------
+  # No Windows usa icacls (so o seu usuario e o SISTEMA acessam); no Linux/macOS, chmod 700/600.
+  # O Jarvis roda como voce, entao a automacao continua funcionando.
+  seguranca:
+    ativo: true
+    raiz: data/privado
+
   # --- O que o Jarvis aprende sobre voce (fica em data/privado/, fora do Git) ---
   usuario:
+    nome: ${JARVIS_NOME_DO_USUARIO:Você}   # como o Jarvis chama o protagonista nas fichas
     arquivo: ${JARVIS_MEMORIA_PATH:data/privado/memoria.json}
     limite-do-prompt: 1500            # caracteres do resumo da memoria enviados a cada mensagem
+
+  # --- As pessoas ao seu redor: personas, arquetipos, costumes e interacoes ---------
+  pessoas:
+    arquivo: data/privado/pessoas.json
+    bloquear-dados-sensiveis: true     # recusa anotar saude, religiao, politica etc. de terceiros
+    enviar-para-nuvem: false           # false = so um cerebro local (Ollama) le dados de pessoas
+    limite-do-prompt: 1800
+    perguntas-por-vez: 2
+    horas-entre-perguntas-iguais: 12
+
+  # --- Escuta ambiente (microfone aberto). DESLIGADA ate voce permitir -------------
+  # So funciona com o ouvido local (whisper.cpp). Guarda so palavras-chave e contadores de horario.
+  ambiente:
+    permitida: ${JARVIS_ESCUTA_AMBIENTE:false}
+    ciclos: data/privado/ciclos.json
+    voz-do-usuario: data/privado/voz-usuario.json
 
   # --- Seus documentos (RAG): arquivos .md e .txt da pasta, mais as notas que voce ditar ---
   conhecimento:
