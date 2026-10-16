@@ -18,3 +18,6 @@ data/privado/
 
 # Backups dos dados pessoais
 backups/
+
+# Pasta de arquivos que o Jarvis organiza (pessoal)
+arquivos/

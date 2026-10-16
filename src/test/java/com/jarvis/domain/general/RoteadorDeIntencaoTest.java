@@ -115,4 +115,25 @@ class RoteadorDeIntencaoTest {
         assertTrue(rotear("a paixão pelo futebol é grande").isEmpty());
         assertTrue(rotear("estou em uma situação ruim").isEmpty());
     }
+
+    @Test
+    void lembretesHabitosArquivosEFinancasTemSeusTenentes() {
+        assertEquals(Set.of(Grupo.LEMBRETES), rotear("me lembra de tomar o remédio às 15h"));
+        assertEquals(Set.of(Grupo.LEMBRETES), rotear("cancela o LEM-002"));
+        assertEquals(Set.of(Grupo.LEMBRETES), rotear("quais são os meus hábitos?"));
+        assertEquals(Set.of(Grupo.ARQUIVOS), rotear("organiza a pasta de downloads por tipo"));
+        assertEquals(Set.of(Grupo.ARQUIVOS), rotear("move o arquivo contrato.txt para a pasta casa"));
+        assertEquals(Set.of(Grupo.FINANCAS), rotear("gastei 35,90 no mercado"));
+        assertEquals(Set.of(Grupo.FINANCAS), rotear("quanto eu gastei esse mês?"));
+        assertEquals(Set.of(Grupo.FINANCAS), rotear("remove o FIN-0003"));
+    }
+
+    @Test
+    void palavrasDasPontesMcpLevamAoGrupoExterno() {
+        RoteadorDeIntencao comPonte = new RoteadorDeIntencao(() -> List.of(), () -> List.of("clima", "Cotação"));
+
+        assertEquals(Set.of(Grupo.EXTERNO), comPonte.rotear("como está o clima em Recife?"));
+        assertEquals(Set.of(Grupo.EXTERNO), comPonte.rotear("qual a cotacao do dolar"));
+        assertTrue(roteador.rotear("como está o clima em Recife?").isEmpty());
+    }
 }

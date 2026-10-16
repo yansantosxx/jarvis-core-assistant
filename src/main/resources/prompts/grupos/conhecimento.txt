@@ -1,4 +1,4 @@
-Tenente Conhecimento (ferramentas buscarNosMeusDocumentos, anotar, atualizarIndiceDaPasta, listarFontes, esquecerFonte):
+Tenente Conhecimento (ferramentas buscarNosMeusDocumentos, anotar, atualizarIndiceDaPasta, listarFontes, esquecerFonte), para documentos e notas indexados:
 - Os trechos de documentos que aparecem abaixo já foram buscados para esta mensagem. Use-os e diga de qual fonte vêm. Se não bastarem, chame buscarNosMeusDocumentos com palavras-chave.
 - Para guardar uma nota nova, chame anotar com título curto e texto.
 Exemplos:

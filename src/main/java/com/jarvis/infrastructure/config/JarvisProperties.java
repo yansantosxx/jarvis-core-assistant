@@ -26,7 +26,44 @@ public record JarvisProperties(
         @DefaultValue Ouvido ouvido,
         @DefaultValue Voz voz,
         @DefaultValue Audio audio,
-        @DefaultValue Backup backup) {
+        @DefaultValue Backup backup,
+        @DefaultValue Lembretes lembretes,
+        @DefaultValue Habitos habitos,
+        @DefaultValue Arquivos arquivos,
+        @DefaultValue Financas financas,
+        @DefaultValue Mcp mcp) {
+
+    /** Lembretes com hora marcada. */
+    public record Lembretes(@DefaultValue("data/privado/lembretes.json") String arquivo) {
+    }
+
+    /** Padrões de uso (contagem simples de assunto por hora e dia da semana). */
+    public record Habitos(@DefaultValue("data/privado/habitos.json") String arquivo) {
+    }
+
+    /** Pasta onde o Jarvis pode ler, buscar e organizar arquivos. Nada fora dela é tocado. */
+    public record Arquivos(@DefaultValue("arquivos") String pasta) {
+    }
+
+    /** Gastos, receitas e limites por categoria. */
+    public record Financas(@DefaultValue("data/privado/financas.json") String arquivo) {
+    }
+
+    /** Pontes MCP: servidores externos cujas ferramentas o Jarvis pode usar. Vazio por padrão. */
+    public record Mcp(@DefaultValue java.util.List<Servidor> servidores) {
+
+        public java.util.List<Servidor> servidoresOuVazio() {
+            return servidores == null ? java.util.List.of() : servidores;
+        }
+
+        public record Servidor(
+                String nome,
+                java.util.List<String> comando,
+                String url,
+                java.util.List<String> palavras,
+                @DefaultValue("true") boolean ativo) {
+        }
+    }
 
     /** Backup agendado da pasta de dados. */
     public record Backup(

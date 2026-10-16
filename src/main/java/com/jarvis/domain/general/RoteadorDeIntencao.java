@@ -66,7 +66,7 @@ public class RoteadorDeIntencao {
                 mapa());
         sinais(Grupo.CONHECIMENTO,
                 mapa("documento", 3, "documentos", 3, "nota", 2, "notas", 2, "anota", 2, "anote", 2, "anotar", 2,
-                        "arquivo", 2, "arquivos", 2, "pdf", 3, "pasta", 1, "indice", 2, "fonte", 2, "fontes", 2, "procure", 1,
+                        "arquivo", 1, "arquivos", 1, "pdf", 3, "indice", 2, "fonte", 2, "fontes", 2, "procure", 1,
                         "busque", 1, "resumo", 1, "apostila", 2),
                 mapa());
         sinais(Grupo.PESSOAS,
@@ -77,6 +77,19 @@ public class RoteadorDeIntencao {
                         "costumes", 2, "personalidade", 2, "pes", 3, "figurante", 3, "coadjuvante", 3, "personagem", 2,
                         "convivo", 2, "assuntos", 2, "diario", 2, "conversando", 1, "conversamos", 2, "conviver", 2, "noivo", 2, "noiva", 2, "sogra", 2, "sogro", 2, "cunhado", 2, "cunhada", 2),
                 mapa());
+        sinais(Grupo.LEMBRETES,
+                mapa("lembrete", 4, "lembretes", 4, "alarme", 3, "despertador", 3, "avise", 3, "avisa", 3, "avisar", 3,
+                        "habito", 3, "habitos", 3, "costumo", 3, "costumamos", 2, "daqui", 2, "minutos", 1, "diariamente", 2,
+                        "semanalmente", 2),
+                mapa());
+        sinais(Grupo.ARQUIVOS,
+                mapa("pasta", 3, "pastas", 3, "subpasta", 3, "organize", 3, "organiza", 3, "organizar", 3, "mova", 3, "mover", 3,
+                        "move", 2, "renomeie", 3, "renomear", 3, "arquivo", 2, "arquivos", 2, "downloads", 3, "baixados", 2),
+                mapa());
+        sinais(Grupo.FINANCAS,
+                mapa("financas", 4, "financeiro", 3, "dinheiro", 2, "saldo", 2, "fatura", 2, "salario", 3, "recebi", 2,
+                        "paguei", 2, "comprei", 2, "reais", 2, "limite", 1, "mes", 1),
+                mapa("gast", 3, "despes", 3, "orcament", 3, "financ", 3));
         sinais(Grupo.AMBIENTE,
                 mapa("escuta", 4, "vozes", 3, "voz", 2, "ciclos", 3, "ciclo", 2, "rotina", 2, "rotinas", 2, "microfone", 1,
                         "ambiente", 1),
@@ -86,12 +99,22 @@ public class RoteadorDeIntencao {
     private static final Set<Grupo> NADA = Collections.unmodifiableSet(EnumSet.noneOf(Grupo.class));
 
     private final Supplier<Collection<String>> nomesDePessoas;
+    private final Supplier<Collection<String>> palavrasExternas;
     private Set<Grupo> anteriores = NADA;
     private int respostasCurtasSeguidas;
 
     /** @param nomesDePessoas nomes das pessoas que o Jarvis conhece (sem o do próprio usuário) */
     public RoteadorDeIntencao(Supplier<Collection<String>> nomesDePessoas) {
+        this(nomesDePessoas, List::of);
+    }
+
+    /**
+     * @param palavrasExternas palavras-gatilho dos servidores MCP configurados pelo usuário (ex.: "email", "gmail");
+     *                         sem nenhuma, o grupo EXTERNO nunca é escolhido
+     */
+    public RoteadorDeIntencao(Supplier<Collection<String>> nomesDePessoas, Supplier<Collection<String>> palavrasExternas) {
         this.nomesDePessoas = nomesDePessoas;
+        this.palavrasExternas = palavrasExternas;
     }
 
     public synchronized Set<Grupo> rotear(String mensagem) {
@@ -107,7 +130,7 @@ public class RoteadorDeIntencao {
             return continuarOuNada(palavras);
         }
         respostasCurtasSeguidas = 0;
-        int corte = Math.max(1, melhor / 2);
+        int corte = Math.max(1, (melhor + 1) / 2);
         List<Grupo> escolhidos = new ArrayList<>(pontos.entrySet().stream()
                 .filter(e -> e.getValue() >= corte)
                 .sorted((a, b) -> b.getValue() - a.getValue())
@@ -139,6 +162,19 @@ public class RoteadorDeIntencao {
                 pontos.merge(Grupo.PESSOAS, 3, Integer::sum);
             }
         }
+        // "me lembra de pagar a luz": pedido de lembrete (sem o "me", "lembra que eu gosto de café" é memória)
+        for (int i = 0; i + 1 < palavras.size(); i++) {
+            if (palavras.get(i).equals("me") && palavras.get(i + 1).startsWith("lembr")) {
+                pontos.merge(Grupo.LEMBRETES, 3, Integer::sum);
+                pontos.computeIfPresent(Grupo.MEMORIA, (g, v) -> v - 2 > 0 ? v - 2 : null); // o "lembra" aqui não é de memória
+            }
+        }
+        Set<String> externas = normalizadas(palavrasExternas);
+        for (String palavra : palavras) {
+            if (externas.contains(palavra)) {
+                pontos.merge(Grupo.EXTERNO, 3, Integer::sum);
+            }
+        }
         // "voz a", "voz b": identificar quem falou
         for (int i = 0; i + 1 < palavras.size(); i++) {
             if (palavras.get(i).equals("voz") && palavras.get(i + 1).length() == 1) {
@@ -150,6 +186,21 @@ public class RoteadorDeIntencao {
             pontos.merge(Grupo.AMBIENTE, 1, Integer::sum);
         }
         return pontos;
+    }
+
+    private static Set<String> normalizadas(Supplier<Collection<String>> fonte) {
+        Set<String> palavras = new HashSet<>();
+        try {
+            for (String p : fonte.get()) {
+                String n = Textos.normalizar(p);
+                if (!n.isEmpty()) {
+                    palavras.add(n);
+                }
+            }
+        } catch (RuntimeException e) {
+            // sem a lista, o grupo externo simplesmente não é escolhido
+        }
+        return palavras;
     }
 
     private Set<String> primeirosNomes() {

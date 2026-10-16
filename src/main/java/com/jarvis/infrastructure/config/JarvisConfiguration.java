@@ -29,6 +29,21 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import com.jarvis.domain.impedimento.RegistroDeImpedimentos;
 import com.jarvis.infrastructure.persistence.json.JsonImpedimentoRepository;
 import com.jarvis.infrastructure.tool.ToolSupport;
+import com.jarvis.domain.financa.FinancaService;
+import com.jarvis.domain.habito.HabitosDeUso;
+import com.jarvis.domain.lembrete.AvisadorDeLembretes;
+import com.jarvis.domain.lembrete.LembreteRepository;
+import com.jarvis.domain.lembrete.LembreteService;
+import com.jarvis.infrastructure.arquivos.ServicoDeArquivos;
+import com.jarvis.infrastructure.lembrete.AgendadorDeLembretes;
+import com.jarvis.infrastructure.lembrete.NotificadorDaInterface;
+import com.jarvis.infrastructure.mcp.PonteMcp;
+import com.jarvis.infrastructure.persistence.json.JsonFinancaRepository;
+import com.jarvis.infrastructure.persistence.json.JsonHabitosRepository;
+import com.jarvis.infrastructure.persistence.json.JsonLembreteRepository;
+import com.jarvis.infrastructure.tool.TenenteArquivosTools;
+import com.jarvis.infrastructure.tool.TenenteFinancasTools;
+import com.jarvis.infrastructure.tool.TenenteLembretesTools;
 import com.jarvis.domain.general.FabricaDeGenerais;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
@@ -114,11 +129,11 @@ public class JarvisConfiguration {
 
     /** Escolhe os Tenentes de cada mensagem sem usar o modelo; conhece os nomes das pessoas cadastradas. */
     @Bean
-    RoteadorDeIntencao roteadorDeIntencao(PessoaService pessoas) {
+    RoteadorDeIntencao roteadorDeIntencao(PessoaService pessoas, PonteMcp ponte) {
         return new RoteadorDeIntencao(() -> pessoas.listar().stream()
                 .filter(p -> !PessoaService.ID_PROTAGONISTA.equals(p.id()))
                 .map(Pessoa::nome)
-                .toList());
+                .toList(), ponte::palavrasGatilho);
     }
 
     /** Monta as instruções de cada mensagem dentro de ~1,7 caractere por token da janela do modelo. */
@@ -133,7 +148,9 @@ public class JarvisConfiguration {
                                         TenenteAgendaTools agenda, TenenteDemandasTools demandas,
                                         TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
                                         TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
-                                        TenenteAmbienteTools ambiente) {
+                                        TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
+                                        TenenteArquivosTools arquivos, TenenteFinancasTools financas,
+                                        PonteMcp ponte) {
         Map<Grupo, Object> ferramentas = new EnumMap<>(Grupo.class);
         ferramentas.put(Grupo.AGENDA, agenda);
         ferramentas.put(Grupo.DEMANDAS, demandas);
@@ -142,7 +159,59 @@ public class JarvisConfiguration {
         ferramentas.put(Grupo.CONHECIMENTO, conhecimento);
         ferramentas.put(Grupo.PESSOAS, pessoas);
         ferramentas.put(Grupo.AMBIENTE, ambiente);
-        return new FabricaDeGeneraisLangChain(modelo, memoria, ferramentas);
+        ferramentas.put(Grupo.LEMBRETES, lembretes);
+        ferramentas.put(Grupo.ARQUIVOS, arquivos);
+        ferramentas.put(Grupo.FINANCAS, financas);
+        return new FabricaDeGeneraisLangChain(modelo, memoria, ferramentas, ponte::provedor);
+    }
+
+    // --- Lembretes, hábitos, arquivos, finanças e pontes MCP -----------------------------------
+
+    @Bean
+    LembreteRepository lembreteRepository(ObjectMapper mapper, JarvisProperties propriedades) {
+        return new JsonLembreteRepository(mapper, Path.of(propriedades.lembretes().arquivo()));
+    }
+
+    @Bean
+    LembreteService lembreteService(LembreteRepository repositorio, Clock clock) {
+        return new LembreteService(repositorio, clock);
+    }
+
+    @Bean
+    NotificadorDaInterface notificadorDaInterface() {
+        return new NotificadorDaInterface();
+    }
+
+    @Bean
+    AvisadorDeLembretes avisadorDeLembretes(LembreteService lembretes, NotificadorDaInterface notificador) {
+        return new AvisadorDeLembretes(lembretes, notificador);
+    }
+
+    @Bean
+    AgendadorDeLembretes agendadorDeLembretes(AvisadorDeLembretes avisador) {
+        return new AgendadorDeLembretes(avisador);
+    }
+
+    @Bean
+    HabitosDeUso habitosDeUso(ObjectMapper mapper, JarvisProperties propriedades, Clock clock) {
+        return new HabitosDeUso(new JsonHabitosRepository(mapper, Path.of(propriedades.habitos().arquivo())), clock);
+    }
+
+    @Bean
+    FinancaService financaService(ObjectMapper mapper, JarvisProperties propriedades, Clock clock) {
+        return new FinancaService(new JsonFinancaRepository(mapper, Path.of(propriedades.financas().arquivo())), clock);
+    }
+
+    @Bean
+    ServicoDeArquivos servicoDeArquivos(JarvisProperties propriedades, Clock clock) {
+        return new ServicoDeArquivos(Path.of(propriedades.arquivos().pasta()), clock.getZone());
+    }
+
+    @Bean(destroyMethod = "close")
+    PonteMcp ponteMcp(JarvisProperties propriedades) {
+        return new PonteMcp(propriedades.mcp().servidoresOuVazio().stream()
+                .map(s -> new PonteMcp.Servidor(s.nome(), s.comando(), s.url(), s.palavras(), s.ativo()))
+                .toList());
     }
 
     /**

@@ -60,9 +60,12 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 8 | Proteção automática da pasta de dados pessoais | Concluída |
 | 9 | Pessoas ao seu redor: personas, arquétipos, costumes, interações e perguntas | Concluída |
 | 10 | Escuta ambiente: separa a sua voz das outras, aprende ciclos e rotinas | Concluída |
-| 11–14 | Lembretes e hábitos, Arquivos, pontes MCP, Finanças | Planejadas (veja o Roadmap) |
+| 11 | Lembretes e hábitos | Concluída (código e testes; nunca rodou de verdade) |
+| 12 | Arquivos | Concluída (idem) |
+| 13 | Pontes MCP | Concluída, **a mais incerta**: usa a biblioteca MCP por reflexão e nunca falou com um servidor MCP real |
+| 14 | Finanças | Concluída (código e testes; nunca rodou de verdade) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **358 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **399 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -278,7 +281,7 @@ src/main/java/com/jarvis/
 └── infrastructure/           Implementações e configuração
     ├── config/               JarvisConfiguration, ProvedoresConfiguration (as lâmpadas), JarvisProperties
     ├── provedor/             ChatModelSelecionavel, SpeechToTextSelecionavel, TextToSpeechSelecionavel, Sondas
-    ├── tool/                 Tenentes: Demandas, Agenda, GitHub, Memória, Conhecimento, Pessoas, Ambiente
+    ├── tool/                 Tenentes: Demandas, Agenda, GitHub, Memória, Conhecimento, Pessoas, Ambiente, Lembretes, Arquivos, Finanças (e as pontes MCP em infrastructure/mcp)
     ├── seguranca/            ProtecaoDeDiretorios (icacls / permissões POSIX)
     ├── ambiente/             JavaSoundCapturaContinua, TranscritorDeTrechoWav, LeitorDeWav
     ├── conhecimento/         OllamaEmbedder, IndexadorDaPasta (leitura da pasta em segundo plano)
@@ -323,6 +326,34 @@ Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas.
 3. **Janela de contexto de verdade.** O padrão do Ollama é uma janela pequena que corta o prompt em silêncio. O Jarvis pede `num_ctx` de 8192 (`jarvis.cerebro.ollama.contexto`) e temperatura 0,2. Uso de VRAM com isso é modesto para a sua RTX 4060 Ti.
 
 **O que isso não garante:** o roteador e a montagem do prompt têm testes; o comportamento do `llama3.1:8b` com eles **não foi testado** (o ambiente de desenvolvimento não roda o Ollama). Se ele ainda errar, o caminho barato é um modelo local melhor em ferramentas (por exemplo `qwen2.5:7b` ou `qwen3:8b`, via `JARVIS_OLLAMA_MODEL`; sugestão minha, não medida), e só em último caso Claude ou Groq (aí os dados de pessoas ficam ocultos, a menos que você libere).
+
+## Lembretes e hábitos (Tenente Lembretes)
+
+- *"Me lembra de tomar o remédio às 15h30 todo dia"*, *"me avisa em 20 minutos"*, *"adia o LEM-002 em 1 hora"*, *"cancela o LEM-001"*. Repetições: diária, dias úteis, semanal, mensal.
+- O aviso aparece no chat e, se o Jarvis estiver livre, ele fala. **Só avisa enquanto o Jarvis está aberto.** Se estava fechado na hora, ele avisa ao abrir, marcado como "atrasado".
+- Hábitos: o Jarvis só **conta** (assunto × dia da semana × hora, sem guardar o texto e sem IA). Com 5 ou mais pedidos do mesmo assunto ele passa a perceber padrões ("agenda: costuma ser entre 7h e 10h, mais em dias úteis"). Pergunte *"quais são os meus hábitos?"*.
+- Arquivos: `data/privado/lembretes.json` e `habitos.json` (entram no backup).
+
+## Arquivos (Tenente Arquivos)
+
+O Jarvis só enxerga **uma pasta** (`arquivos/` ao lado do programa; mude com `JARVIS_ARQUIVOS_PASTA`). Ele lista, lê arquivos de **texto** (txt, md, csv, json, logs, código), busca por nome e conteúdo, cria pastas, move/renomeia e organiza por tipo (Imagens, Documentos, Planilhas...). Regras fixas no código, não só no prompt:
+
+- caminhos fora da pasta (`..`, `C:\...`, links simbólicos que apontam para fora) são recusados;
+- **nunca apaga e nunca sobrescreve**; se o destino existe, ele para e explica;
+- organizar por tipo mostra o plano primeiro e só move depois de você confirmar;
+- **PDF e Word ainda não**: falta uma biblioteca de leitura. Ele diz isso quando você pede.
+
+## Pontes MCP (Tenente Externo)
+
+MCP é um padrão para ligar ferramentas externas (e-mail, calendário, web...) sem escrever Java para cada serviço. Desligado por padrão. Para ligar, descomente o bloco `mcp:` do `application.yml` (há exemplos) com o comando do servidor (`npx ...`) ou uma URL, e as **palavras** que fazem o Jarvis usar essas ferramentas (ex.: `clima`).
+
+- **Cuidado:** o texto que um servidor MCP devolve chega ao modelo, e uma página ou e-mail malicioso pode tentar dar ordens a ele (*prompt injection*). Use só servidores de fontes em que você confia e dê a cada um o menor acesso possível.
+- **Limite honesto:** a biblioteca é chamada por reflexão. Se o nome de alguma classe for diferente na versão instalada, o Jarvis não cai: ele registra o motivo (em *Impedimentos*, diga "impedimentos") e segue sem as ferramentas externas.
+- Servidores sobem na primeira vez que o assunto pede, não ao abrir o Jarvis.
+
+## Finanças (Tenente Finanças)
+
+*"Gastei 35,90 no mercado"*, *"recebi 1.500 de salário"*, *"quanto gastei esse mês?"*, *"define o limite do mercado em 600"*, *"remove o FIN-0003"*. Valores em reais, guardados em centavos; avisa ao passar de 80% e ao passar do limite da categoria; o resumo compara com o mês anterior. Com o cérebro na nuvem, resumo e lista ficam bloqueados (como os dados de pessoas), mas registrar continua. Em `data/privado/financas.json`. É um caderno, não consultoria financeira.
 
 ## Escolher a voz
 
@@ -414,13 +445,4 @@ Nada que bloqueie roda na thread do JavaFX. O `MainController` envia IA, rede, m
 
 ## Roadmap
 
-Decisões já tomadas, na ordem de construção:
-
-| Etapa | Tenente | O que faz |
-|---|---|---|
-| 11 | Lembretes e hábitos | avisa na hora certa; conta, sem usar IA, quando e o que você costuma pedir, e usa isso no perfil |
-| 12 | Arquivos | lê, busca e organiza uma pasta sua, sem sair dela |
-| 13 | Pontes MCP | e-mail, calendário real e web, ligados por configuração via MCP (*Model Context Protocol*: ferramentas externas padronizadas, sem escrever um Tenente em Java para cada serviço) |
-| 14 | Finanças | registra gastos e resume o mês |
-
-Também no radar: conferir e ajustar o que só aparece na execução real (modelo local, voz, janela, scripts do PowerShell), persistir a agenda e a memória da conversa, mais lâmpadas e CI com GitHub Actions.
+As 14 etapas planejadas estão **escritas e testadas em partes**. O que falta agora não é código novo, e sim rodar de verdade: conferir e ajustar o que só aparece na execução real (Maven, JavaFX, Ollama, voz, scripts do PowerShell no Windows, pontes MCP). Depois disso: persistir a agenda e a memória da conversa, ler PDF/Word, mais lâmpadas e CI com GitHub Actions.

@@ -105,6 +105,17 @@ public class MainController {
         recarregarPainel(false);
         atualizarBotaoDoAmbiente();
         carregarVozes();
+        servico.aoLembrar(this::mostrarLembrete); // chamado de outra thread
+    }
+
+    /** Mostra o aviso de um lembrete na conversa e, se o Jarvis estiver livre, fala. */
+    private void mostrarLembrete(String texto) {
+        javafx.application.Platform.runLater(() -> {
+            adicionar(MensagemChatDto.jarvis("🔔 " + texto));
+            if (estado == Estado.OCIOSO) {
+                falar(texto);
+            }
+        });
     }
 
     private void carregarVozes() {

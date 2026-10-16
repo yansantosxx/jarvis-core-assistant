@@ -11,7 +11,12 @@ public enum Grupo {
     MEMORIA("memoria"),
     CONHECIMENTO("conhecimento"),
     PESSOAS("pessoas"),
-    AMBIENTE("ambiente");
+    AMBIENTE("ambiente"),
+    LEMBRETES("lembretes"),
+    ARQUIVOS("arquivos"),
+    FINANCAS("financas"),
+    /** Ferramentas de servidores MCP externos (e-mail, calendário, web...), só as configuradas pelo usuário. */
+    EXTERNO("externo");
 
     private final String arquivo;
 

@@ -77,8 +77,33 @@ class FabricaDeGeneraisLangChainTest {
         for (Grupo g : Grupo.values()) {
             assertTrue(LeitorDePrompts.ler("grupos/" + g.arquivo()).length() > 200, g.toString());
         }
-        assertTrue(tudo.length() < 9_000, "regras de todos os grupos juntas: " + tudo.length());
+        assertTrue(tudo.length() < 12_000, "regras de todos os grupos juntas: " + tudo.length());
+        // na prática o roteador entrega no máximo 3 grupos: os 3 maiores + base precisam deixar folga na janela de 8192 tokens
+        int tresMaiores = java.util.Arrays.stream(Grupo.values())
+                .mapToInt(g -> LeitorDePrompts.ler("grupos/" + g.arquivo()).length())
+                .boxed().sorted(java.util.Comparator.reverseOrder()).limit(3).mapToInt(Integer::intValue).sum();
+        assertTrue(tresMaiores + LeitorDePrompts.ler("base").length() < 6_000, "3 maiores + base: " + (tresMaiores + LeitorDePrompts.ler("base").length()));
         assertTrue(LeitorDePrompts.ler("base").contains("JARVIS"));
         assertTrue(LeitorDePrompts.ler("sem-ferramentas").contains("não tem ferramentas") || LeitorDePrompts.ler("sem-ferramentas").contains("não tem"));
+    }
+
+    @Test
+    void grupoExternoUsaOProvedorMcpSoQuandoPedidoEFalhaClaroSemEle() {
+        int[] consultas = {0};
+        Map<Grupo, Object> ferramentas = new EnumMap<>(Grupo.class);
+        ferramentas.put(Grupo.AGENDA, agenda);
+        FabricaDeGeneraisLangChain f = new FabricaDeGeneraisLangChain(null, MessageWindowChatMemory.withMaxMessages(10), ferramentas,
+                () -> {
+                    consultas[0]++;
+                    return request -> null;
+                });
+
+        f.para(Set.of(Grupo.AGENDA));
+        assertEquals(0, consultas[0]); // as pontes só são ligadas quando o assunto pede
+        f.para(Set.of(Grupo.AGENDA, Grupo.EXTERNO));
+        assertEquals(1, consultas[0]);
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> fabrica().para(Set.of(Grupo.EXTERNO)));
+        assertTrue(e.getMessage().contains("MCP"), e.getMessage());
     }
 }

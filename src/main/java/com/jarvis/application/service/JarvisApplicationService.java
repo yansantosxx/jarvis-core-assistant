@@ -4,6 +4,8 @@ import com.jarvis.domain.ambiente.EscutaAmbienteService;
 import com.jarvis.domain.conhecimento.ConhecimentoService;
 import com.jarvis.domain.backup.ControleDeBackup;
 import com.jarvis.domain.diario.DiarioDeConversas;
+import com.jarvis.domain.habito.HabitosDeUso;
+import com.jarvis.domain.lembrete.FonteDeAvisos;
 import com.jarvis.domain.impedimento.ExplicadorDeFalhas;
 import com.jarvis.domain.impedimento.RegistroDeImpedimentos;
 import com.jarvis.domain.general.FabricaDeGenerais;
@@ -56,6 +58,8 @@ public class JarvisApplicationService {
     private final TextToSpeech sintetizador;
     private final AudioPlayer reprodutor;
     private final AtenuadorDeVolume atenuador;
+    private final HabitosDeUso habitos;
+    private final FonteDeAvisos avisos;
 
     public JarvisApplicationService(FabricaDeGenerais generais, RoteadorDeIntencao roteador, MontadorDePrompt montador,
                                     MemoriaService memoria,
@@ -64,7 +68,10 @@ public class JarvisApplicationService {
                                     MicrophoneRecorder microfone, SpeechToText transcritor,
                                     TextToSpeech sintetizador, AudioPlayer reprodutor,
                                     AtenuadorDeVolume atenuador, DiarioDeConversas diario, ControleDeBackup backup,
-                                    RegistroDeImpedimentos impedimentos, CatalogoDeVozes vozes) {
+                                    RegistroDeImpedimentos impedimentos, CatalogoDeVozes vozes,
+                                    HabitosDeUso habitos, FonteDeAvisos avisos) {
+        this.habitos = habitos;
+        this.avisos = avisos;
         this.impedimentos = impedimentos;
         this.vozes = vozes;
         this.generais = generais;
@@ -106,10 +113,12 @@ public class JarvisApplicationService {
             String sistema = montador.montar(grupos, new MontadorDePrompt.Contexto(
                     memoria.perfil(limites.caracteresDoPerfil()), documentos,
                     pessoal == null ? null : pessoal.pessoas(), pessoal == null ? null : pessoal.rotinas(),
-                    pessoal == null ? null : pessoal.perguntas()));
+                    pessoal == null ? null : pessoal.perguntas(),
+                    conversaLivre || grupos.contains(Grupo.LEMBRETES) ? habitos.resumo() : null));
             log.debug("Grupos de ferramentas: {}; instruções: {} caracteres", grupos, sistema.length());
             String texto = generais.para(grupos).conversar(pergunta, sistema);
             diario.registrarMensagemDoUsuario(pergunta); // palavras-chave em disco; nunca falha
+            registrarHabito(grupos);
             return texto;
         } catch (RuntimeException e) {
             // se o modelo falhou, o usuário não fica com a música baixa e ouve o que houve e o que fazer, não um erro cru
@@ -119,6 +128,20 @@ public class JarvisApplicationService {
             impedimentos.registrar("cérebro", pergunta, explicacao.motivo(), explicacao.proximoPasso());
             return explicacao.texto();
         }
+    }
+
+    /** Conta o assunto da mensagem (só números, sem texto); nunca derruba a conversa. */
+    private void registrarHabito(Set<Grupo> grupos) {
+        try {
+            habitos.registrar(grupos);
+        } catch (RuntimeException e) {
+            log.warn("Não consegui registrar o hábito: {}", e.getMessage());
+        }
+    }
+
+    /** Recebe os avisos de lembretes (a janela se inscreve aqui). */
+    public void aoLembrar(java.util.function.Consumer<String> ouvinte) {
+        avisos.ouvir(ouvinte);
     }
 
     /** Trechos dos documentos do usuário relevantes para a pergunta; nunca derruba a conversa. */
