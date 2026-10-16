@@ -53,13 +53,24 @@ public class FabricaDeGeneraisLangChain implements FabricaDeGenerais {
         AiServices<GeneralJarvis> construtor = AiServices.builder(GeneralJarvis.class)
                 .chatModel(modelo)
                 .chatMemory(memoria);
+        List<Object> beans = ferramentasDe(grupos);
+        if (grupos.contains(Grupo.EXTERNO)) {
+            construtor.toolProvider(externas.get());
+        }
+        if (!beans.isEmpty()) {
+            construtor.tools(beans.toArray());
+        }
+        return construtor.build();
+    }
+
+    /** Os objetos de ferramentas (@Tool) dos grupos pedidos, na ordem dos grupos; EXTERNO vem do provedor MCP, não daqui. */
+    List<Object> ferramentasDe(Set<Grupo> grupos) {
         List<Object> beans = new ArrayList<>();
         for (Grupo g : grupos) {
             if (g == Grupo.EXTERNO) {
                 if (externas == null) {
                     throw new IllegalStateException("Não há pontes MCP configuradas para o grupo EXTERNO.");
                 }
-                construtor.toolProvider(externas.get());
                 continue;
             }
             Object bean = ferramentas.get(g);
@@ -68,9 +79,6 @@ public class FabricaDeGeneraisLangChain implements FabricaDeGenerais {
             }
             beans.add(bean);
         }
-        if (!beans.isEmpty()) {
-            construtor.tools(beans.toArray());
-        }
-        return construtor.build();
+        return beans;
     }
 }

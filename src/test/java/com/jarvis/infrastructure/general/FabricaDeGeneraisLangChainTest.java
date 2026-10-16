@@ -4,7 +4,8 @@ import com.jarvis.domain.general.GeneralJarvis;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
-import dev.langchain4j.service.AiServices;
+import dev.langchain4j.agent.tool.Tool;
+import dev.langchain4j.model.chat.ChatModel;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -20,14 +21,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FabricaDeGeneraisLangChainTest {
 
-    private final Object agenda = new Object();
-    private final Object github = new Object();
+    /** Ferramenta de mentira com um método @Tool (o AiServices real recusa objetos sem nenhum). */
+    public static class FerramentaFalsa {
+        @Tool("faz nada")
+        public String nada() {
+            return "";
+        }
+    }
+
+    /** O modelo nunca é chamado nestes testes; só precisa existir para montar o General. */
+    private static ChatModel modeloFalso() {
+        return (ChatModel) java.lang.reflect.Proxy.newProxyInstance(ChatModel.class.getClassLoader(), new Class<?>[]{ChatModel.class},
+                (proxy, metodo, argumentos) -> null);
+    }
+
+    private final Object agenda = new FerramentaFalsa();
+    private final Object github = new FerramentaFalsa();
 
     private FabricaDeGeneraisLangChain fabrica() {
         Map<Grupo, Object> ferramentas = new EnumMap<>(Grupo.class);
         ferramentas.put(Grupo.AGENDA, agenda);
         ferramentas.put(Grupo.GITHUB, github);
-        return new FabricaDeGeneraisLangChain(null, MessageWindowChatMemory.withMaxMessages(10), ferramentas);
+        return new FabricaDeGeneraisLangChain(modeloFalso(), MessageWindowChatMemory.withMaxMessages(10), ferramentas);
     }
 
     @Test
@@ -42,23 +57,15 @@ class FabricaDeGeneraisLangChainTest {
         assertSame(a, b);
         assertTrue(a != c);
         assertTrue(a != vazio);
-        assertEquals("resposta", a.conversar("oi", "instruções"));
     }
 
     @Test
     void cadaGeneralRecebeSoAsFerramentasDosSeusGrupos() {
-        AiServices.TOOLS_PEDIDAS.clear();
         FabricaDeGeneraisLangChain f = fabrica();
 
-        f.para(Set.of(Grupo.GITHUB));
-        f.para(Set.of(Grupo.AGENDA, Grupo.GITHUB));
-        f.para(Set.of());
-
-        assertEquals(3, AiServices.TOOLS_PEDIDAS.size());
-        assertEquals(1, AiServices.TOOLS_PEDIDAS.get(0).length);
-        assertSame(github, AiServices.TOOLS_PEDIDAS.get(0)[0]);
-        assertEquals(2, AiServices.TOOLS_PEDIDAS.get(1).length);
-        assertEquals(0, AiServices.TOOLS_PEDIDAS.get(2).length);
+        assertEquals(java.util.List.of(github), f.ferramentasDe(Set.of(Grupo.GITHUB)));
+        assertEquals(2, f.ferramentasDe(EnumSet.of(Grupo.AGENDA, Grupo.GITHUB)).size());
+        assertEquals(0, f.ferramentasDe(Set.of()).size());
     }
 
     @Test
@@ -92,7 +99,7 @@ class FabricaDeGeneraisLangChainTest {
         int[] consultas = {0};
         Map<Grupo, Object> ferramentas = new EnumMap<>(Grupo.class);
         ferramentas.put(Grupo.AGENDA, agenda);
-        FabricaDeGeneraisLangChain f = new FabricaDeGeneraisLangChain(null, MessageWindowChatMemory.withMaxMessages(10), ferramentas,
+        FabricaDeGeneraisLangChain f = new FabricaDeGeneraisLangChain(modeloFalso(), MessageWindowChatMemory.withMaxMessages(10), ferramentas,
                 () -> {
                     consultas[0]++;
                     return request -> null;
