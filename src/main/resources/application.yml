@@ -21,6 +21,23 @@ jarvis:
   github:
     token: ${GITHUB_TOKEN:}
 
+  # --- O que o Jarvis aprende sobre voce (fica em data/privado/, fora do Git) ---
+  usuario:
+    arquivo: ${JARVIS_MEMORIA_PATH:data/privado/memoria.json}
+    limite-do-prompt: 1500            # caracteres do resumo da memoria enviados a cada mensagem
+
+  # --- Seus documentos (RAG): arquivos .md e .txt da pasta, mais as notas que voce ditar ---
+  conhecimento:
+    pasta: ${JARVIS_CONHECIMENTO_PASTA:data/privado/conhecimento}
+    indice: data/privado/conhecimento.json
+    embedding:
+      ativo: true                      # false = busca so por palavras
+      modelo: ${JARVIS_EMBEDDING_MODEL:nomic-embed-text}   # ollama pull nomic-embed-text
+    trecho-caracteres: 800
+    sobreposicao: 120
+    trechos-no-prompt: 3
+    limite-do-contexto: 2500
+
   # --- CEREBRO (modelo de linguagem): ollama | claude | groq -----------------
   cerebro:
     ativo: ${JARVIS_CEREBRO:ollama}

@@ -1,6 +1,8 @@
 package com.jarvis.application.service;
 
+import com.jarvis.domain.conhecimento.ConhecimentoService;
 import com.jarvis.domain.general.GeneralJarvis;
+import com.jarvis.domain.memoria.MemoriaService;
 import com.jarvis.domain.voice.AudioPlayer;
 import com.jarvis.domain.voice.MicrophoneRecorder;
 import com.jarvis.domain.voice.SpeechToText;
@@ -25,15 +27,22 @@ public class JarvisApplicationService {
     private static final Logger log = LoggerFactory.getLogger(JarvisApplicationService.class);
 
     private final GeneralJarvis general;
+    private final MemoriaService memoria;
+    private final ConhecimentoService conhecimento;
+    private final LimitesDoPrompt limites;
     private final MicrophoneRecorder microfone;
     private final SpeechToText transcritor;
     private final TextToSpeech sintetizador;
     private final AudioPlayer reprodutor;
 
-    public JarvisApplicationService(GeneralJarvis general, MicrophoneRecorder microfone,
-                                    SpeechToText transcritor, TextToSpeech sintetizador,
-                                    AudioPlayer reprodutor) {
+    public JarvisApplicationService(GeneralJarvis general, MemoriaService memoria,
+                                    ConhecimentoService conhecimento, LimitesDoPrompt limites,
+                                    MicrophoneRecorder microfone, SpeechToText transcritor,
+                                    TextToSpeech sintetizador, AudioPlayer reprodutor) {
         this.general = general;
+        this.memoria = memoria;
+        this.conhecimento = conhecimento;
+        this.limites = limites;
         this.microfone = microfone;
         this.transcritor = transcritor;
         this.sintetizador = sintetizador;
@@ -46,7 +55,19 @@ public class JarvisApplicationService {
             throw new IllegalArgumentException("Digite ou diga alguma coisa.");
         }
         log.debug("Mensagem para o General: {} caracteres", mensagem.length());
-        return general.conversar(mensagem.trim());
+        String pergunta = mensagem.trim();
+        return general.conversar(pergunta, memoria.perfil(limites.caracteresDoPerfil()), contextoDosDocumentos(pergunta));
+    }
+
+    /** Trechos dos documentos do usuário relevantes para a pergunta; nunca derruba a conversa. */
+    private String contextoDosDocumentos(String pergunta) {
+        try {
+            String contexto = conhecimento.contextoPara(pergunta, limites.trechosDeDocumentos(), limites.caracteresDoContexto());
+            return contexto.isEmpty() ? "(nenhum)" : contexto;
+        } catch (RuntimeException e) {
+            log.warn("Busca nos documentos falhou; seguindo sem contexto: {}", e.getMessage());
+            return "(nenhum)";
+        }
     }
 
     public void iniciarGravacao() {

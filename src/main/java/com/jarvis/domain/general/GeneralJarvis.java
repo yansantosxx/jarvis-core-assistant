@@ -2,6 +2,7 @@ package com.jarvis.domain.general;
 
 import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.UserMessage;
+import dev.langchain4j.service.V;
 import dev.langchain4j.service.spring.AiService;
 
 /**
@@ -13,5 +14,9 @@ import dev.langchain4j.service.spring.AiService;
 public interface GeneralJarvis {
 
     @SystemMessage(fromResource = "prompts/general-jarvis.txt")
-    String conversar(@UserMessage String mensagem);
+    /**
+     * @param perfil   o que o Jarvis sabe sobre o usuário (memória de longo prazo)
+     * @param contexto trechos dos documentos do usuário relevantes para a mensagem (RAG), ou "(nenhum)"
+     */
+    String conversar(@UserMessage String mensagem, @V("perfil") String perfil, @V("contexto") String contexto);
 }

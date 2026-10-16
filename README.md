@@ -55,10 +55,36 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 3 | General (`@AiService`), Tenentes (`@Tool`) e pipeline de voz | Concluída |
 | 4 | Interface JavaFX integrada ao Spring Boot | Concluída |
 | 5 | Interruptores de provedor, padrão gratuito/local, plasma reativo, painel de lâmpadas | Concluída |
+| 6 | Memória de longo prazo: o General aprende sobre você | Concluída |
+| 7 | Conhecimento (RAG): respostas com base nas suas notas e documentos | Concluída |
+| 8–11 | Lembretes e hábitos, Arquivos, pontes MCP, Finanças | Planejadas (veja o Roadmap) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso) e o motor do plasma: **80 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso) e o motor do plasma: **152 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
+
+## O Jarvis aprende sobre você
+
+Duas coisas, ambas **locais** (arquivos em `data/privado/`, ignorado pelo Git):
+
+### Memória de longo prazo (Tenente Memória)
+
+Quando você conta algo estável ("prefiro reuniões à tarde", "minha filha se chama Ana", "corro aos sábados"), o General grava uma frase curta com uma categoria (preferência, fato, rotina, pessoa ou meta). Todo o resumo do que ele sabe entra no prompt a cada mensagem (até 1500 caracteres, os itens mais recentes primeiro), então ele usa isso naturalmente nas respostas.
+
+- Peça "o que você sabe sobre mim?", "esqueça a MEM-003" ou "lembre que ...".
+- Não duplica o que já sabe e **recusa dados sensíveis** (senhas, tokens, chaves de API, CPF, números de cartão), por regra no código, não só por instrução ao modelo.
+- Limite de 300 caracteres por item e 500 itens.
+
+### Conhecimento: RAG sobre os seus documentos (Tenente Conhecimento)
+
+RAG (*retrieval-augmented generation*) significa buscar os trechos certos dos seus textos e entregá-los ao modelo junto com a pergunta, em vez de esperar que ele "saiba". Assim o Jarvis responde "o que eu anotei sobre o contrato do fornecedor?" com base no que **você** escreveu.
+
+1. Coloque arquivos `.md` e `.txt` em `data/privado/conhecimento/` (a pasta e uma nota de exemplo são criadas na primeira vez). Ao abrir o Jarvis, a pasta é lida em segundo plano; só o que mudou é reindexado.
+2. Cada texto é dividido em trechos de ~800 caracteres (respeitando frases, com sobreposição) e ganha dois vetores: um **semântico** (Ollama `nomic-embed-text`, entende sinônimos: "automóvel" acha "carro") e um **lexical** (palavras, sempre disponível, funciona mesmo com o Ollama desligado).
+3. A cada mensagem, os 3 trechos mais relevantes entram no prompt, rotulados com a fonte. Os trechos são tratados como dados, nunca como ordens.
+4. Dá para ditar notas ("anote que a reunião ficou para sexta") e pedir "atualize meus documentos". A pasta só é lida dentro do seu limite: só `.md`/`.txt`, até 1 MB por arquivo, sem seguir atalhos.
+
+Instale o modelo de embeddings com `ollama pull nomic-embed-text` (o `scripts\instalar-local.ps1` já faz isso). Sem ele, tudo funciona só por palavras.
 
 ## Como instalar (Windows 11)
 
@@ -156,6 +182,9 @@ Nenhum segredo fica no código: o `application.yml` lê tudo de variáveis de am
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | ElevenLabs | sem chave |
 | `GITHUB_TOKEN` | Tenente GitHub | sem token |
 | `JARVIS_DEMANDAS_PATH` | Caminho do JSON de demandas | `data/demandas.json` |
+| `JARVIS_MEMORIA_PATH` | Arquivo da memória de longo prazo | `data/privado/memoria.json` |
+| `JARVIS_CONHECIMENTO_PASTA` | Pasta dos seus documentos (RAG) | `data/privado/conhecimento` |
+| `JARVIS_EMBEDDING_MODEL` | Modelo de embeddings do Ollama | `nomic-embed-text` |
 
 Opções finas (temperatura, tempo limite, taxa de amostragem...) ficam em `src/main/resources/application.yml`. O token do GitHub precisa poder criar repositórios: token clássico com o escopo `repo`, ou fine-grained com permissão de escrita em Administration. A ElevenLabs precisa devolver PCM (`pcm_16000`, `pcm_22050` ou `pcm_24000`), porque o `javax.sound` não toca MP3; os formatos dependem do seu plano.
 
@@ -173,6 +202,9 @@ src/main/java/com/jarvis/
 ├── domain/                   Regras de negócio, sem dependência de frameworks
 │   ├── general/              GeneralJarvis (@AiService)
 │   ├── provedor/             Peca, Opcao, Disponibilidade, SeletorDeProvedor (o interruptor)
+│   ├── memoria/              Memoria, MemoriaService, FiltroDeSegredos (o que o Jarvis sabe sobre você)
+│   ├── conhecimento/         ConhecimentoService, Chunker, VetorLexico, Embedder (RAG)
+│   ├── texto/                Textos (normalização e radicais em português)
 │   ├── demanda/              Demanda, Prioridade, StatusDemanda, DemandaService, DemandaRepository
 │   ├── agenda/               Compromisso, AgendaService (conflitos de horário), AgendaRepository
 │   ├── github/               GitHubGateway, NovoRepositorio, RepositorioCriado
@@ -180,7 +212,8 @@ src/main/java/com/jarvis/
 └── infrastructure/           Implementações e configuração
     ├── config/               JarvisConfiguration, ProvedoresConfiguration (as lâmpadas), JarvisProperties
     ├── provedor/             ChatModelSelecionavel, SpeechToTextSelecionavel, TextToSpeechSelecionavel, Sondas
-    ├── tool/                 Tenentes: TenenteDemandasTools, TenenteAgendaTools, TenenteGitHubTools
+    ├── tool/                 Tenentes: Demandas, Agenda, GitHub, Memória, Conhecimento
+    ├── conhecimento/         OllamaEmbedder, IndexadorDaPasta (leitura da pasta em segundo plano)
     ├── github/               KohsukeGitHubGateway (org.kohsuke:github-api)
     ├── voice/
     │   ├── audio/            JavaSoundMicrophoneRecorder, JavaSoundAudioPlayer, NivelDeAudio
@@ -188,7 +221,7 @@ src/main/java/com/jarvis/
     │   ├── piper/            PiperTextToSpeech (executável local)
     │   └── elevenlabs/       ElevenLabsTextToSpeech
     └── persistence/
-        ├── json/             JsonDemandaRepository (Jackson) e dto/DemandaJsonDto
+        ├── json/             JsonDemandaRepository, JsonMemoriaRepository, JsonConhecimentoRepository
         └── memory/           InMemoryAgendaRepository e AgendaExemplo (dados de exemplo)
 ```
 
@@ -210,6 +243,10 @@ O `GeneralJarvis` é uma interface anotada com `@AiService`. O LangChain4j gera 
 | Demandas | `listarDemandas`, `buscarDemandasPorPrioridade`, `atualizarStatusDemanda` (reescreve o `data/demandas.json`) |
 | Agenda | `listarCompromissosDoDia`, `listarProximosCompromissos`, `agendarCompromisso`, `cancelarCompromisso` (dados em memória) |
 | GitHub | `criarRepositorioGitHub` |
+| Memória | `lembrarSobreUsuario`, `esquecerMemoria`, `listarMemorias`, `buscarNasMemorias` |
+| Conhecimento | `buscarNosMeusDocumentos`, `anotar`, `atualizarIndiceDaPasta`, `listarFontes`, `esquecerFonte` |
+
+Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas. Com um modelo local de 8B, passar de uns 12 a 15 ferramentas deixa a escolha menos confiável (hoje são 17); com Claude ou Groq isso melhora. Se na prática o modelo local se confundir, o próximo passo é agrupar as ferramentas por assunto.
 
 ### Threads
 
@@ -256,8 +293,13 @@ Nada que bloqueie roda na thread do JavaFX. O `MainController` envia IA, rede, m
 
 ## Roadmap
 
-- Conferir e ajustar o que só aparece na execução real (modelo local, voz, janela, scripts do PowerShell).
-- Persistir a agenda e a memória da conversa.
-- Mais lâmpadas (outros modelos locais, outros motores de voz).
-- Painel opcional para ligar e desligar Tenentes.
-- CI com GitHub Actions (hoje o projeto roda só localmente).
+Decisões já tomadas, na ordem de construção:
+
+| Etapa | Tenente | O que faz |
+|---|---|---|
+| 8 | Lembretes e hábitos | avisa na hora certa; conta, sem usar IA, quando e o que você costuma pedir, e usa isso no perfil |
+| 9 | Arquivos | lê, busca e organiza uma pasta sua, sem sair dela |
+| 10 | Pontes MCP | e-mail, calendário real e web, ligados por configuração via MCP (*Model Context Protocol*: ferramentas externas padronizadas, sem escrever um Tenente em Java para cada serviço) |
+| 11 | Finanças | registra gastos e resume o mês |
+
+Também no radar: conferir e ajustar o que só aparece na execução real (modelo local, voz, janela, scripts do PowerShell), persistir a agenda e a memória da conversa, mais lâmpadas e CI com GitHub Actions.

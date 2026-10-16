@@ -14,6 +14,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record JarvisProperties(
         @DefaultValue Memory memory,
         @DefaultValue Demandas demandas,
+        @DefaultValue Usuario usuario,
+        @DefaultValue Conhecimento conhecimento,
         @DefaultValue GitHub github,
         @DefaultValue Cerebro cerebro,
         @DefaultValue Ouvido ouvido,
@@ -24,6 +26,28 @@ public record JarvisProperties(
     }
 
     public record Demandas(@DefaultValue("data/demandas.json") String path) {
+    }
+
+    /** Memória de longo prazo sobre o usuário. */
+    public record Usuario(
+            @DefaultValue("data/privado/memoria.json") String arquivo,
+            @DefaultValue("1500") int limiteDoPrompt) {
+    }
+
+    /** Documentos do usuário (RAG). */
+    public record Conhecimento(
+            @DefaultValue("data/privado/conhecimento") String pasta,
+            @DefaultValue("data/privado/conhecimento.json") String indice,
+            @DefaultValue Embedding embedding,
+            @DefaultValue("800") int trechoCaracteres,
+            @DefaultValue("120") int sobreposicao,
+            @DefaultValue("3") int trechosNoPrompt,
+            @DefaultValue("2500") int limiteDoContexto) {
+
+        public record Embedding(
+                @DefaultValue("true") boolean ativo,
+                @DefaultValue("nomic-embed-text") String modelo) {
+        }
     }
 
     public record GitHub(@DefaultValue("") String token) {

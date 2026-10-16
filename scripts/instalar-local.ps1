@@ -19,7 +19,8 @@
 param(
     [switch]$InstalarFerramentas,
     [string]$ModeloOllama = 'llama3.1:8b',
-    [string]$ModeloWhisper = 'ggml-small.bin'
+    [string]$ModeloWhisper = 'ggml-small.bin',
+    [string]$ModeloEmbedding = 'nomic-embed-text'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -109,14 +110,16 @@ $modeloWhisper = Join-Path $modelosPasta $ModeloWhisper
 if (-not (Test-Path $modeloWhisper)) { Baixar $whisperModeloUrl $modeloWhisper }
 
 # --- 4. Modelo do Ollama (cerebro) --------------------------------------------------------
-Passo "Modelo do Ollama ($ModeloOllama)"
+Passo "Modelos do Ollama ($ModeloOllama e $ModeloEmbedding)"
 if (Tem 'ollama') {
-    & ollama pull $ModeloOllama
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host '    O pull falhou. Abra o aplicativo Ollama (icone na bandeja) e rode: ollama pull' $ModeloOllama -ForegroundColor Yellow
+    foreach ($modelo in @($ModeloOllama, $ModeloEmbedding)) {
+        & ollama pull $modelo
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host '    O pull falhou. Abra o aplicativo Ollama (icone na bandeja) e rode: ollama pull' $modelo -ForegroundColor Yellow
+        }
     }
 } else {
-    Write-Host "    Ollama nao encontrado: instale e rode depois: ollama pull $ModeloOllama" -ForegroundColor Yellow
+    Write-Host "    Ollama nao encontrado: instale e rode depois: ollama pull $ModeloOllama ; ollama pull $ModeloEmbedding" -ForegroundColor Yellow
 }
 
 Passo 'Pronto'

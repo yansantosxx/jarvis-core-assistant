@@ -1,21 +1,35 @@
 package com.jarvis.infrastructure.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jarvis.application.service.LimitesDoPrompt;
 import com.jarvis.domain.agenda.AgendaRepository;
 import com.jarvis.domain.agenda.AgendaService;
+import com.jarvis.domain.conhecimento.ConhecimentoRepository;
+import com.jarvis.domain.conhecimento.ConhecimentoService;
+import com.jarvis.domain.conhecimento.Embedder;
 import com.jarvis.domain.demanda.DemandaRepository;
 import com.jarvis.domain.demanda.DemandaService;
 import com.jarvis.domain.github.GitHubGateway;
+import com.jarvis.domain.memoria.MemoriaRepository;
+import com.jarvis.domain.memoria.MemoriaService;
 import com.jarvis.domain.voice.AudioPlayer;
 import com.jarvis.domain.voice.MicrophoneRecorder;
+import com.jarvis.infrastructure.conhecimento.EmbedderDesligado;
+import com.jarvis.infrastructure.conhecimento.IndexadorDaPasta;
+import com.jarvis.infrastructure.conhecimento.OllamaEmbedder;
+import com.jarvis.infrastructure.conhecimento.PastaDeConhecimento;
 import com.jarvis.infrastructure.github.KohsukeGitHubGateway;
+import com.jarvis.infrastructure.persistence.json.JsonConhecimentoRepository;
 import com.jarvis.infrastructure.persistence.json.JsonDemandaRepository;
+import com.jarvis.infrastructure.persistence.json.JsonMemoriaRepository;
 import com.jarvis.infrastructure.persistence.memory.AgendaExemplo;
 import com.jarvis.infrastructure.persistence.memory.InMemoryAgendaRepository;
 import com.jarvis.infrastructure.voice.audio.JavaSoundAudioPlayer;
 import com.jarvis.infrastructure.voice.audio.JavaSoundMicrophoneRecorder;
 import dev.langchain4j.memory.ChatMemory;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -71,6 +85,59 @@ public class JarvisConfiguration {
     @Bean
     AgendaService agendaService(AgendaRepository repositorio, Clock clock) {
         return new AgendaService(repositorio, clock);
+    }
+
+    // --- Memória do usuário e conhecimento (RAG) ------------------------------------------
+
+    @Bean
+    MemoriaRepository memoriaRepository(ObjectMapper mapper, JarvisProperties propriedades) {
+        return new JsonMemoriaRepository(mapper, Path.of(propriedades.usuario().arquivo()));
+    }
+
+    @Bean
+    MemoriaService memoriaService(MemoriaRepository repositorio, Clock clock) {
+        return new MemoriaService(repositorio, clock);
+    }
+
+    @Bean
+    ConhecimentoRepository conhecimentoRepository(ObjectMapper mapper, JarvisProperties propriedades) {
+        return new JsonConhecimentoRepository(mapper, Path.of(propriedades.conhecimento().indice()));
+    }
+
+    /** Embeddings locais do Ollama; sem eles a busca segue funcionando só com o vetor lexical. */
+    @Bean
+    Embedder embedder(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades) {
+        JarvisProperties.Conhecimento conhecimento = propriedades.conhecimento();
+        if (!conhecimento.embedding().ativo()) {
+            return new EmbedderDesligado();
+        }
+        return new OllamaEmbedder(http, mapper, propriedades.cerebro().ollama().baseUrl(), conhecimento.embedding().modelo());
+    }
+
+    @Bean
+    ConhecimentoService conhecimentoService(ConhecimentoRepository repositorio, Embedder embedder,
+                                            JarvisProperties propriedades) {
+        JarvisProperties.Conhecimento c = propriedades.conhecimento();
+        return new ConhecimentoService(repositorio, embedder, c.trechoCaracteres(), c.sobreposicao());
+    }
+
+    @Bean
+    LimitesDoPrompt limitesDoPrompt(JarvisProperties propriedades) {
+        return new LimitesDoPrompt(propriedades.usuario().limiteDoPrompt(),
+                propriedades.conhecimento().trechosNoPrompt(), propriedades.conhecimento().limiteDoContexto());
+    }
+
+    @Bean
+    PastaDeConhecimento pastaDeConhecimento(JarvisProperties propriedades) {
+        return new PastaDeConhecimento(Path.of(propriedades.conhecimento().pasta()));
+    }
+
+    /** Lê a pasta de documentos em segundo plano ao abrir o Jarvis. */
+    @Bean
+    ApplicationRunner indexarPastaDeConhecimento(ConhecimentoService conhecimento, PastaDeConhecimento pasta,
+                                                 @Qualifier("jarvisExecutor") ExecutorService executor) {
+        IndexadorDaPasta indexador = new IndexadorDaPasta(conhecimento, pasta.caminho(), executor);
+        return argumentos -> indexador.iniciar();
     }
 
     // --- GitHub -------------------------------------------------------------------------

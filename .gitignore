@@ -13,3 +13,4 @@ jarvis-recording-*.wav
 
 # Ferramentas locais baixadas pelo usuario (Piper, whisper.cpp)
 tools/
+data/privado/
