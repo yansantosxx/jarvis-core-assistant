@@ -24,7 +24,9 @@ if ($noAr) {
     Write-Host 'Ouvido local nao instalado: rode scripts\instalar-local.ps1 (ou acenda outra lampada de ouvido na interface).' -ForegroundColor Yellow
 }
 
-foreach ($ferramenta in @('java', 'mvn')) {
+$mvnLocal = Join-Path $raiz 'tools\maven\bin\mvn.cmd'
+$mvn = if (Test-Path $mvnLocal) { $mvnLocal } else { 'mvn' }
+foreach ($ferramenta in @('java', $mvn)) {
     if (-not (Get-Command $ferramenta -ErrorAction SilentlyContinue)) {
         Write-Host "Falta o '$ferramenta'. Rode: powershell -ExecutionPolicy Bypass -File scripts\instalar-local.ps1 -InstalarFerramentas" -ForegroundColor Red
         Write-Host 'Depois FECHE e reabra o PowerShell (o PATH so atualiza em um terminal novo) e rode este script de novo.' -ForegroundColor Red
@@ -35,4 +37,4 @@ if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
     Write-Host "Aviso: 'ollama' nao encontrado; o cerebro local nao vai funcionar ate instalar (winget install Ollama.Ollama)." -ForegroundColor Yellow
 }
 
-mvn spring-boot:run
+& $mvn spring-boot:run

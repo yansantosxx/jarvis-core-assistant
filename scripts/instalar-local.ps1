@@ -49,12 +49,27 @@ function Tem($comando) { return [bool](Get-Command $comando -ErrorAction Silentl
 Passo 'Conferindo JDK, Maven e Ollama'
 $faltando = @()
 if (-not (Tem 'java')) { $faltando += 'java' }
-if (-not (Tem 'mvn')) { $faltando += 'mvn' }
+if (-not (Tem 'mvn') -and -not (Test-Path (Join-Path $tools 'maven\bin\mvn.cmd'))) { $faltando += 'mvn' }
 if (-not (Tem 'ollama')) { $faltando += 'ollama' }
+
+# O Maven nao esta no winget: baixa direto para tools\maven (o iniciar.ps1 usa essa copia, sem mexer no PATH).
+if ($faltando -contains 'mvn') {
+    New-Item -ItemType Directory -Force -Path $tools | Out-Null
+    $zipMaven = Join-Path $tools 'maven.zip'
+    Baixar 'https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.zip' $zipMaven
+    Expand-Archive -Path $zipMaven -DestinationPath $tools -Force
+    Remove-Item $zipMaven
+    $extraida = Join-Path $tools 'apache-maven-3.9.9'
+    $destinoMaven = Join-Path $tools 'maven'
+    if (Test-Path $destinoMaven) { Remove-Item -Recurse -Force $destinoMaven }
+    Rename-Item -Path $extraida -NewName 'maven'
+    if (-not (Test-Path (Join-Path $destinoMaven 'bin\mvn.cmd'))) { throw 'mvn.cmd nao apareceu em tools\maven\bin depois de extrair.' }
+    Write-Host '    Maven instalado em tools\maven' -ForegroundColor Green
+    $faltando = @($faltando | Where-Object { $_ -ne 'mvn' })
+}
 
 if ($faltando.Count -gt 0 -and $InstalarFerramentas -and (Tem 'winget')) {
     if ($faltando -contains 'java') { winget install --id EclipseAdoptium.Temurin.21.JDK -e --accept-source-agreements --accept-package-agreements }
-    if ($faltando -contains 'mvn') { winget install --id Apache.Maven -e --accept-source-agreements --accept-package-agreements }
     if ($faltando -contains 'ollama') { winget install --id Ollama.Ollama -e --accept-source-agreements --accept-package-agreements }
     Write-Host '    Feche e abra o terminal para o PATH atualizar, depois rode este script de novo.' -ForegroundColor Yellow
     exit 0
@@ -63,7 +78,6 @@ if ($faltando.Count -gt 0) {
     Write-Host "    Faltando: $($faltando -join ', ')" -ForegroundColor Yellow
     Write-Host '    Instale com:' -ForegroundColor Yellow
     Write-Host '      winget install EclipseAdoptium.Temurin.21.JDK'
-    Write-Host '      winget install Apache.Maven      (se nao achar, baixe em https://maven.apache.org/download.cgi)'
     Write-Host '      winget install Ollama.Ollama'
     Write-Host '    Ou rode este script com -InstalarFerramentas (JDK, Maven e Ollama; depois feche e reabra o PowerShell).'
 }
