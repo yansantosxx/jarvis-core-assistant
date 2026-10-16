@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.Supplier;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -25,15 +26,21 @@ public class PiperTextToSpeech implements TextToSpeech {
     private static final long TEMPO_LIMITE_SEGUNDOS = 60;
 
     private final Path executavel;
-    private final Path modelo;
+    private final Supplier<Path> modeloAtual;
 
     public PiperTextToSpeech(Path executavel, Path modelo) {
+        this(executavel, () -> modelo);
+    }
+
+    /** @param modeloAtual a voz é consultada a cada fala, então trocar de voz vale na próxima frase */
+    public PiperTextToSpeech(Path executavel, Supplier<Path> modeloAtual) {
         this.executavel = executavel;
-        this.modelo = modelo;
+        this.modeloAtual = modeloAtual;
     }
 
     @Override
     public AudioFala sintetizar(String texto) {
+        Path modelo = modeloAtual.get();
         if (!Files.isRegularFile(executavel)) {
             throw new FalhaDeVozException("Piper não encontrado em " + executavel + ". Veja 'Como instalar' no README.");
         }

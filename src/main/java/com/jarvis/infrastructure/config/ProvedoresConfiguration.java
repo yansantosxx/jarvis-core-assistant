@@ -11,6 +11,8 @@ import com.jarvis.infrastructure.provedor.Sondas;
 import com.jarvis.infrastructure.provedor.SpeechToTextSelecionavel;
 import com.jarvis.infrastructure.provedor.TextToSpeechSelecionavel;
 import com.jarvis.infrastructure.voice.elevenlabs.ElevenLabsTextToSpeech;
+import com.jarvis.infrastructure.persistence.json.JsonPreferenciaDeVoz;
+import com.jarvis.infrastructure.voice.piper.CatalogoDeVozesPiper;
 import com.jarvis.infrastructure.voice.piper.PiperTextToSpeech;
 import com.jarvis.infrastructure.voice.whisper.WhisperSpeechToText;
 import dev.langchain4j.model.anthropic.AnthropicChatModel;
@@ -117,15 +119,24 @@ public class ProvedoresConfiguration {
 
     // --- Voz ----------------------------------------------------------------------------
 
+    /** As vozes do Piper instaladas (pasta da voz padrão) e a escolhida pelo usuário, guardada em disco. */
     @Bean
-    SeletorDeProvedor<TextToSpeech> seletorVoz(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades) {
+    CatalogoDeVozesPiper catalogoDeVozesPiper(ObjectMapper mapper, JarvisProperties propriedades) {
+        Path padrao = Path.of(propriedades.voz().piper().modelo());
+        Path pasta = padrao.toAbsolutePath().getParent();
+        return new CatalogoDeVozesPiper(pasta, padrao,
+                new JsonPreferenciaDeVoz(mapper, Path.of(propriedades.voz().preferencia())));
+    }
+
+    @Bean
+    SeletorDeProvedor<TextToSpeech> seletorVoz(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades,
+                                               CatalogoDeVozesPiper catalogo) {
         JarvisProperties.Voz v = propriedades.voz();
         Path executavel = Path.of(v.piper().executavel());
-        Path modelo = Path.of(v.piper().modelo());
 
-        Opcao<TextToSpeech> piper = new Opcao<>("piper", "Piper", String.valueOf(modelo.getFileName()), true,
-                () -> new PiperTextToSpeech(executavel, modelo),
-                () -> Sondas.arquivos("o Piper", executavel, modelo));
+        Opcao<TextToSpeech> piper = new Opcao<>("piper", "Piper", "voz local (escolha a voz abaixo)", true,
+                () -> new PiperTextToSpeech(executavel, catalogo::modeloAtual),
+                () -> Sondas.arquivos("o Piper", executavel, catalogo.modeloAtual()));
 
         JarvisProperties.Voz.ElevenLabs e = v.elevenlabs();
         Opcao<TextToSpeech> eleven = new Opcao<>("elevenlabs", "ElevenLabs", e.modelId(), false,

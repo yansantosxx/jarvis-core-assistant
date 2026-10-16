@@ -4,6 +4,7 @@ import com.jarvis.application.dto.MensagemChatDto;
 import com.jarvis.application.dto.OpcaoDto;
 import com.jarvis.application.dto.PecaDto;
 import com.jarvis.application.service.JarvisApplicationService;
+import com.jarvis.domain.voice.CatalogoDeVozes;
 import com.jarvis.application.service.LampadasService;
 import com.jarvis.application.ui.plasma.PlasmaEngine;
 import com.jarvis.application.ui.plasma.PlasmaView;
@@ -11,6 +12,7 @@ import com.jarvis.domain.provedor.Peca;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -72,6 +74,12 @@ public class MainController {
     @FXML
     private Button ambienteButton;
 
+    @FXML
+    private ComboBox<CatalogoDeVozes.VozLocal> vozCombo;
+
+    /** Verdadeiro enquanto a lista de vozes é preenchida por código, para não tratar como escolha do usuário. */
+    private boolean preenchendoVozes;
+
     private final JarvisApplicationService servico;
     private final LampadasService lampadas;
     private final ExecutorService executor;
@@ -96,6 +104,47 @@ public class MainController {
         aplicarEstado(Estado.OCIOSO, "Pronto");
         recarregarPainel(false);
         atualizarBotaoDoAmbiente();
+        carregarVozes();
+    }
+
+    private void carregarVozes() {
+        preenchendoVozes = true;
+        try {
+            vozCombo.setConverter(new javafx.util.StringConverter<>() {
+                @Override
+                public String toString(CatalogoDeVozes.VozLocal voz) {
+                    return voz == null ? "" : voz.nome();
+                }
+
+                @Override
+                public CatalogoDeVozes.VozLocal fromString(String texto) {
+                    return null;
+                }
+            });
+            vozCombo.getItems().setAll(servico.vozesDisponiveis());
+            vozCombo.setValue(servico.vozAtual().orElse(null));
+            if (vozCombo.getItems().isEmpty()) {
+                vozCombo.setTooltip(new Tooltip("Nenhuma voz do Piper encontrada. Rode scripts\\instalar-local.ps1 -TodasAsVozes."));
+            }
+        } finally {
+            preenchendoVozes = false;
+        }
+    }
+
+    @FXML
+    private void onEscolherVoz() {
+        CatalogoDeVozes.VozLocal escolhida = vozCombo.getValue();
+        if (preenchendoVozes || escolhida == null || estado != Estado.OCIOSO) {
+            return;
+        }
+        emSegundoPlano(
+                () -> servico.escolherVoz(escolhida.id()),
+                voz -> {
+                    adicionar(MensagemChatDto.sistema("Voz trocada para " + voz.nome()
+                            + ". Vale para a voz local (Piper); se a lâmpada de voz acesa for outra, ela não muda."));
+                    falar("Olá, eu sou o Jarvis. Esta é a minha nova voz.");
+                },
+                erro -> adicionar(MensagemChatDto.sistema("Voz: " + mensagemDe(erro))));
     }
 
     // --- Eventos da interface -----------------------------------------------------------
@@ -247,6 +296,7 @@ public class MainController {
                 resposta -> {
                     adicionar(MensagemChatDto.jarvis(resposta));
                     atualizarBotaoDoAmbiente(); // um comando de voz pode ter ligado/desligado a escuta
+                    carregarVozes(); // ...ou trocado a voz do Jarvis
                     if (responderPorVoz) {
                         falar(resposta);
                     } else {
@@ -336,6 +386,7 @@ public class MainController {
         talkButton.setText(gravando ? "Parar" : "Falar");
         atualizarButton.setDisable(!ocioso);
         ambienteButton.setDisable(!ocioso);
+        vozCombo.setDisable(!ocioso);
         lampadasBox.setDisable(!ocioso);
         plasma.setModo(novoEstado.modoDoPlasma);
 

@@ -153,4 +153,46 @@ class ComandosRapidosTest {
         assertTrue(c.interpretar("quais erros de português tem nesse texto aqui?").isEmpty());
         assertTrue(c.interpretar("eu não consegui dormir").isEmpty());
     }
+
+    @Test
+    void trocarEListarAsVozesDoJarvis() {
+        java.util.List<String> escolhas = new java.util.ArrayList<>();
+        com.jarvis.domain.voice.CatalogoDeVozes catalogo = new com.jarvis.domain.voice.CatalogoDeVozes() {
+            final java.util.List<VozLocal> lista = java.util.List.of(new VozLocal("pt_BR-cadu-medium", "Cadu (medium)"),
+                    new VozLocal("pt_BR-faber-medium", "Faber (medium)"));
+
+            public java.util.List<VozLocal> listar() {
+                return lista;
+            }
+
+            public Optional<VozLocal> atual() {
+                return Optional.of(lista.get(1));
+            }
+
+            public VozLocal escolher(String ref) {
+                escolhas.add(ref);
+                return lista.get(0);
+            }
+        };
+        ComandosRapidos c = new ComandosRapidos(null, null, null, catalogo);
+
+        assertEquals("Pronto, agora eu falo com a voz Cadu (medium).", c.interpretar("troque a voz para o cadu").orElseThrow());
+        assertTrue(c.interpretar("mude para a voz do Faber").isPresent());
+        assertEquals("Qual voz? Tenho: Cadu (medium), Faber (medium).", c.interpretar("troque a voz").orElseThrow());
+        assertEquals("Vozes que posso usar: Cadu (medium), Faber (medium). Estou com a Faber (medium).",
+                c.interpretar("quais vozes você tem?").orElseThrow());
+        assertEquals(java.util.List.of("pt_BR-cadu-medium", "pt_BR-faber-medium"), escolhas);
+        // a "voz a" da escuta ambiente e conversa comum não são troca de voz
+        assertTrue(c.interpretar("a voz a era minha mãe").isEmpty());
+        assertTrue(c.interpretar("minha voz está rouca hoje").isEmpty());
+    }
+
+    @Test
+    void palavrasRepetidasNaFraseNaoQuebram() {
+        ComandosRapidos c = comandos();
+
+        assertTrue(c.interpretar("ligue a escuta a escuta").isPresent());
+        assertTrue(c.interpretar("o o o").isEmpty());
+        assertTrue(new ComandosRapidos(null, null, () -> "x").interpretar("quais quais impedimentos").isPresent());
+    }
 }

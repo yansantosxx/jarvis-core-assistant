@@ -164,7 +164,8 @@ public record JarvisProperties(
     public record Voz(
             @DefaultValue("piper") String ativo,
             @DefaultValue Piper piper,
-            @DefaultValue ElevenLabs elevenlabs) {
+            @DefaultValue ElevenLabs elevenlabs,
+            @DefaultValue("data/privado/voz.json") String preferencia) {
 
         public record Piper(
                 @DefaultValue("tools/piper/piper.exe") String executavel,

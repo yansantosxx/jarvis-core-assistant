@@ -3,6 +3,7 @@
 <?import com.jarvis.application.ui.plasma.PlasmaView?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextArea?>
@@ -41,6 +42,10 @@
             </ScrollPane>
             <Button fx:id="atualizarButton" text="Verificar de novo" onAction="#onAtualizarPainel"
                     styleClass="secundario" maxWidth="Infinity"/>
+            <Label text="VOZ DO JARVIS" styleClass="painel-titulo"/>
+            <Label text="Escolha com qual voz o Jarvis fala (vozes do Piper instaladas). Ao escolher, ele diz uma frase de teste."
+                   styleClass="painel-ajuda" wrapText="true"/>
+            <ComboBox fx:id="vozCombo" onAction="#onEscolherVoz" maxWidth="Infinity"/>
             <Label text="ESCUTA AMBIENTE" styleClass="painel-titulo"/>
             <Label text="Microfone aberto para entender quem está por perto. Só com o ouvido local; áudio nunca sai do computador."
                    styleClass="painel-ajuda" wrapText="true"/>

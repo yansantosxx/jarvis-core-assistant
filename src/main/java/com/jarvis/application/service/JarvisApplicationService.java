@@ -12,6 +12,7 @@ import com.jarvis.domain.general.MontadorDePrompt;
 import com.jarvis.domain.general.RoteadorDeIntencao;
 import com.jarvis.domain.memoria.MemoriaService;
 import com.jarvis.domain.voice.AtenuadorDeVolume;
+import com.jarvis.domain.voice.CatalogoDeVozes;
 import com.jarvis.domain.voice.AudioPlayer;
 import com.jarvis.domain.voice.MicrophoneRecorder;
 import com.jarvis.domain.voice.SpeechToText;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -48,6 +50,7 @@ public class JarvisApplicationService {
     private final ComandosRapidos comandosRapidos;
     private final DiarioDeConversas diario;
     private final RegistroDeImpedimentos impedimentos;
+    private final CatalogoDeVozes vozes;
     private final MicrophoneRecorder microfone;
     private final SpeechToText transcritor;
     private final TextToSpeech sintetizador;
@@ -61,8 +64,9 @@ public class JarvisApplicationService {
                                     MicrophoneRecorder microfone, SpeechToText transcritor,
                                     TextToSpeech sintetizador, AudioPlayer reprodutor,
                                     AtenuadorDeVolume atenuador, DiarioDeConversas diario, ControleDeBackup backup,
-                                    RegistroDeImpedimentos impedimentos) {
+                                    RegistroDeImpedimentos impedimentos, CatalogoDeVozes vozes) {
         this.impedimentos = impedimentos;
+        this.vozes = vozes;
         this.generais = generais;
         this.roteador = roteador;
         this.montador = montador;
@@ -71,7 +75,7 @@ public class JarvisApplicationService {
         this.limites = limites;
         this.contextoPessoal = contextoPessoal;
         this.escutaAmbiente = escutaAmbiente;
-        this.comandosRapidos = new ComandosRapidos(escutaAmbiente, backup, () -> impedimentos.resumo(8));
+        this.comandosRapidos = new ComandosRapidos(escutaAmbiente, backup, () -> impedimentos.resumo(8), vozes);
         this.diario = diario;
         this.microfone = microfone;
         this.transcritor = transcritor;
@@ -173,6 +177,20 @@ public class JarvisApplicationService {
     /** Liga ou desliga a escuta ambiente e devolve o estado em texto. Pode bloquear: chame fora da thread da interface. */
     public String alternarEscutaAmbiente() {
         return escutaAmbiente.ligada() ? escutaAmbiente.desligar() : escutaAmbiente.ligar();
+    }
+
+    /** Vozes instaladas para o Piper. Só lê uma pasta, então é barato. */
+    public List<CatalogoDeVozes.VozLocal> vozesDisponiveis() {
+        return vozes.listar();
+    }
+
+    public Optional<CatalogoDeVozes.VozLocal> vozAtual() {
+        return vozes.atual();
+    }
+
+    /** Escolhe a voz (vale já na próxima fala e nas próximas aberturas). @throws com.jarvis.domain.RegraDeNegocioException se não existir */
+    public CatalogoDeVozes.VozLocal escolherVoz(String referencia) {
+        return vozes.escolher(referencia);
     }
 
     public boolean escutaAmbienteLigada() {

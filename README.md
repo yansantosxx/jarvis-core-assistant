@@ -62,7 +62,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 10 | Escuta ambiente: separa a sua voz das outras, aprende ciclos e rotinas | Concluída |
 | 11–14 | Lembretes e hábitos, Arquivos, pontes MCP, Finanças | Planejadas (veja o Roadmap) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **347 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **358 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -323,6 +323,18 @@ Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas.
 3. **Janela de contexto de verdade.** O padrão do Ollama é uma janela pequena que corta o prompt em silêncio. O Jarvis pede `num_ctx` de 8192 (`jarvis.cerebro.ollama.contexto`) e temperatura 0,2. Uso de VRAM com isso é modesto para a sua RTX 4060 Ti.
 
 **O que isso não garante:** o roteador e a montagem do prompt têm testes; o comportamento do `llama3.1:8b` com eles **não foi testado** (o ambiente de desenvolvimento não roda o Ollama). Se ele ainda errar, o caminho barato é um modelo local melhor em ferramentas (por exemplo `qwen2.5:7b` ou `qwen3:8b`, via `JARVIS_OLLAMA_MODEL`; sugestão minha, não medida), e só em último caso Claude ou Groq (aí os dados de pessoas ficam ocultos, a menos que você libere).
+
+## Escolher a voz
+
+No painel, **VOZ DO JARVIS** tem uma lista com as vozes do Piper instaladas; ao escolher, ele diz uma frase de teste e a escolha fica guardada para as próximas vezes (`data/privado/voz.json`). Também dá para falar ou digitar: "troque a voz para o cadu", "quais vozes você tem?".
+
+Só a Faber vem instalada. Para baixar mais três vozes em português do Brasil (Cadu, Jeff e Edresson, cerca de 60 MB cada):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\instalar-local.ps1 -TodasAsVozes
+```
+
+Qualquer outra voz do Piper (`.onnx` mais `.onnx.json`, em [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)) colocada em `tools\piper\voices\` aparece na lista sozinha. A escolha vale para a lâmpada de voz **Piper**; com a ElevenLabs acesa, a voz é a do `ELEVENLABS_VOICE_ID`. Os nomes e links das três vozes extras eu conferi na Hugging Face, mas **não ouvi nenhuma** (nem a Faber): a qualidade de cada uma você avalia aí. A tela com a lista nova (JavaFX) não foi aberta aqui.
 
 ## Quando o Jarvis não sabe ou não consegue
 

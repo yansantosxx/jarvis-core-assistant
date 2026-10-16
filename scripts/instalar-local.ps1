@@ -18,6 +18,7 @@
 #>
 param(
     [switch]$InstalarFerramentas,
+    [switch]$TodasAsVozes,   # baixa tambem as vozes cadu, jeff e edresson para escolher no painel (cerca de 60 MB cada)
     [string]$ModeloOllama = 'llama3.1:8b',
     [string]$ModeloWhisper = 'ggml-small.bin',
     [string]$ModeloEmbedding = 'nomic-embed-text'
@@ -85,6 +86,20 @@ New-Item -ItemType Directory -Force -Path $vozes | Out-Null
 foreach ($arquivo in @('pt_BR-faber-medium.onnx', 'pt_BR-faber-medium.onnx.json')) {
     $destino = Join-Path $vozes $arquivo
     if (-not (Test-Path $destino)) { Baixar "$vozBase/$arquivo" $destino }
+}
+if ($TodasAsVozes) {
+    # nome da voz -> qualidade (conferidos em rhasspy/piper-voices, pasta pt/pt_BR)
+    $extras = @{ 'cadu' = 'medium'; 'jeff' = 'medium'; 'edresson' = 'low' }
+    foreach ($nome in $extras.Keys) {
+        $qualidade = $extras[$nome]
+        foreach ($sufixo in @('.onnx', '.onnx.json')) {
+            $arquivo = "pt_BR-$nome-$qualidade$sufixo"
+            $destino = Join-Path $vozes $arquivo
+            if (-not (Test-Path $destino)) {
+                Baixar "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/$nome/$qualidade/$arquivo" $destino
+            }
+        }
+    }
 }
 
 # --- 3. whisper.cpp (ouvido) --------------------------------------------------------------
