@@ -13,11 +13,11 @@ jarvis-recording-*.wav
 jarvis-ambiente-*.wav
 
 # Ferramentas locais baixadas pelo usuario (Piper, whisper.cpp)
-tools/
+/tools/
 data/privado/
 
 # Backups dos dados pessoais
-backups/
+/backups/
 
 # Pasta de arquivos que o Jarvis organiza (pessoal)
-arquivos/
+/arquivos/
