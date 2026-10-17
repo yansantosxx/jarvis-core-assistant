@@ -106,6 +106,44 @@ public class MainController {
         atualizarBotaoDoAmbiente();
         carregarVozes();
         servico.aoLembrar(this::mostrarLembrete); // chamado de outra thread
+        servico.aoSilencioNaGravacao(() -> javafx.application.Platform.runLater(() -> {
+            if (estado == Estado.GRAVANDO) {
+                pararGravacaoETranscrever(); // você falou e silenciou: envia sozinho
+            }
+        }));
+        servico.aoComandoDeVoz(new com.jarvis.domain.ambiente.ComandoPorVoz.Ouvinte() {
+            @Override
+            public void janelaAberta() {
+                javafx.application.Platform.runLater(() -> statusLabel.setText("Ouvindo seu pedido... (silêncio de 3 s envia)"));
+            }
+
+            @Override
+            public void janelaFechadaSemPedido() {
+                javafx.application.Platform.runLater(() -> {
+                    statusLabel.setText("Pronto");
+                    adicionar(MensagemChatDto.sistema("Você me chamou, mas não ouvi o pedido. Diga \"Jarvis, ...\" e o que precisa."));
+                });
+            }
+
+            @Override
+            public void enviar(String pedido) {
+                javafx.application.Platform.runLater(() -> {
+                    if (estado == Estado.OCIOSO) {
+                        perguntar(pedido, true);
+                    } else {
+                        adicionar(MensagemChatDto.sistema("Ouvi \"" + pedido + "\", mas eu estava ocupado. Diga de novo."));
+                    }
+                });
+            }
+        });
+    }
+
+    /** Com a escuta ambiente ligada o microfone já está aberto: o jeito de falar é chamar por voz, então o botão Falar fica desligado. */
+    private void atualizarBotaoFalar() {
+        boolean ambiente = servico.escutaAmbienteLigada();
+        boolean ocupado = estado == Estado.PROCESSANDO || estado == Estado.FALANDO;
+        talkButton.setDisable(ocupado || (ambiente && estado != Estado.GRAVANDO));
+        talkButton.setTooltip(ambiente ? new Tooltip("Escuta ambiente ligada: chame por voz, dizendo \"Jarvis, ...\" e fique 3 s em silêncio para enviar.") : null);
     }
 
     /** Avisos que chegaram enquanto o Jarvis estava ocupado; saem na fala assim que ele ficar livre. */
@@ -226,6 +264,7 @@ public class MainController {
             ambienteButton.getStyleClass().add("gravando");
         }
         ambienteButton.setDisable(estado != Estado.OCIOSO);
+        atualizarBotaoFalar();
     }
 
     @FXML
@@ -357,7 +396,7 @@ public class MainController {
                     servico.iniciarGravacao();
                     return null;
                 },
-                vazio -> aplicarEstado(Estado.GRAVANDO, "Ouvindo... clique em Parar quando terminar"),
+                vazio -> aplicarEstado(Estado.GRAVANDO, "Ouvindo... fale e fique 3 s em silêncio para enviar (ou clique em Parar)"),
                 erro -> {
                     adicionar(MensagemChatDto.sistema("Microfone: " + mensagemDe(erro)));
                     aplicarEstado(Estado.OCIOSO, "Pronto");
@@ -410,7 +449,7 @@ public class MainController {
 
         inputField.setDisable(!ocioso);
         sendButton.setDisable(!ocioso);
-        talkButton.setDisable(novoEstado == Estado.PROCESSANDO || novoEstado == Estado.FALANDO);
+        atualizarBotaoFalar();
         talkButton.setText(gravando ? "Parar" : "Falar");
         atualizarButton.setDisable(!ocioso);
         ambienteButton.setDisable(!ocioso);

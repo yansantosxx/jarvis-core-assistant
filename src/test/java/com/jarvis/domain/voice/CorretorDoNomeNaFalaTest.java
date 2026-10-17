@@ -27,4 +27,12 @@ class CorretorDoNomeNaFalaTest {
         assertEquals("", CorretorDoNomeNaFala.corrigir(""));
         assertEquals("", CorretorDoNomeNaFala.corrigir(null));
     }
+
+    @Test
+    void jaAvisouNoComecoSeguidoDePedidoViraONomeMesmoSemVirgula() {
+        assertEquals("Jarvis que eu tenho uma agenda hoje.", CorretorDoNomeNaFala.corrigir("Já avisou que eu tenho uma agenda hoje."));
+        assertEquals("Jarvis o que você sabe sobre mim.", CorretorDoNomeNaFala.corrigir("Já avisou o que você sabe sobre mim."));
+        assertEquals("Jarvis você já conhece o tom da minha voz?", CorretorDoNomeNaFala.corrigir("Já viu você já conhece o tom da minha voz?"));
+        assertEquals("Jarvis me avise em 1 minuto", CorretorDoNomeNaFala.corrigir("Já avisou me avise em 1 minuto"));
+    }
 }

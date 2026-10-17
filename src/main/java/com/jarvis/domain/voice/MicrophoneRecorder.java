@@ -23,6 +23,13 @@ public interface MicrophoneRecorder {
 
     boolean gravando();
 
+    /**
+     * Chamado (em outra thread) quando você falou e depois ficou em silêncio pelo tempo combinado,
+     * para a interface enviar sozinha. Implementações sem detecção de silêncio não chamam.
+     */
+    default void aoSilencio(Runnable acao) {
+    }
+
     /** Volume atual do microfone, de 0 (silêncio) a 1. Alimenta o plasma da interface. */
     default double nivel() {
         return 0;

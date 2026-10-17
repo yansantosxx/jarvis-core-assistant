@@ -100,6 +100,7 @@ public class EscutaAmbienteService {
     private final Map<String, String> nomesPorRotulo = new HashMap<>();
     private final Set<String> rotulosVistos = new LinkedHashSet<>();
     private volatile boolean ligada;
+    private volatile ComandoPorVoz comandoPorVoz;
 
     public EscutaAmbienteService(CapturaContinua captura, TranscritorDeTrecho transcritor, LeitorDeAudio leitor,
                                  PerfilDeVoz perfil, PerfilDeVozRepository perfilRepository,
@@ -132,6 +133,11 @@ public class EscutaAmbienteService {
         this.clock = clock;
     }
 
+    /** Liga o chamado por voz ("Jarvis, ..."): falas do usuário que começam com o nome viram pedidos. */
+    public void usarComandoPorVoz(ComandoPorVoz comando) {
+        this.comandoPorVoz = comando;
+    }
+
     // --- Ligar e desligar -----------------------------------------------------------------
 
     /** Abre o microfone para a escuta ambiente. @throws RegraDeNegocioException se não for permitido agora */
@@ -148,7 +154,7 @@ public class EscutaAmbienteService {
         }
         captura.iniciar(this::receber);
         ligada = true;
-        return "Escuta ambiente ligada. " + status();
+        return status();
     }
 
     public synchronized String desligar() {
@@ -159,6 +165,11 @@ public class EscutaAmbienteService {
         ligada = false;
         captura.parar();
         return "Escuta ambiente desligada.";
+    }
+
+    /** O chamado por voz ligado a esta escuta, se houver. */
+    public ComandoPorVoz comandoPorVoz() {
+        return comandoPorVoz;
     }
 
     public boolean ligada() {
@@ -231,6 +242,8 @@ public class EscutaAmbienteService {
         ciclos.registrar(trecho.inicio(), falante, trecho.segundos());
         ciclosRepository.salvar(ciclos.exportar());
         if (falante != Falante.OUTRO) {
+            // sua voz (ou a que não deu para distinguir): vê se é o chamado "Jarvis, ..."; o texto não é guardado
+            ouvirChamado(trecho);
             return;
         }
         String rotulo = agrupador.rotuloPara(c.get());
@@ -249,6 +262,25 @@ public class EscutaAmbienteService {
         }
         Instant fim = trecho.inicio().plusMillis((long) (trecho.segundos() * 1000));
         guardarPalavras(rotulo, trecho.inicio(), fim, trecho.segundos(), texto);
+    }
+
+    private void ouvirChamado(Trecho trecho) {
+        ComandoPorVoz comando = comandoPorVoz;
+        if (comando == null) {
+            return;
+        }
+        comando.transcricaoIniciada();
+        try {
+            String texto = transcritor.transcrever(trecho);
+            Instant fim = trecho.inicio().plusMillis((long) (trecho.segundos() * 1000));
+            if (comando.aoTexto(texto, fim)) {
+                log.info("Pedido por voz: janela de fala aberta ou ampliada.");
+            }
+        } catch (FalhaDeVozException e) {
+            log.warn("Não consegui transcrever sua fala para ver se era um chamado: {}", e.getMessage());
+        } finally {
+            comando.transcricaoTerminada();
+        }
     }
 
     private synchronized void guardarPalavras(String rotulo, Instant inicio, Instant fim, double segundos, String texto) {

@@ -33,6 +33,8 @@ public class JavaSoundMicrophoneRecorder implements MicrophoneRecorder {
     private ByteArrayOutputStream capturado;
     private volatile boolean capturando;
     private volatile double nivelAtual;
+    private volatile Runnable aoSilencio;
+    private int silencioParaEnviarMs = 3000;
 
     public JavaSoundMicrophoneRecorder(int taxaDeAmostragemHz, int duracaoMaximaEmSegundos) {
         if (taxaDeAmostragemHz <= 0 || duracaoMaximaEmSegundos <= 0) {
@@ -40,6 +42,17 @@ public class JavaSoundMicrophoneRecorder implements MicrophoneRecorder {
         }
         this.formato = new AudioFormat(taxaDeAmostragemHz, 16, 1, true, false);
         this.limiteDeBytes = taxaDeAmostragemHz * formato.getFrameSize() * duracaoMaximaEmSegundos;
+    }
+
+    /** Quanto silêncio, depois de você falar, termina a gravação sozinha (padrão 3 s). */
+    public JavaSoundMicrophoneRecorder comSilencioParaEnviar(int milissegundos) {
+        this.silencioParaEnviarMs = milissegundos;
+        return this;
+    }
+
+    @Override
+    public void aoSilencio(Runnable acao) {
+        this.aoSilencio = acao;
     }
 
     @Override
@@ -140,6 +153,8 @@ public class JavaSoundMicrophoneRecorder implements MicrophoneRecorder {
 
     private void capturar(TargetDataLine origem, ByteArrayOutputStream destino) {
         byte[] bloco = new byte[1024];
+        DetectorDeSilencio silencio = new DetectorDeSilencio(silencioParaEnviarMs);
+        boolean avisou = false;
         while (capturando) {
             int lidos = origem.read(bloco, 0, bloco.length);
             if (lidos <= 0) {
@@ -147,6 +162,14 @@ public class JavaSoundMicrophoneRecorder implements MicrophoneRecorder {
             }
             nivelAtual = NivelDeAudio.rms(bloco, 0, lidos);
             destino.write(bloco, 0, lidos);
+            long duracaoDoBlocoMs = lidos * 1000L / ((long) formato.getFrameSize() * (int) formato.getSampleRate());
+            if (!avisou && silencio.alimentar(nivelAtual, duracaoDoBlocoMs)) {
+                avisou = true;
+                Runnable acao = aoSilencio;
+                if (acao != null) {
+                    acao.run(); // só avisa a interface; quem para a gravação é ela
+                }
+            }
             if (destino.size() >= limiteDeBytes) {
                 capturando = false;
             }

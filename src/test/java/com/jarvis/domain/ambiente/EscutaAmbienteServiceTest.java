@@ -101,7 +101,7 @@ class EscutaAmbienteServiceTest {
         assertTrue(s.ligada() && captura.ativa);
         assertTrue(ligada.startsWith("Escuta ambiente ligada."));
         assertTrue(ligada.contains("faltam 5 falas"));
-        assertEquals(ligada.substring("Escuta ambiente ligada. ".length()), s.ligar(), "ligar de novo só informa o estado");
+        assertEquals(ligada, s.ligar(), "ligar de novo só informa o estado");
 
         assertEquals("Escuta ambiente desligada.", s.desligar());
         assertFalse(captura.ativa);

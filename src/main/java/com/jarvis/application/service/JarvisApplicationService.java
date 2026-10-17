@@ -158,7 +158,25 @@ public class JarvisApplicationService {
         }
     }
 
+    /** Quem recebe o chamado por voz ("Jarvis, ..."), que só existe com a escuta ambiente ligada. */
+    public void aoComandoDeVoz(com.jarvis.domain.ambiente.ComandoPorVoz.Ouvinte ouvinte) {
+        com.jarvis.domain.ambiente.ComandoPorVoz comando = escutaAmbiente.comandoPorVoz();
+        if (comando != null) {
+            comando.ouvir(ouvinte);
+        }
+    }
+
+    /** Chamado quando, gravando pelo botão Falar, você falou e ficou em silêncio pelo tempo combinado. */
+    public void aoSilencioNaGravacao(Runnable acao) {
+        microfone.aoSilencio(acao);
+    }
+
     public void iniciarGravacao() {
+        if (escutaAmbiente.ligada()) {
+            throw new com.jarvis.domain.voice.FalhaDeVozException(
+                    "A escuta ambiente já está com o microfone aberto, então o botão Falar não pode usá-lo ao mesmo tempo. "
+                            + "Chame por voz: diga \"Jarvis, ...\" e fique 3 segundos em silêncio para enviar. Ou desligue a escuta ambiente para usar o botão.");
+        }
         atenuador.abaixar(); // quem está esperando resposta ouve melhor com o resto do PC mais baixo
         try {
             microfone.iniciar();

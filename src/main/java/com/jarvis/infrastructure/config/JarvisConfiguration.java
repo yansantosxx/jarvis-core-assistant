@@ -44,6 +44,7 @@ import com.jarvis.infrastructure.persistence.json.JsonLembreteRepository;
 import com.jarvis.infrastructure.tool.TenenteArquivosTools;
 import com.jarvis.infrastructure.tool.TenenteFinancasTools;
 import com.jarvis.infrastructure.tool.TenenteLembretesTools;
+import com.jarvis.domain.ambiente.ComandoPorVoz;
 import com.jarvis.domain.general.FabricaDeGenerais;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
@@ -110,6 +111,7 @@ import java.time.Duration;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -463,10 +465,23 @@ public class JarvisConfiguration {
                                                 CiclosRepository ciclosRepository, PessoaService pessoas,
                                                 SeletorDeProvedor<SpeechToText> seletorOuvido,
                                                 @Qualifier("ambienteExecutor") ThreadPoolExecutor executor,
-                                                Clock clock, JarvisProperties propriedades, DiarioDeConversas diario) {
-        return new EscutaAmbienteService(captura, transcritor, leitor, perfil, perfilRepository, ciclos,
+                                                Clock clock, JarvisProperties propriedades, DiarioDeConversas diario,
+                                                @Qualifier("agendadorDeVoz") ScheduledExecutorService agendador) {
+        EscutaAmbienteService escuta = new EscutaAmbienteService(captura, transcritor, leitor, perfil, perfilRepository, ciclos,
                 ciclosRepository, pessoas, () -> seletorOuvido.ativo().gratuitoLocal(),
                 propriedades.ambiente().permitida(), propriedades.pessoas().bloquearDadosSensiveis(), executor, clock, diario);
+        escuta.usarComandoPorVoz(new ComandoPorVoz(agendador, clock, Duration.ofSeconds(propriedades.ambiente().silencioSegundos())));
+        return escuta;
+    }
+
+    /** Relógio dos prazos do chamado por voz ("Jarvis, ..." + silêncio). */
+    @Bean(name = "agendadorDeVoz", destroyMethod = "shutdownNow")
+    ScheduledExecutorService agendadorDeVoz() {
+        return java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "jarvis-prazo-de-voz");
+            t.setDaemon(true);
+            return t;
+        });
     }
 
     /** Liga a escuta ambiente ao abrir, se o usuário pediu (jarvis.ambiente.iniciar-ligada). Em segundo plano; falha só vira aviso. */
@@ -504,7 +519,8 @@ public class JarvisConfiguration {
     @Bean
     MicrophoneRecorder microphoneRecorder(JarvisProperties propriedades) {
         return new JavaSoundMicrophoneRecorder(
-                propriedades.audio().sampleRate(), propriedades.audio().maxRecordingSeconds());
+                propriedades.audio().sampleRate(), propriedades.audio().maxRecordingSeconds())
+                .comSilencioParaEnviar(propriedades.ambiente().silencioSegundos() * 1000);
     }
 
     @Bean

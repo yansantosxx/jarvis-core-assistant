@@ -18,7 +18,7 @@ public final class CorretorDoNomeNaFala {
 
     /** Frases comuns que viram o nome só no começo da fala e antes de vírgula ou ponto final. */
     private static final Pattern CHAMADA = Pattern.compile(
-            "(?iu)^\\s*(ei,?\\s+|oi,?\\s+|olá,?\\s+|ola,?\\s+)?(já\\s+avisou|ja\\s+avisou|já\\s+aviso|ja\\s+aviso|já\\s+vi|ja\\s+vi)\\s*(?=[,.!?:]|$)");
+            "(?iu)^\\s*(ei,?\\s+|oi,?\\s+|olá,?\\s+|ola,?\\s+)?(já\\s+avisou|ja\\s+avisou|já\\s+aviso|ja\\s+aviso|já\\s+viu|ja\\s+viu|já\\s+vi|ja\\s+vi)\\s*(?=[,.!?:]|$|\\s+(?:me|o\\s+que|que\\s+eu|quanto|quantos|quais|qual|como|quando|onde|você|voce|pode|poderia|consegue|liga|desliga|abre|cria|marca|anota|gasta|registra|lista|mostra|diga|fala|fale|tem|tenho|eu|minha|meu|se|já\\s+viu|ja\\s+viu)(?![\\p{L}]))");
 
     private CorretorDoNomeNaFala() {
     }
