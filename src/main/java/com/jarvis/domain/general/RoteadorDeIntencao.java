@@ -90,6 +90,11 @@ public class RoteadorDeIntencao {
                 mapa("financas", 4, "financeiro", 3, "dinheiro", 2, "saldo", 2, "fatura", 2, "salario", 3, "recebi", 2,
                         "paguei", 2, "comprei", 2, "reais", 2, "limite", 1, "mes", 1),
                 mapa("gast", 3, "despes", 3, "orcament", 3, "financ", 3));
+        sinais(Grupo.WEB,
+                mapa("google", 4, "internet", 3, "web", 3, "site", 2, "sites", 2, "noticia", 3, "noticias", 3, "wikipedia", 4,
+                        "calorias", 3, "caloria", 3, "cotacao", 1, "dolar", 1, "clima", 1, "previsao", 1, "net", 1, "online", 2,
+                        "duckduckgo", 4, "bing", 3, "youtube", 2, "receita", 2),
+                mapa("pesquis", 4, "busque", 3, "procure", 2, "procura", 2, "pesquisa", 4));
         sinais(Grupo.AMBIENTE,
                 mapa("escuta", 4, "vozes", 3, "voz", 2, "ciclos", 3, "ciclo", 2, "rotina", 2, "rotinas", 2, "microfone", 1,
                         "ambiente", 1),
@@ -172,7 +177,7 @@ public class RoteadorDeIntencao {
         Set<String> externas = normalizadas(palavrasExternas);
         for (String palavra : palavras) {
             if (externas.contains(palavra)) {
-                pontos.merge(Grupo.EXTERNO, 3, Integer::sum);
+                pontos.merge(Grupo.EXTERNO, 5, Integer::sum); // uma ponte que o usuário configurou para a palavra vence a pesquisa na web
             }
         }
         // "voz a", "voz b": identificar quem falou

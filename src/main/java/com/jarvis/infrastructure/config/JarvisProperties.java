@@ -31,6 +31,7 @@ public record JarvisProperties(
         @DefaultValue Habitos habitos,
         @DefaultValue Arquivos arquivos,
         @DefaultValue Financas financas,
+        @DefaultValue Web web,
         @DefaultValue Mcp mcp) {
 
     /** Lembretes com hora marcada. */
@@ -47,6 +48,12 @@ public record JarvisProperties(
 
     /** Gastos, receitas e limites por categoria. */
     public record Financas(@DefaultValue("data/privado/financas.json") String arquivo) {
+    }
+
+    /** Pesquisa na web. Sem chave usa DuckDuckGo e Wikipédia; com as chaves do Google (opcionais), ele vem primeiro. */
+    public record Web(@DefaultValue("true") boolean ativa,
+                      @DefaultValue("") String googleApiKey,
+                      @DefaultValue("") String googleCseId) {
     }
 
     /** Pontes MCP: servidores externos cujas ferramentas o Jarvis pode usar. Vazio por padrão. */

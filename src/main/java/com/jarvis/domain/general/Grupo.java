@@ -15,6 +15,8 @@ public enum Grupo {
     LEMBRETES("lembretes"),
     ARQUIVOS("arquivos"),
     FINANCAS("financas"),
+    /** Pesquisa na internet e leitura de páginas. */
+    WEB("web"),
     /** Ferramentas de servidores MCP externos (e-mail, calendário, web...), só as configuradas pelo usuário. */
     EXTERNO("externo");
 

@@ -134,12 +134,20 @@ class RoteadorDeIntencaoTest {
 
         assertEquals(Set.of(Grupo.EXTERNO), comPonte.rotear("como está o clima em Recife?"));
         assertEquals(Set.of(Grupo.EXTERNO), comPonte.rotear("qual a cotacao do dolar"));
-        assertTrue(roteador.rotear("como está o clima em Recife?").isEmpty());
+        assertEquals(Set.of(Grupo.WEB), roteador.rotear("como está o clima em Recife?")); // sem ponte, vai para a pesquisa na web
     }
 
     @Test
     void fatosPessoaisDoUsuarioVaoParaAMemoria() {
         assertEquals(Set.of(Grupo.MEMORIA), rotear("eu moro no Brasil e tenho 30 anos"));
         assertEquals(Set.of(Grupo.MEMORIA), rotear("nasci em Recife"));
+    }
+
+    @Test
+    void pedidosDePesquisaVaoParaOTenenteWeb() {
+        assertEquals(Set.of(Grupo.WEB), rotear("pesquisa no google a previsão do tempo em Campinas"));
+        assertEquals(Set.of(Grupo.WEB), rotear("quantas calorias tem um pão de queijo?"));
+        assertEquals(Set.of(Grupo.WEB), rotear("busque notícias sobre o dólar"));
+        assertEquals(Set.of(Grupo.WEB), rotear("procura na internet uma receita de bolo"));
     }
 }

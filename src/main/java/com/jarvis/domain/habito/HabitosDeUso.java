@@ -136,6 +136,7 @@ public class HabitosDeUso {
             case "lembretes" -> "Lembretes";
             case "arquivos" -> "Arquivos";
             case "financas" -> "Finanças";
+            case "web" -> "Pesquisa na web";
             case "externo" -> "Serviços externos";
             default -> "Conversa livre";
         };

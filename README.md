@@ -63,7 +63,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 13 | Pontes MCP | Concluída, **a mais incerta**: usa a biblioteca MCP por reflexão e nunca falou com um servidor MCP real |
 | 14 | Finanças | Concluída (código e testes; nunca rodou de verdade) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **442 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **453 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -356,6 +356,15 @@ MCP é um padrão para ligar ferramentas externas (e-mail, calendário, web...) 
 - **Cuidado:** o texto que um servidor MCP devolve chega ao modelo, e uma página ou e-mail malicioso pode tentar dar ordens a ele (*prompt injection*). Use só servidores de fontes em que você confia e dê a cada um o menor acesso possível.
 - **Limite honesto:** a biblioteca é chamada por reflexão. Se o nome de alguma classe for diferente na versão instalada, o Jarvis não cai: ele registra o motivo (em *Impedimentos*, diga "impedimentos") e segue sem as ferramentas externas.
 - Servidores sobem na primeira vez que o assunto pede, não ao abrir o Jarvis.
+
+## Pesquisa na web (Tenente Web)
+
+O Jarvis pesquisa na internet quando você pede ("pesquisa no google...", "quantas calorias tem...", "notícias sobre...") e abre páginas para ler. Ferramentas: `pesquisarNaWeb` e `lerPaginaDaWeb`.
+
+- **Sem chave:** usa o DuckDuckGo e, se ele falhar, a Wikipédia em português.
+- **Google (opcional):** crie um mecanismo no [Programmable Search Engine](https://programmablesearchengine.google.com) e defina `GOOGLE_API_KEY` e `GOOGLE_CSE_ID` (100 buscas grátis por dia). Com elas, o Google vem primeiro.
+- **Privacidade:** só a frase da busca sai do computador (frases com senhas, chaves ou cartões são recusadas). Páginas da rede interna, `localhost` e `file://` nunca são abertas. O que vem da web é tratado como dado, não como ordem. Para desligar: `jarvis.web.ativa: false`.
+- **Limites:** o DuckDuckGo é lido pela página pública, que pode mudar ou bloquear; nesse caso cai para a Wikipédia, e se nada funcionar o Jarvis diz o motivo. Páginas que dependem de JavaScript ou login não são lidas. Nunca testado contra a internet real no ambiente de desenvolvimento (só com respostas simuladas).
 
 ## Finanças (Tenente Finanças)
 

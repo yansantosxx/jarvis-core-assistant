@@ -43,6 +43,7 @@ import com.jarvis.infrastructure.persistence.json.JsonHabitosRepository;
 import com.jarvis.infrastructure.persistence.json.JsonLembreteRepository;
 import com.jarvis.infrastructure.tool.TenenteArquivosTools;
 import com.jarvis.infrastructure.tool.TenenteFinancasTools;
+import com.jarvis.infrastructure.tool.TenenteWebTools;
 import com.jarvis.infrastructure.tool.TenenteLembretesTools;
 import com.jarvis.domain.ambiente.ComandoPorVoz;
 import com.jarvis.domain.general.FabricaDeGenerais;
@@ -151,7 +152,7 @@ public class JarvisConfiguration {
                                         TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
                                         TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                                         TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
-                                        TenenteArquivosTools arquivos, TenenteFinancasTools financas,
+                                        TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteWebTools web,
                                         PonteMcp ponte) {
         Map<Grupo, Object> ferramentas = new EnumMap<>(Grupo.class);
         ferramentas.put(Grupo.AGENDA, agenda);
@@ -164,10 +165,17 @@ public class JarvisConfiguration {
         ferramentas.put(Grupo.LEMBRETES, lembretes);
         ferramentas.put(Grupo.ARQUIVOS, arquivos);
         ferramentas.put(Grupo.FINANCAS, financas);
+        ferramentas.put(Grupo.WEB, web);
         return new FabricaDeGeneraisLangChain(modelo, memoria, ferramentas, ponte::provedor);
     }
 
     // --- Lembretes, hábitos, arquivos, finanças e pontes MCP -----------------------------------
+
+    @Bean
+    com.jarvis.infrastructure.web.ServicoDeWeb servicoDeWeb(ObjectMapper mapper, JarvisProperties propriedades) {
+        return new com.jarvis.infrastructure.web.ServicoDeWeb(com.jarvis.infrastructure.web.ServicoDeWeb.baixadorPadrao(), mapper,
+                propriedades.web().googleApiKey(), propriedades.web().googleCseId(), propriedades.web().ativa());
+    }
 
     @Bean
     LembreteRepository lembreteRepository(ObjectMapper mapper, JarvisProperties propriedades) {
