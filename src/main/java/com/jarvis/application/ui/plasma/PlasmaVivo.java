@@ -1,13 +1,14 @@
 package com.jarvis.application.ui.plasma;
 
-import java.util.Random;
 import java.util.stream.IntStream;
 
 /**
- * O "ser vivo" que ocupa a tela toda: um campo de plasma fluido, dobrado várias vezes sobre si
- * mesmo (parece líquido em movimento), com um coração luminoso que flutua e respira, braços de
- * energia que saem dele, esporos de luz à deriva e <b>respingos</b>: ondas que explodem a partir
- * do coração a cada sílaba mais forte da voz e a cada clique.
+ * O "ser vivo" que flutua no escuro: uma massa de energia sem forma definida que muda o tempo todo,
+ * como uma fatia de algo de quatro dimensões. O campo de densidade nasce de várias dobras do espaço
+ * (cada uma girando de um jeito, com uma "quarta coordenada" que oscila devagar), o contorno da massa
+ * é irregular e se deforma sozinho, e uma luz que gira desenha luz e sombra nas dobras. Em volta, o
+ * preto. Cada estado (ocioso, ouvindo, pensando, falando) mantém a sua cor, mas muda a intensidade e
+ * o gradiente. A voz e os cliques soltam respingos: anéis de energia que atravessam a massa.
  *
  * <p>Java puro, sem JavaFX (testável, e gera quadros sem janela). A imagem é opaca (ARGB com alfa
  * 255) e cobre o quadro inteiro; as coordenadas do cursor vão de -1 a 1 em cada eixo da tela.
@@ -15,8 +16,8 @@ import java.util.stream.IntStream;
  */
 public final class PlasmaVivo {
 
-    private static final int ESPOROS = 150;
     private static final int MAX_RESPINGOS = 7;
+    private static final int DOBRAS = 4;
     private static final float DOIS_PI = (float) (Math.PI * 2);
 
     private static final int TAM_TABELA = 4096;
@@ -36,7 +37,7 @@ public final class PlasmaVivo {
         return sen(x + DOIS_PI / 4);
     }
 
-    /** Ângulo (-π..π) sem usar atan2 (erro de ~0,07 rad, de sobra para desenhar braços). */
+    /** Ângulo (-π..π) sem usar atan2 (erro de ~0,07 rad, de sobra para desenhar contornos). */
     private static float angulo(float y, float x) {
         float ay = Math.abs(y) + 1e-6f;
         float r;
@@ -51,20 +52,23 @@ public final class PlasmaVivo {
         return y < 0 ? -a : a;
     }
 
-    // Ritmo e agitação de cada modo (mesma ordem de PlasmaEngine.Modo)
-    private static final float[] VELOCIDADE = {0.55f, 0.9f, 1.8f, 1.1f};
-    private static final float[] AGITACAO = {0.30f, 0.38f, 0.70f, 0.45f};
+    // Por modo (mesma ordem de PlasmaEngine.Modo): ritmo, agitação das dobras, intensidade e gradiente (gama < 1 = mais claro)
+    private static final float[] VELOCIDADE = {0.50f, 0.85f, 1.7f, 1.05f};
+    private static final float[] AGITACAO = {0.30f, 0.38f, 0.72f, 0.46f};
+    private static final float[] INTENSIDADE = {0.92f, 1.00f, 1.10f, 1.18f};
+    private static final float[] GAMA = {1.30f, 1.05f, 0.95f, 0.85f};
 
-    // Paletas: fundo, médio, claro, brilho (RGB 0..255)
+    // Paletas: sombra, médio, claro, brilho (RGB 0..255). A cor de cada modo é a mesma; só a intensidade e o gradiente variam.
     private static final float[][][] PALETAS = {
-            {{2, 6, 22}, {10, 70, 190}, {40, 190, 255}, {210, 245, 255}},     // OCIOSO: azul profundo e ciano
-            {{0, 16, 16}, {0, 130, 105}, {40, 235, 165}, {215, 255, 235}},    // OUVINDO: verde-água
-            {{14, 3, 32}, {105, 35, 195}, {215, 80, 245}, {255, 205, 255}},   // PENSANDO: violeta
-            {{28, 9, 0}, {200, 92, 8}, {255, 182, 50}, {255, 246, 205}}       // FALANDO: âmbar
+            {{1, 3, 12}, {8, 62, 175}, {40, 185, 255}, {215, 246, 255}},      // OCIOSO: azul profundo e ciano
+            {{0, 8, 8}, {0, 120, 98}, {40, 232, 165}, {218, 255, 236}},       // OUVINDO: verde-água
+            {{7, 1, 16}, {100, 32, 190}, {215, 80, 245}, {255, 208, 255}},    // PENSANDO: violeta
+            {{14, 4, 0}, {195, 88, 6}, {255, 180, 48}, {255, 247, 208}}       // FALANDO: âmbar
     };
 
     private int largura;
     private int altura;
+    private float[] campo = new float[0];
     private final float[][] paletaAtual = new float[4][3];
     private final int[] tabelaDeCores = new int[256 * 3];
 
@@ -75,6 +79,8 @@ public final class PlasmaVivo {
     private float nivel;
     private float velocidadeAtual = VELOCIDADE[0];
     private float agitacaoAtual = AGITACAO[0];
+    private float intensidadeAtual = INTENSIDADE[0];
+    private float gamaAtual = GAMA[0];
     private float cursorAlvoX;
     private float cursorAlvoY;
     private float cursorX;
@@ -89,25 +95,10 @@ public final class PlasmaVivo {
     private final float[] rForca = new float[MAX_RESPINGOS];
     private int respingos;
 
-    private final float[] eAngulo = new float[ESPOROS];
-    private final float[] eRaio = new float[ESPOROS];
-    private final float[] eVelocidade = new float[ESPOROS];
-    private final float[] eTamanho = new float[ESPOROS];
-    private final float[] eFase = new float[ESPOROS];
-
     public PlasmaVivo(int largura, int altura) {
         redimensionar(largura, altura);
         for (int i = 0; i < 4; i++) {
             System.arraycopy(PALETAS[0][i], 0, paletaAtual[i], 0, 3);
-        }
-        Random sorteio = new Random(11);
-        for (int i = 0; i < ESPOROS; i++) {
-            eAngulo[i] = sorteio.nextFloat() * DOIS_PI;
-            eRaio[i] = 0.15f + sorteio.nextFloat() * 1.35f;
-            float sentido = sorteio.nextBoolean() ? 1f : -1f;
-            eVelocidade[i] = sentido * (0.05f + sorteio.nextFloat() * 0.35f);
-            eTamanho[i] = 1.0f + sorteio.nextFloat() * 2.4f;
-            eFase[i] = sorteio.nextFloat() * DOIS_PI;
         }
         reconstruirTabelaDeCores();
     }
@@ -119,6 +110,7 @@ public final class PlasmaVivo {
         }
         this.largura = novaLargura;
         this.altura = novaAltura;
+        this.campo = new float[novaLargura * novaAltura];
     }
 
     public int largura() {
@@ -182,13 +174,13 @@ public final class PlasmaVivo {
         respingos++;
     }
 
-    /** Posição do coração: flutua devagar e é levemente atraído pelo cursor. */
+    /** Centro da massa: flutua devagar pelo espaço e é levemente atraído pelo cursor. */
     private float coracaoX() {
-        return aspecto() * (0.16f * sen(fase * 0.31f) + 0.10f * cursorX * presenca);
+        return aspecto() * (0.20f * sen(fase * 0.31f) + 0.10f * sen(fase * 0.13f + 1f) + 0.12f * cursorX * presenca);
     }
 
     private float coracaoY() {
-        return 0.12f * cos(fase * 0.23f) + 0.10f * cursorY * presenca;
+        return 0.14f * cos(fase * 0.23f) + 0.08f * sen(fase * 0.41f) + 0.10f * cursorY * presenca;
     }
 
     public void avancar(double dtSegundos) {
@@ -200,9 +192,12 @@ public final class PlasmaVivo {
         float antes = nivel;
         nivel += (nivelAlvo - nivel) * Math.min(1f, dt * taxa);
 
-        float suave = Math.min(1f, dt * 2.5f);
-        velocidadeAtual += (VELOCIDADE[modo.ordinal()] - velocidadeAtual) * suave;
-        agitacaoAtual += (AGITACAO[modo.ordinal()] - agitacaoAtual) * suave;
+        float suave = Math.min(1f, dt * 2.2f);
+        int m = modo.ordinal();
+        velocidadeAtual += (VELOCIDADE[m] - velocidadeAtual) * suave;
+        agitacaoAtual += (AGITACAO[m] - agitacaoAtual) * suave;
+        intensidadeAtual += (INTENSIDADE[m] - intensidadeAtual) * suave;
+        gamaAtual += (GAMA[m] - gamaAtual) * suave;
         fase += dt * (velocidadeAtual + 1.8f * nivel);
 
         float segue = Math.min(1f, dt * 6f);
@@ -210,14 +205,14 @@ public final class PlasmaVivo {
         cursorY += (cursorAlvoY - cursorY) * segue;
         presenca += (presencaAlvo - presenca) * Math.min(1f, dt * 4f);
 
-        // Uma sílaba mais forte (o nível dá um salto) estoura um respingo no coração
+        // Uma sílaba mais forte (o nível dá um salto) estoura um respingo no centro da massa
         if (nivelAlvo - antes > 0.18f && nivelAlvo > 0.3f && tempoDesdeRespingo > 0.16f) {
             novoRespingo(coracaoX(), coracaoY(), 0.55f + 0.6f * nivelAlvo);
             tempoDesdeRespingo = 0f;
         }
 
         boolean mudou = false;
-        float[][] alvo = PALETAS[modo.ordinal()];
+        float[][] alvo = PALETAS[m];
         float passo = Math.min(1f, dt * 3.5f);
         for (int i = 0; i < 4; i++) {
             for (int c = 0; c < 3; c++) {
@@ -245,10 +240,6 @@ public final class PlasmaVivo {
             }
         }
         respingos = vivos;
-
-        for (int i = 0; i < ESPOROS; i++) {
-            eAngulo[i] += eVelocidade[i] * dt * (0.7f + velocidadeAtual + nivel);
-        }
     }
 
     /** Desenha o quadro. {@code pixels} deve ter {@code largura * altura} posições. */
@@ -267,30 +258,37 @@ public final class PlasmaVivo {
         final float curX = cursorX * asp;
         final float curY = cursorY;
         final float pres = presenca;
-        final float respiracao = 1f + 0.10f * sen(f * 1.1f) + 0.35f * niv;
+        final float respiracao = 1f + 0.12f * sen(f * 1.1f) + 0.22f * niv;
+        final float quarta = 1.4f * sen(f * 0.21f) + 0.8f * sen(f * 0.13f + 2f);   // a "quarta coordenada" da fatia
         final int nResp = respingos;
         final float[] rx = rX.clone();
         final float[] ry = rY.clone();
         final float[] ri = rIdade.clone();
         final float[] rf = rForca.clone();
+        final float[] campoLocal = campo;
 
-        final float cMedR = paletaAtual[1][0], cMedG = paletaAtual[1][1], cMedB = paletaAtual[1][2];
-        final float cLuzR = paletaAtual[2][0], cLuzG = paletaAtual[2][1], cLuzB = paletaAtual[2][2];
-        final float cBriR = paletaAtual[3][0], cBriG = paletaAtual[3][1], cBriB = paletaAtual[3][2];
-        final int[] cores = tabelaDeCores;
+        // Rotação de cada dobra (muda devagar: a massa nunca repete a mesma forma)
+        final float[] rc = new float[DOBRAS];
+        final float[] rs = new float[DOBRAS];
+        for (int i = 0; i < DOBRAS; i++) {
+            float th = f * (0.11f + 0.05f * i) + i * 1.7f + 0.6f * sen(f * 0.17f + i);
+            rc[i] = cos(th);
+            rs[i] = sen(th);
+        }
 
+        // Passada 1: densidade da massa em cada ponto
         IntStream.range(0, h).parallel().forEach(py -> {
             final float wy = ((py + 0.5f) / h * 2f - 1f);
             final int linha = py * w;
             for (int px = 0; px < w; px++) {
                 final float wx = ((px + 0.5f) / w * 2f - 1f) * asp;
-                float x = wx * 1.25f;
-                float y = wy * 1.25f;
+                float x = wx * 1.15f;
+                float y = wy * 1.15f;
 
                 // O cursor puxa o campo para perto dele
                 float gx = curX - wx;
                 float gy = curY - wy;
-                float puxao = pres * 0.30f / (1f + (gx * gx + gy * gy) * 3f);
+                float puxao = pres * 0.28f / (1f + (gx * gx + gy * gy) * 3f);
                 x += gx * puxao;
                 y += gy * puxao;
 
@@ -300,8 +298,7 @@ public final class PlasmaVivo {
                     float ox = wx - rx[k];
                     float oy = wy - ry[k];
                     float d = (float) Math.sqrt(ox * ox + oy * oy) + 1e-4f;
-                    float frente = ri[k] * 1.5f;
-                    float dist = d - frente;
+                    float dist = d - ri[k] * 1.5f;
                     float anel = (float) Math.exp(-Math.abs(dist) * 5.5f - ri[k] * 0.9f) * rf[k];
                     float empurrao = anel * 0.22f * sen(dist * 13f);
                     x += ox / d * empurrao;
@@ -309,116 +306,101 @@ public final class PlasmaVivo {
                     brilhoDeRespingo += anel;
                 }
 
-                // Dobra o espaço várias vezes: é isso que dá a aparência de líquido vivo
-                float a = 0.55f + 0.55f * agit;
-                for (int i = 0; i < 4; i++) {
-                    float nx = x + a * sen(y * (1.5f + 0.9f * i) + f * (0.45f + 0.17f * i) + i * 1.3f);
-                    float ny = y + a * sen(x * (1.7f + 0.8f * i) - f * (0.38f + 0.13f * i) + i * 2.1f);
-                    x = nx;
-                    y = ny;
-                    a *= 0.74f;
+                // Dobra o espaço várias vezes, girando entre uma dobra e outra
+                float a = 0.60f + 0.55f * agit;
+                for (int i = 0; i < DOBRAS; i++) {
+                    float gx2 = x * rc[i] - y * rs[i];
+                    float gy2 = x * rs[i] + y * rc[i];
+                    x = gx2 + a * sen(gy2 * (1.4f + 0.8f * i) + f * (0.50f + 0.17f * i) + i * 1.3f + quarta);
+                    y = gy2 + a * sen(gx2 * (1.6f + 0.7f * i) - f * (0.40f + 0.13f * i) + i * 2.1f - quarta);
+                    a *= 0.72f;
                 }
 
                 float dx = wx - cx;
                 float dy = wy - cy;
-                float rho = (float) Math.sqrt(dx * dx + dy * dy);
 
-                float soma = sen(x * 2.6f + f * 0.7f) + sen(y * 3.1f - f * 0.55f)
-                        + sen((x + y) * 2.0f + f * 0.4f) + sen(rho * 5.0f - f * 1.2f - 2f * niv);
-                soma *= 0.25f;                                  // -1..1
-                float veia = 1f - Math.abs(soma);
-                veia = veia * veia * veia;                      // fios de energia
-                float v = 0.5f + 0.5f * soma;
-                v = v * 0.55f + veia * 0.45f;
-
-                // Braços de energia saindo do coração
+                // Contorno irregular que se deforma sozinho: a massa não tem formato definido
                 float ang = angulo(dy, dx);
-                float bracos = sen(ang * 5f + f * 0.8f + rho * 5f - f * 0.6f);
-                bracos = Math.max(0f, bracos);
-                float alcance = (float) Math.exp(-rho * 0.9f);
-                v += 0.20f * bracos * bracos * alcance * (0.5f + 1.3f * niv);
+                float ex = dx / (asp * 0.80f);
+                float ey = dy / 0.82f;
+                float rho = (float) Math.sqrt(ex * ex + ey * ey);
+                float forca = rho * 3f > 1f ? 1f : rho * 3f;   // perto do centro o contorno não importa (evita um "furo" no ponto)
+                float modulacao = 1f + forca * (0.22f * sen(3f * ang + f * 0.50f) + 0.15f * sen(5f * ang - f * 0.80f + 1.7f)
+                        + 0.10f * sen(2f * ang + f * 0.30f + quarta) + 0.08f * sen(7f * ang + f * 1.1f));
+                float rr = rho / (modulacao * respiracao) + 0.16f * sen(x * 1.9f + y * 1.4f + f * 0.6f);
+                float envelope = 1f - rr;
+                envelope = envelope < 0f ? 0f : (envelope > 1f ? 1f : envelope);
+                envelope = envelope * envelope * (3f - 2f * envelope);
 
-                // Densidade: rico perto do coração, ainda vivo até as bordas
-                float coracao = (float) Math.exp(-(rho * rho) / (0.30f * respiracao));
-                float fundoVivo = 0.50f + 0.50f * (float) Math.exp(-rho * rho * 0.35f);
-                v = v * fundoVivo + coracao * 0.45f + 0.28f * brilhoDeRespingo;
+                // Padrão interno: fios de energia sobre uma névoa mais suave
+                float soma = (sen(x * 2.6f + f * 0.7f) + sen(y * 3.1f - f * 0.55f)
+                        + sen((x + y) * 2.0f + f * 0.4f) + sen(rho * 5.0f - f * 1.2f - 2f * niv)) * 0.25f;
+                float veia = 1f - Math.abs(soma);
+                veia = veia * veia * veia;
+                float nevoa = 0.5f + 0.5f * soma;
+                float padrao = 0.30f * nevoa + 0.70f * veia;
 
-                v = v < 0 ? 0 : (v > 1 ? 1 : v);
-                int indice = (int) (v * 255f) * 3;
+                // Densidade: a massa, um núcleo mais denso que respira, as ondas de voz e uma sombra tênue ao redor
+                float nucleo = (float) Math.exp(-(rho * rho) * 3.2f / respiracao);
+                float d = envelope * (0.22f + 0.95f * padrao) + 0.40f * nucleo * (0.5f + 0.5f * padrao)
+                        + 0.30f * brilhoDeRespingo * (0.4f + envelope) + 0.05f * veia * (1f - envelope) * (1f - envelope);
+                campoLocal[linha + px] = d;
+            }
+        });
+
+        // Passada 2: luz e sombra a partir do relevo da densidade
+        final float luzX = 0.75f * cos(f * 0.19f) + 0.55f * cursorX * pres;
+        final float luzY = 0.75f * sen(f * 0.23f) + 0.55f * cursorY * pres;
+        final float luzZ = 0.62f;
+        final float tamanhoLuz = (float) Math.sqrt(luzX * luzX + luzY * luzY + luzZ * luzZ);
+        final float lx = luzX / tamanhoLuz;
+        final float ly = luzY / tamanhoLuz;
+        final float lz = luzZ / tamanhoLuz;
+        final float relevo = 3.4f * h / 252f;
+        final float intensidade = intensidadeAtual + 0.22f * niv;
+        final float gama = gamaAtual - 0.08f * niv;
+        final float cBriR = paletaAtual[3][0], cBriG = paletaAtual[3][1], cBriB = paletaAtual[3][2];
+        final int[] cores = tabelaDeCores;
+
+        IntStream.range(0, h).parallel().forEach(py -> {
+            final int acima = Math.max(0, py - 1) * w;
+            final int abaixo = Math.min(h - 1, py + 1) * w;
+            final int linha = py * w;
+            final float wy = ((py + 0.5f) / h * 2f - 1f);
+            for (int px = 0; px < w; px++) {
+                float d = campoLocal[linha + px];
+                float hx = campoLocal[linha + Math.min(w - 1, px + 1)] - campoLocal[linha + Math.max(0, px - 1)];
+                float hy = campoLocal[abaixo + px] - campoLocal[acima + px];
+                float nx = -hx * relevo;
+                float ny = -hy * relevo;
+                float tamanho = (float) Math.sqrt(nx * nx + ny * ny + 1f);
+                float difusa = (nx * lx + ny * ly + lz) / tamanho;
+                float plano = lz;                                    // luz sobre uma superfície sem relevo
+                float luz = 0.55f + 1.7f * (difusa - plano);          // acima = iluminado, abaixo = sombra
+                luz = luz < 0.12f ? 0.12f : (luz > 1.9f ? 1.9f : luz);
+
+                float v = d * luz * intensidade;
+                v = v < 0f ? 0f : (v > 1.4f ? 1.4f : v);
+                float vg = (float) Math.pow(v > 1f ? 1f : v, gama);
+                int indice = (int) (vg * 255f) * 3;
                 float r = cores[indice];
                 float g = cores[indice + 1];
                 float b = cores[indice + 2];
 
-                // Brilho do coração e das veias, com a cor clara da paleta
-                float acento = veia * veia * (0.30f + 0.25f * niv) * fundoVivo + coracao * 0.7f;
-                r += cLuzR * acento * 0.55f + cBriR * coracao * 0.22f;
-                g += cLuzG * acento * 0.55f + cBriG * coracao * 0.22f;
-                b += cLuzB * acento * 0.55f + cBriB * coracao * 0.22f;
+                // Brilho nas cristas voltadas para a luz e no excesso de densidade
+                float cristaBrilho = difusa > plano ? (difusa - plano) * d * (0.5f + 1.1f * niv) : 0f;
+                float excesso = v > 1f ? v - 1f : 0f;
+                float realce = cristaBrilho * 1.2f + excesso * 0.8f;
+                r += cBriR * realce;
+                g += cBriG * realce;
+                b += cBriB * realce;
 
-                // Brilho perto do cursor
-                if (pres > 0.01f) {
-                    float luz = pres * 0.30f / (1f + (gx * gx + gy * gy) * 22f);
-                    r += cBriR * luz;
-                    g += cBriG * luz;
-                    b += cBriB * luz;
-                }
-
-                // Respiração geral e vinheta suave (bordas um pouco mais escuras, nunca pretas)
-                float vinheta = 1f - 0.34f * Math.min(1f, (wx * wx / (asp * asp) + wy * wy) * 0.5f);
-                float ganho = (0.88f + 0.22f * niv) * vinheta;
-                pixels[linha + px] = empacotar(r * ganho + cMedR * 0.03f, g * ganho + cMedG * 0.03f, b * ganho + cMedB * 0.03f);
+                // Escurecimento suave nas bordas da tela: o espaço em volta é preto
+                float wx = ((px + 0.5f) / w * 2f - 1f);
+                float vinheta = 1f - 0.45f * Math.min(1f, (wx * wx + wy * wy) * 0.55f);
+                pixels[linha + px] = empacotar(r * vinheta, g * vinheta, b * vinheta);
             }
         });
-        desenharEsporos(pixels, asp, cx, cy);
-    }
-
-    private void desenharEsporos(int[] pixels, float asp, float cx, float cy) {
-        final int w = largura;
-        final int h = altura;
-        final float luzR = paletaAtual[3][0];
-        final float luzG = paletaAtual[3][1];
-        final float luzB = paletaAtual[3][2];
-        for (int i = 0; i < ESPOROS; i++) {
-            float expansao = 1f + 0.18f * nivel;
-            float raio = eRaio[i] * expansao;
-            float x = cx + raio * cos(eAngulo[i]) * asp * 0.75f;
-            float y = cy + raio * sen(eAngulo[i]) * 0.9f + 0.05f * sen(tempo * 0.7f + eFase[i]);
-
-            float gx = cursorX * asp - x;
-            float gy = cursorY - y;
-            float atracao = presenca * 0.35f / (1f + (gx * gx + gy * gy) * 1.6f);
-            x += gx * atracao;
-            y += gy * atracao;
-
-            if (Math.abs(x) > asp || Math.abs(y) > 1f) {
-                continue;
-            }
-            float brilho = 0.45f + 0.55f * sen(tempo * 1.9f + eFase[i]);
-            float tamanho = eTamanho[i] * (h / 270f) * (1f + 0.6f * nivel);
-            int pxc = Math.round((x / asp + 1f) * 0.5f * w);
-            int pyc = Math.round((y + 1f) * 0.5f * h);
-            int alcance = (int) Math.ceil(tamanho * 2.3f);
-            for (int oy = -alcance; oy <= alcance; oy++) {
-                int py = pyc + oy;
-                if (py < 0 || py >= h) {
-                    continue;
-                }
-                for (int ox = -alcance; ox <= alcance; ox++) {
-                    int px = pxc + ox;
-                    if (px < 0 || px >= w) {
-                        continue;
-                    }
-                    float d2 = (ox * ox + oy * oy) / (tamanho * tamanho);
-                    if (d2 > 5.5f) {
-                        continue;
-                    }
-                    float intensidade = (float) Math.exp(-d2 * 1.3f) * brilho;
-                    int atual = pixels[py * w + px];
-                    pixels[py * w + px] = limitar(((atual >> 16) & 0xFF) + luzR * intensidade,
-                            ((atual >> 8) & 0xFF) + luzG * intensidade, (atual & 0xFF) + luzB * intensidade);
-                }
-            }
-        }
     }
 
     /** Ombro suave: os brilhos fortes se aproximam do branco sem estourar de uma vez. */
@@ -427,10 +409,9 @@ public final class PlasmaVivo {
     }
 
     private static int empacotar(float r, float g, float b) {
-        return limitar(ombro(r), ombro(g), ombro(b));
-    }
-
-    private static int limitar(float r, float g, float b) {
+        r = ombro(r);
+        g = ombro(g);
+        b = ombro(b);
         int ri = r > 255f ? 255 : (r < 0f ? 0 : (int) r);
         int gi = g > 255f ? 255 : (g < 0f ? 0 : (int) g);
         int bi = b > 255f ? 255 : (b < 0f ? 0 : (int) b);

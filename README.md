@@ -1,6 +1,6 @@
 # Jarvis Core Assistant
 
-Assistente desktop em Java no estilo "Jarvis". Um **General Jarvis** (orquestrador) conversa com você e delega o trabalho a **Tenentes** especialistas (GitHub, Agenda e Demandas). A interface é de ficção científica: um **ser de plasma vivo que ocupa a tela inteira**, muda de cor e de ritmo conforme o que o Jarvis está fazendo, **solta respingos de energia com a sua voz e com a voz dele** e **segue o cursor** do mouse. As configurações ficam num menu de três linhas; a conversa aparece em balões e o prompt é uma cápsula.
+Assistente desktop em Java no estilo "Jarvis". Um **General Jarvis** (orquestrador) conversa com você e delega o trabalho a **Tenentes** especialistas (GitHub, Agenda e Demandas). A interface é de ficção científica: um **ser de plasma vivo que ocupa a tela inteira**, muda de cor e de ritmo conforme o que o Jarvis está fazendo, **flutua no escuro como uma massa de energia sem forma, solta respingos com a sua voz e com a voz dele** e **segue o cursor** do mouse. As configurações ficam num menu de três linhas; a conversa aparece em balões e o prompt é uma cápsula.
 
 O padrão é **100% gratuito e local**: cérebro no Ollama, ouvido no whisper.cpp e voz no Piper. Nada de chave de API para abrir o app. Quando quiser, você acende outra lâmpada (Claude, Groq, OpenAI, ElevenLabs) pelo painel da própria interface.
 
@@ -19,7 +19,7 @@ O plasma muda conforme o estado do Jarvis:
 | Pensando (a IA trabalhando) | violeta | gira mais rápido |
 | Falando (Jarvis respondendo) | âmbar | pulsa com o volume da voz sintetizada |
 
-Em qualquer estado o plasma reage ao **cursor** (em toda a janela): o campo é puxado na direção dele, os esporos de luz se aproximam e um clique solta um respingo. Cada sílaba mais forte da voz estoura um anel de energia a partir do coração. **F11** alterna a tela cheia; o botão de três linhas abre e fecha o menu com interruptores, voz e escuta ambiente.
+Em qualquer estado o plasma reage ao **cursor** (em toda a janela): o campo é puxado na direção dele, a luz e a massa se inclinam na direção dele e um clique solta um respingo. Cada sílaba mais forte da voz estoura um anel de energia a partir do coração. **F11** alterna a tela cheia; o botão de três linhas abre e fecha o menu com interruptores, voz e escuta ambiente.
 
 | Ocioso | Ouvindo |
 |---|---|
@@ -63,7 +63,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 13 | Pontes MCP | Concluída, **a mais incerta**: usa a biblioteca MCP por reflexão e nunca falou com um servidor MCP real |
 | 14 | Finanças | Concluída (código e testes; nunca rodou de verdade) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **465 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **466 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -423,7 +423,7 @@ Nada que bloqueie roda na thread do JavaFX. O `MainController` envia IA, rede, m
 
 ### O plasma
 
-`PlasmaVivo` é um renderizador por software em Java puro que cobre a tela toda (quadro interno de 252 px de altura com a proporção da janela, esticado com suavização, calculado em paralelo): o espaço é dobrado várias vezes sobre si mesmo, o que dá o aspecto de líquido vivo; há um coração luminoso que flutua e respira, braços de energia, 150 esporos de luz, respingos em anel e paleta por modo com transição suave. A medição aqui (CPU do ambiente de desenvolvimento) ficou entre 30 e 100 ms por quadro em 640×360; no seu PC deve ser mais rápido, mas se ficar pesado reduza `ALTURA_INTERNA` em `PlasmaView`. O `PlasmaEngine` (esfera) continua no projeto só para o gerador de imagens. Entradas: modo, nível de voz (ataque rápido, queda lenta), posição do cursor e cliques. Como não depende do JavaFX, é testado sem interface gráfica e gera as imagens deste README.
+`PlasmaVivo` é um renderizador por software em Java puro que cobre a tela toda (quadro interno de 252 px de altura com a proporção da janela, esticado com suavização, calculado em paralelo): uma massa de energia sem forma definida flutua no preto, o espaço é dobrado várias vezes girando, com uma "quarta coordenada" que oscila, o contorno da massa se deforma sozinho, e uma luz que gira desenha luz e sombra nas dobras. Cada estado mantém a mesma cor, mas muda a intensidade e o gradiente; a voz e os cliques soltam anéis de energia. A medição aqui (CPU do ambiente de desenvolvimento) ficou entre 50 e 160 ms por quadro em 640×360; no seu PC deve ser mais rápido, mas se ficar pesado reduza `ALTURA_INTERNA` em `PlasmaView`. O `PlasmaEngine` (esfera) continua no projeto só para o gerador de imagens. Entradas: modo, nível de voz (ataque rápido, queda lenta), posição do cursor e cliques. Como não depende do JavaFX, é testado sem interface gráfica e gera as imagens deste README.
 
 ## Formato do `demandas.json`
 

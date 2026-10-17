@@ -42,14 +42,52 @@ class PlasmaVivoTest {
     }
 
     @Test
-    void osCantosTambemTemVidaENaoFicamPretos() {
+    void aMassaFlutuaNoEscuroComPretoEmVoltaELuzNoMeio() {
         PlasmaVivo plasma = new PlasmaVivo(160, 90);
         plasma.avancar(1.0);
         int[] pixels = quadro(plasma);
 
-        int canto = pixels[0];
-        int soma = ((canto >> 16) & 0xFF) + ((canto >> 8) & 0xFF) + (canto & 0xFF);
-        assertTrue(soma > 12, "o canto deveria ter cor, soma=" + soma);
+        int escuros = 0;
+        int claros = 0;
+        for (int p : pixels) {
+            int brilho = (((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF)) / 3;
+            if (brilho < 25) {
+                escuros++;
+            }
+            if (brilho > 70) {
+                claros++;
+            }
+        }
+        assertTrue(escuros > pixels.length / 5, "devia haver muito preto em volta, escuros=" + escuros);
+        assertTrue(claros > pixels.length / 50, "devia haver uma massa iluminada, claros=" + claros);
+    }
+
+    @Test
+    void omesmoModoMudaDeIntensidadeComAVozSemMudarDeCor() {
+        PlasmaVivo calmo = new PlasmaVivo(96, 54);
+        PlasmaVivo forte = new PlasmaVivo(96, 54);
+        for (int i = 0; i < 40; i++) {
+            forte.definirNivel(0.9);
+            calmo.avancar(1 / 30.0);
+            forte.avancar(1 / 30.0);
+        }
+        int[] a = quadro(calmo);
+        int[] b = quadro(forte);
+        double[] ca = mediaRgb(a);
+        double[] cb = mediaRgb(b);
+
+        assertTrue(brilhoMedio(b) > brilhoMedio(a), "a voz deve acender");
+        assertTrue(ca[2] > ca[0] && cb[2] > cb[0], "continua azul nos dois");
+    }
+
+    private static double[] mediaRgb(int[] pixels) {
+        double[] m = new double[3];
+        for (int p : pixels) {
+            m[0] += (p >> 16) & 0xFF;
+            m[1] += (p >> 8) & 0xFF;
+            m[2] += p & 0xFF;
+        }
+        return m;
     }
 
     @Test
