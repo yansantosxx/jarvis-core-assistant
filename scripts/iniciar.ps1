@@ -48,4 +48,11 @@ if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
     Write-Host "Aviso: 'ollama' nao encontrado; o cerebro local nao vai funcionar ate instalar (winget install Ollama.Ollama)." -ForegroundColor Yellow
 }
 
-& $mvn spring-boot:run
+# gravacoes e falas temporarias ficam no disco do Jarvis (nao no C:, que pode estar cheio)
+$temporarios = Join-Path $raiz 'data\temporarios'
+New-Item -ItemType Directory -Force -Path $temporarios | Out-Null
+if ($temporarios -notmatch '\s') {
+    & $mvn spring-boot:run "-Dspring-boot.run.jvmArguments=-Djava.io.tmpdir=$temporarios"
+} else {
+    & $mvn spring-boot:run
+}

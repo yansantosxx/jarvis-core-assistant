@@ -15,6 +15,7 @@ jarvis-ambiente-*.wav
 # Ferramentas locais baixadas pelo usuario (Piper, whisper.cpp)
 /tools/
 data/privado/
+data/temporarios/
 
 # Backups dos dados pessoais
 /backups/
