@@ -6,6 +6,8 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.stage.Stage;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -52,7 +54,14 @@ public class JarvisFxApplication extends Application {
         palco.setTitle("J.A.R.V.I.S.");
         palco.setMinWidth(860);
         palco.setMinHeight(620);
+        // F11 alterna a tela cheia (Esc sai); por padrão a janela abre maximizada
+        cena.addEventFilter(KeyEvent.KEY_PRESSED, evento -> {
+            if (evento.getCode() == KeyCode.F11) {
+                palco.setFullScreen(!palco.isFullScreen());
+            }
+        });
         palco.setScene(cena);
+        palco.setMaximized(true);
         palco.show();
     }
 

@@ -14,7 +14,8 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
+import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.VBox;
@@ -54,7 +55,13 @@ public class MainController {
     }
 
     @FXML
-    private TextArea chatArea;
+    private VBox chatBox;
+    @FXML
+    private ScrollPane chatScroll;
+    @FXML
+    private Node menuPanel;
+    @FXML
+    private Button menuButton;
     @FXML
     private TextField inputField;
     @FXML
@@ -65,6 +72,8 @@ public class MainController {
     private Label statusLabel;
     @FXML
     private Label resumoLabel;
+    private static final int LIMITE_DE_BALOES = 80;
+
     @FXML
     private PlasmaView plasma;
     @FXML
@@ -100,6 +109,9 @@ public class MainController {
     @FXML
     private void initialize() {
         plasma.setFonteDeNivel(servico::nivelDeAudio);
+        menuPanel.setVisible(false);
+        menuPanel.setManaged(false);
+        chatBox.heightProperty().addListener((observavel, antes, depois) -> chatScroll.setVvalue(1.0));
         adicionar(MensagemChatDto.sistema("Olá, sou o Jarvis. Digite uma mensagem ou clique em Falar."));
         aplicarEstado(Estado.OCIOSO, "Pronto");
         recarregarPainel(false);
@@ -473,7 +485,23 @@ public class MainController {
     }
 
     private void adicionar(MensagemChatDto mensagem) {
-        chatArea.appendText(mensagem.formatar() + "\n\n");
+        chatBox.getChildren().add(BolhasDeChat.criar(mensagem));
+        while (chatBox.getChildren().size() > LIMITE_DE_BALOES) {
+            chatBox.getChildren().remove(0);
+        }
+        chatScroll.setVvalue(1.0);   // o ouvinte de altura (initialize) repete depois do layout
+    }
+
+    /** Abre e fecha o menu das três linhas (interruptores, voz e escuta ambiente). */
+    @FXML
+    void onAlternarMenu() {
+        boolean abrir = !menuPanel.isVisible();
+        menuPanel.setVisible(abrir);
+        menuPanel.setManaged(abrir);
+        menuButton.getStyleClass().remove("aberto");
+        if (abrir) {
+            menuButton.getStyleClass().add("aberto");
+        }
     }
 
     private static String mensagemDe(Throwable erro) {

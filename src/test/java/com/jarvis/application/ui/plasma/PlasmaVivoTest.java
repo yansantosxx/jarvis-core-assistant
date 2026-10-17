@@ -1,0 +1,173 @@
+package com.jarvis.application.ui.plasma;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PlasmaVivoTest {
+
+    private static int[] quadro(PlasmaVivo plasma) {
+        int[] pixels = new int[plasma.largura() * plasma.altura()];
+        plasma.renderizar(pixels);
+        return pixels;
+    }
+
+    private static double brilhoMedio(int[] pixels) {
+        double soma = 0;
+        for (int p : pixels) {
+            soma += ((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF);
+        }
+        return soma / pixels.length / 3.0;
+    }
+
+    @Test
+    void ocupaOQuadroInteiroEmPixelsOpacos() {
+        PlasmaVivo plasma = new PlasmaVivo(160, 90);
+        plasma.avancar(0.5);
+        int[] pixels = quadro(plasma);
+
+        Set<Integer> cores = new HashSet<>();
+        for (int p : pixels) {
+            assertEquals(0xFF, p >>> 24);
+            cores.add(p);
+        }
+        assertTrue(cores.size() > 500, "esperava um campo rico em cores, havia " + cores.size());
+    }
+
+    @Test
+    void osCantosTambemTemVidaENaoFicamPretos() {
+        PlasmaVivo plasma = new PlasmaVivo(160, 90);
+        plasma.avancar(1.0);
+        int[] pixels = quadro(plasma);
+
+        int canto = pixels[0];
+        int soma = ((canto >> 16) & 0xFF) + ((canto >> 8) & 0xFF) + (canto & 0xFF);
+        assertTrue(soma > 12, "o canto deveria ter cor, soma=" + soma);
+    }
+
+    @Test
+    void comOTempoOQuadroMuda() {
+        PlasmaVivo plasma = new PlasmaVivo(96, 54);
+        int[] antes = quadro(plasma);
+        plasma.avancar(0.2);
+        int[] depois = quadro(plasma);
+
+        int diferentes = 0;
+        for (int i = 0; i < antes.length; i++) {
+            if (antes[i] != depois[i]) {
+                diferentes++;
+            }
+        }
+        assertTrue(diferentes > antes.length / 2, "o plasma devia se mover, mudaram " + diferentes);
+    }
+
+    @Test
+    void cadaModoTemSuaCorDominante() {
+        PlasmaEngine.Modo[] modos = {PlasmaEngine.Modo.OCIOSO, PlasmaEngine.Modo.OUVINDO,
+                PlasmaEngine.Modo.PENSANDO, PlasmaEngine.Modo.FALANDO};
+        double[][] media = new double[4][3];
+        for (int m = 0; m < modos.length; m++) {
+            PlasmaVivo plasma = new PlasmaVivo(96, 54);
+            plasma.definirModo(modos[m]);
+            for (int i = 0; i < 60; i++) {
+                plasma.avancar(1 / 30.0);
+            }
+            for (int p : quadro(plasma)) {
+                media[m][0] += (p >> 16) & 0xFF;
+                media[m][1] += (p >> 8) & 0xFF;
+                media[m][2] += p & 0xFF;
+            }
+        }
+        assertTrue(media[0][2] > media[0][0], "ocioso: azul");
+        assertTrue(media[1][1] > media[1][0], "ouvindo: verde-água");
+        assertTrue(media[2][0] > media[2][1] && media[2][2] > media[2][1], "pensando: violeta");
+        assertTrue(media[3][0] > media[3][2] * 2, "falando: âmbar");
+    }
+
+    @Test
+    void aVozAcendeOPlasmaEUmSaltoDeVolumeEstouraUmRespingo() {
+        PlasmaVivo calmo = new PlasmaVivo(96, 54);
+        PlasmaVivo falando = new PlasmaVivo(96, 54);
+        for (int i = 0; i < 30; i++) {
+            calmo.avancar(1 / 30.0);
+        }
+        falando.definirNivel(0.0);
+        falando.avancar(1 / 30.0);
+        for (int i = 0; i < 29; i++) {
+            falando.definirNivel(0.9);
+            falando.avancar(1 / 30.0);
+        }
+
+        assertTrue(falando.respingosAtivos() >= 1, "esperava um respingo");
+        assertEquals(0, calmo.respingosAtivos());
+        assertTrue(brilhoMedio(quadro(falando)) > brilhoMedio(quadro(calmo)));
+        assertTrue(falando.nivelSuave() > 0.5);
+    }
+
+    @Test
+    void respingosNuncaPassamDoLimiteEExpiram() {
+        PlasmaVivo plasma = new PlasmaVivo(64, 36);
+        for (int i = 0; i < 40; i++) {
+            plasma.pulso(Math.sin(i), Math.cos(i));
+        }
+        assertEquals(7, plasma.respingosAtivos());
+
+        for (int i = 0; i < 100; i++) {
+            plasma.avancar(0.05);
+        }
+        assertEquals(0, plasma.respingosAtivos());
+    }
+
+    @Test
+    void cliqueDeixaMarcaNoQuadro() {
+        PlasmaVivo a = new PlasmaVivo(96, 54);
+        PlasmaVivo b = new PlasmaVivo(96, 54);
+        b.pulso(0.5, 0.2);
+        a.avancar(0.3);
+        b.avancar(0.3);
+
+        assertNotEquals(Arrays.hashCode(quadro(a)), Arrays.hashCode(quadro(b)));
+    }
+
+    @Test
+    void cursorMudaOQuadro() {
+        PlasmaVivo sem = new PlasmaVivo(96, 54);
+        PlasmaVivo com = new PlasmaVivo(96, 54);
+        com.definirCursor(0.7, -0.4);
+        for (int i = 0; i < 30; i++) {
+            sem.avancar(1 / 30.0);
+            com.avancar(1 / 30.0);
+        }
+        assertNotEquals(Arrays.hashCode(quadro(sem)), Arrays.hashCode(quadro(com)));
+    }
+
+    @Test
+    void redimensionarContinuaDesenhandoNoTamanhoNovo() {
+        PlasmaVivo plasma = new PlasmaVivo(96, 54);
+        plasma.avancar(0.1);
+        plasma.redimensionar(200, 80);
+
+        int[] pixels = quadro(plasma);
+
+        assertEquals(200 * 80, pixels.length);
+        assertEquals(0xFF, pixels[pixels.length - 1] >>> 24);
+    }
+
+    @Test
+    void valoresInvalidosSaoRecusadosOuLimitados() {
+        assertThrows(IllegalArgumentException.class, () -> new PlasmaVivo(4, 4));
+        PlasmaVivo plasma = new PlasmaVivo(64, 36);
+        assertThrows(IllegalArgumentException.class, () -> plasma.renderizar(new int[10]));
+        plasma.definirNivel(7);
+        plasma.avancar(100);   // um quadro enorme não pode quebrar a simulação
+        assertTrue(plasma.nivelSuave() <= 1.0);
+        quadro(plasma);
+    }
+}

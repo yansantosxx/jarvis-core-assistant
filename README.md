@@ -1,12 +1,10 @@
 # Jarvis Core Assistant
 
-Assistente desktop em Java no estilo "Jarvis". Um **General Jarvis** (orquestrador) conversa com você e delega o trabalho a **Tenentes** especialistas (GitHub, Agenda e Demandas). A interface é de ficção científica: um **plasma** que muda de cor e de ritmo conforme o que o Jarvis está fazendo, **pulsa com a sua voz e com a voz dele** e **segue o cursor** do mouse.
+Assistente desktop em Java no estilo "Jarvis". Um **General Jarvis** (orquestrador) conversa com você e delega o trabalho a **Tenentes** especialistas (GitHub, Agenda e Demandas). A interface é de ficção científica: um **ser de plasma vivo que ocupa a tela inteira**, muda de cor e de ritmo conforme o que o Jarvis está fazendo, **solta respingos de energia com a sua voz e com a voz dele** e **segue o cursor** do mouse. As configurações ficam num menu de três linhas; a conversa aparece em balões e o prompt é uma cápsula.
 
 O padrão é **100% gratuito e local**: cérebro no Ollama, ouvido no whisper.cpp e voz no Piper. Nada de chave de API para abrir o app. Quando quiser, você acende outra lâmpada (Claude, Groq, OpenAI, ElevenLabs) pelo painel da própria interface.
 
-![O plasma segue o cursor e pulsa com a voz](docs/imagens/plasma-animado.gif)
-
-> **Sobre as imagens deste README.** São renderizações, não capturas de tela do JavaFX. O plasma é desenhado pelo mesmo motor do aplicativo (`PlasmaEngine`); a moldura da janela (painel, chat, botões) é uma composição que imita o layout do `main.fxml`. A aparência real pode diferir em detalhes como fontes e sombras. Veja [`docs/imagens/LEIAME.md`](docs/imagens/LEIAME.md).
+> **Sobre a imagem deste README.** É uma renderização do motor do plasma (`PlasmaVivo`) em quatro estados, não uma captura de tela do JavaFX. O layout (menu, balões, cápsula) nunca foi aberto no ambiente de desenvolvimento: a aparência real você confere ao rodar. As demais imagens em `docs/imagens` são do visual anterior.
 
 ## Como a interface funciona
 
@@ -21,7 +19,7 @@ O plasma muda conforme o estado do Jarvis:
 | Pensando (a IA trabalhando) | violeta | gira mais rápido |
 | Falando (Jarvis respondendo) | âmbar | pulsa com o volume da voz sintetizada |
 
-Em qualquer estado o plasma reage ao **cursor** (em toda a janela): o fluxo de energia é puxado na direção dele, a esfera se inclina levemente, as faíscas se aproximam e um clique solta uma onda.
+Em qualquer estado o plasma reage ao **cursor** (em toda a janela): o campo é puxado na direção dele, os esporos de luz se aproximam e um clique solta um respingo. Cada sílaba mais forte da voz estoura um anel de energia a partir do coração. **F11** alterna a tela cheia; o botão de três linhas abre e fecha o menu com interruptores, voz e escuta ambiente.
 
 | Ocioso | Ouvindo |
 |---|---|
@@ -65,7 +63,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 13 | Pontes MCP | Concluída, **a mais incerta**: usa a biblioteca MCP por reflexão e nunca falou com um servidor MCP real |
 | 14 | Finanças | Concluída (código e testes; nunca rodou de verdade) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **421 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **433 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -262,7 +260,7 @@ src/main/java/com/jarvis/
 ├── JarvisApplication.java    @SpringBootApplication
 ├── application/              Casos de uso e interface com o usuário
 │   ├── ui/                   JarvisFxApplication (JavaFX + Spring) e MainController
-│   │   └── plasma/           PlasmaEngine (renderizador em Java puro) e PlasmaView (componente JavaFX)
+│   │   └── plasma/           PlasmaVivo (plasma em tela cheia, Java puro), PlasmaEngine (esfera antiga) e PlasmaView (componente JavaFX)
 │   ├── service/              JarvisApplicationService, LampadasService, ContextoPessoalService, TextoParaFala
 │   └── dto/                  MensagemChatDto, PecaDto, OpcaoDto
 ├── domain/                   Regras de negócio, sem dependência de frameworks
@@ -417,7 +415,7 @@ Nada que bloqueie roda na thread do JavaFX. O `MainController` envia IA, rede, m
 
 ### O plasma
 
-`PlasmaEngine` é um renderizador por software (320×320, cerca de 7 ms por quadro) escrito em Java puro: soma de ondas senoidais distorcidas formando "veias" de energia, paleta por modo com transição suave, anéis tracejados, 64 faíscas, halo e reflexo. Entradas: modo, nível de voz (ataque rápido, queda lenta), posição do cursor e cliques. Como não depende do JavaFX, é testado sem interface gráfica e gera as imagens deste README.
+`PlasmaVivo` é um renderizador por software em Java puro que cobre a tela toda (quadro interno de 252 px de altura com a proporção da janela, esticado com suavização, calculado em paralelo): o espaço é dobrado várias vezes sobre si mesmo, o que dá o aspecto de líquido vivo; há um coração luminoso que flutua e respira, braços de energia, 150 esporos de luz, respingos em anel e paleta por modo com transição suave. A medição aqui (CPU do ambiente de desenvolvimento) ficou entre 30 e 100 ms por quadro em 640×360; no seu PC deve ser mais rápido, mas se ficar pesado reduza `ALTURA_INTERNA` em `PlasmaView`. O `PlasmaEngine` (esfera) continua no projeto só para o gerador de imagens. Entradas: modo, nível de voz (ataque rápido, queda lenta), posição do cursor e cliques. Como não depende do JavaFX, é testado sem interface gráfica e gera as imagens deste README.
 
 ## Formato do `demandas.json`
 

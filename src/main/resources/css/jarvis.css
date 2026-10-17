@@ -1,171 +1,322 @@
-/* Jarvis: tema de ficção científica sobre o plasma */
+/* Jarvis: um ser vivo ocupando a tela; a interface flutua sobre ele em vidro arredondado. Sem linhas nem bordas. */
 
 .root {
     -fx-font-family: "Segoe UI", "Ubuntu", "Helvetica Neue", Arial, sans-serif;
     -fx-font-size: 14px;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
 }
 
 .root-pane {
-    -fx-background-color: radial-gradient(center 50% 45%, radius 80%, #0b1730 0%, #050a14 70%, #02050b 100%);
+    -fx-background-color: #02050b;
 }
 
 .header {
-    -fx-padding: 16 20 4 20;
+    -fx-padding: 18 24 4 20;
 }
 
 .title {
-    -fx-text-fill: #7fe3ff;
-    -fx-font-size: 22px;
+    -fx-text-fill: #e8f8ff;
+    -fx-font-size: 20px;
     -fx-font-weight: bold;
-    -fx-effect: dropshadow(gaussian, rgba(79, 209, 255, 0.7), 12, 0.2, 0, 0);
+    -fx-effect: dropshadow(gaussian, rgba(120, 220, 255, 0.85), 14, 0.25, 0, 0);
 }
 
 .status {
-    -fx-text-fill: #7a8aa6;
+    -fx-text-fill: rgba(220, 240, 255, 0.75);
     -fx-font-size: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.8), 6, 0.4, 0, 0);
 }
 
 .resumo {
-    -fx-text-fill: #5f7290;
+    -fx-text-fill: rgba(220, 240, 255, 0.55);
     -fx-font-size: 11px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.8), 6, 0.4, 0, 0);
 }
 
-/* --- Painel de lâmpadas ------------------------------------------------------------ */
+/* --- Botão das três linhas --------------------------------------------------------- */
 
-.painel-lampadas {
-    -fx-background-color: rgba(10, 20, 40, 0.62);
-    -fx-background-radius: 12;
-    -fx-border-color: rgba(79, 209, 255, 0.28);
-    -fx-border-radius: 12;
-    -fx-padding: 14;
+.menu-botao {
+    -fx-background-color: rgba(10, 22, 44, 0.45);
+    -fx-background-radius: 24;
+    -fx-padding: 13 14 13 14;
+    -fx-cursor: hand;
+}
+
+.menu-botao:hover,
+.menu-botao.aberto {
+    -fx-background-color: rgba(60, 150, 210, 0.55);
+    -fx-effect: dropshadow(gaussian, rgba(110, 215, 255, 0.7), 16, 0.2, 0, 0);
+}
+
+.linha-menu {
+    -fx-background-color: #e8f8ff;
+    -fx-background-radius: 3;
+    -fx-min-width: 20;
+    -fx-pref-width: 20;
+    -fx-max-width: 20;
+    -fx-min-height: 3;
+    -fx-pref-height: 3;
+    -fx-max-height: 3;
+}
+
+/* --- Menu suspenso ------------------------------------------------------------------ */
+
+.scroll-pane.painel-menu {
+    -fx-background: transparent;
+    -fx-background-color: rgba(6, 14, 30, 0.80);
+    -fx-background-radius: 26;
+    -fx-padding: 6;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.6), 30, 0.1, 0, 8);
+}
+
+.scroll-pane.painel-menu > .viewport {
+    -fx-background-color: transparent;
+}
+
+.painel-conteudo {
+    -fx-padding: 16;
 }
 
 .painel-titulo {
-    -fx-text-fill: #7fe3ff;
+    -fx-text-fill: #8fe6ff;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
-    
 }
 
 .painel-ajuda {
-    -fx-text-fill: #6c7f9e;
+    -fx-text-fill: #7f93b3;
     -fx-font-size: 11px;
 }
 
 .peca-titulo {
-    -fx-text-fill: #b9c8e2;
+    -fx-text-fill: #c4d3ec;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
 
-.rolagem, .rolagem > .viewport {
+.scroll-pane,
+.scroll-pane > .viewport {
     -fx-background-color: transparent;
-    -fx-background: transparent;
 }
 
-.rolagem {
+.scroll-bar {
+    -fx-background-color: transparent;
+    -fx-pref-width: 8;
+}
+
+.scroll-bar .track,
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-background-color: transparent;
     -fx-padding: 0;
 }
 
+.scroll-bar .thumb {
+    -fx-background-color: rgba(143, 230, 255, 0.35);
+    -fx-background-radius: 6;
+}
+
+/* --- Lâmpadas (uma por opção) ------------------------------------------------------ */
+
 .button.lampada {
-    -fx-background-color: rgba(15, 26, 46, 0.8);
-    -fx-border-color: #1c2b46;
-    -fx-border-radius: 8;
-    -fx-background-radius: 8;
+    -fx-background-color: rgba(30, 48, 80, 0.75);
+    -fx-background-radius: 18;
     -fx-alignment: CENTER_LEFT;
-    -fx-text-fill: #8ea1c2;
+    -fx-text-fill: #9fb2d2;
     -fx-font-size: 12px;
-    -fx-padding: 7 10 7 10;
+    -fx-padding: 9 14 9 14;
     -fx-max-width: infinity;
+    -fx-cursor: hand;
 }
 
 .button.lampada.local {
-    -fx-border-width: 1 1 1 4;
-    -fx-border-color: #1c2b46 #1c2b46 #1c2b46 #2bd18a;
+    -fx-background-color: linear-gradient(to right, rgba(24, 90, 70, 0.55), rgba(30, 48, 80, 0.75));
 }
 
 .button.lampada.nuvem {
-    -fx-border-width: 1 1 1 4;
-    -fx-border-color: #1c2b46 #1c2b46 #1c2b46 #e0a030;
+    -fx-background-color: linear-gradient(to right, rgba(120, 82, 18, 0.55), rgba(30, 48, 80, 0.75));
 }
 
 .button.lampada:hover {
-    -fx-border-color: rgba(79, 209, 255, 0.6);
+    -fx-background-color: rgba(60, 120, 180, 0.65);
 }
 
 .button.lampada.acesa {
-    -fx-background-color: rgba(20, 80, 122, 0.55);
+    -fx-background-color: linear-gradient(to right, rgba(40, 150, 215, 0.85), rgba(25, 80, 140, 0.8));
     -fx-text-fill: #ffffff;
-    -fx-effect: dropshadow(gaussian, rgba(79, 209, 255, 0.55), 14, 0.15, 0, 0);
+    -fx-effect: dropshadow(gaussian, rgba(100, 215, 255, 0.6), 16, 0.15, 0, 0);
 }
 
 .button.lampada.indisponivel {
-    -fx-text-fill: #4d5c76;
+    -fx-text-fill: #55647f;
     -fx-opacity: 0.7;
 }
 
 .button.secundario {
-    -fx-background-color: transparent;
-    -fx-border-color: #1c2b46;
-    -fx-border-radius: 8;
-    -fx-text-fill: #7a8aa6;
+    -fx-background-color: rgba(40, 62, 100, 0.7);
+    -fx-background-radius: 20;
+    -fx-text-fill: #b4c6e6;
     -fx-font-size: 12px;
-}
-
-/* --- Chat e entrada ---------------------------------------------------------------- */
-
-.rodape {
-    -fx-padding: 0 20 18 20;
-}
-
-.chat-area {
-    -fx-control-inner-background: rgba(8, 16, 32, 0.72);
-    -fx-text-fill: #d6e2f5;
-    -fx-highlight-fill: #1f6f8b;
-    -fx-highlight-text-fill: #ffffff;
-    -fx-background-color: rgba(79, 209, 255, 0.22);
-    -fx-background-insets: 0;
-    -fx-background-radius: 10;
-    -fx-border-radius: 10;
-    -fx-font-size: 13px;
-}
-
-.chat-area .content {
-    -fx-background-color: rgba(8, 16, 32, 0.72);
-    -fx-background-radius: 10;
-}
-
-.text-field {
-    -fx-background-color: rgba(8, 16, 32, 0.8);
-    -fx-text-fill: #d6e2f5;
-    -fx-prompt-text-fill: #5b6b86;
-    -fx-background-radius: 8;
-    -fx-border-color: #1c2b46;
-    -fx-border-radius: 8;
-    -fx-padding: 9 12 9 12;
-}
-
-.text-field:focused {
-    -fx-border-color: #4fd1ff;
-}
-
-.button {
-    -fx-background-color: #14507a;
-    -fx-text-fill: #ffffff;
-    -fx-background-radius: 8;
-    -fx-padding: 9 20 9 20;
+    -fx-padding: 9 16 9 16;
     -fx-cursor: hand;
 }
 
-.button:hover {
-    -fx-background-color: #1a6aa3;
+.button.secundario:hover {
+    -fx-background-color: rgba(70, 130, 190, 0.8);
+    -fx-text-fill: #ffffff;
 }
 
-.button:disabled {
+.combo-box {
+    -fx-background-color: rgba(40, 62, 100, 0.7);
+    -fx-background-radius: 20;
+    -fx-padding: 2 6 2 6;
+}
+
+.combo-box .list-cell {
+    -fx-text-fill: #dbe7fb;
+    -fx-background-color: transparent;
+}
+
+.combo-box .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.combo-box .arrow {
+    -fx-background-color: #8fe6ff;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: rgb(14, 26, 50);
+    -fx-background-radius: 16;
+    -fx-padding: 6;
+}
+
+.combo-box-popup .list-cell {
+    -fx-text-fill: #dbe7fb;
+    -fx-background-radius: 12;
+    -fx-padding: 7 12 7 12;
+}
+
+.combo-box-popup .list-cell:filled:hover,
+.combo-box-popup .list-cell:filled:selected {
+    -fx-background-color: rgba(60, 130, 190, 0.7);
+    -fx-text-fill: #ffffff;
+}
+
+.tooltip {
+    -fx-background-color: rgba(8, 16, 34, 0.95);
+    -fx-background-radius: 12;
+    -fx-text-fill: #dbe7fb;
+    -fx-font-size: 12px;
+}
+
+/* --- Conversa em balões ------------------------------------------------------------- */
+
+.rodape {
+    -fx-padding: 0 24 22 24;
+}
+
+.chat-rolagem,
+.chat-rolagem > .viewport {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+}
+
+.chat-caixa {
+    -fx-background-color: transparent;
+    -fx-padding: 4 6 4 6;
+}
+
+.bolha {
+    -fx-background-radius: 22;
+    -fx-padding: 10 16 8 16;
+}
+
+.bolha-texto {
+    -fx-text-fill: #f2f8ff;
+    -fx-font-size: 14px;
+}
+
+.bolha-hora {
+    -fx-text-fill: rgba(235, 245, 255, 0.5);
+    -fx-font-size: 10px;
+}
+
+.bolha-voce {
+    -fx-background-color: linear-gradient(to bottom right, rgba(40, 140, 220, 0.82), rgba(30, 80, 170, 0.82));
+    -fx-background-radius: 22 22 6 22;
+    -fx-effect: dropshadow(gaussian, rgba(40, 150, 230, 0.45), 14, 0.1, 0, 2);
+}
+
+.bolha-jarvis {
+    -fx-background-color: rgba(8, 18, 38, 0.74);
+    -fx-background-radius: 22 22 22 6;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 14, 0.1, 0, 2);
+}
+
+.bolha-sistema {
+    -fx-background-color: rgba(8, 18, 38, 0.5);
+    -fx-background-radius: 18;
+    -fx-padding: 6 14 6 14;
+}
+
+.bolha-sistema .bolha-texto {
+    -fx-text-fill: rgba(205, 225, 250, 0.8);
+    -fx-font-size: 12px;
+}
+
+/* --- Prompt em cápsula e botões em pílula ------------------------------------------- */
+
+.capsula {
+    -fx-background-color: rgba(8, 18, 38, 0.78);
+    -fx-background-radius: 40;
+    -fx-padding: 8 10 8 24;
+    -fx-effect: dropshadow(gaussian, rgba(70, 190, 255, 0.35), 24, 0.05, 0, 0);
+}
+
+.campo-prompt,
+.campo-prompt:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-text-fill: #eaf4ff;
+    -fx-prompt-text-fill: rgba(190, 210, 240, 0.5);
+    -fx-highlight-fill: #2b7ea0;
+    -fx-font-size: 15px;
+}
+
+.button.pilula {
+    -fx-background-color: rgba(50, 76, 120, 0.85);
+    -fx-background-radius: 30;
+    -fx-text-fill: #dbe7fb;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 11 24 11 24;
+    -fx-cursor: hand;
+}
+
+.button.pilula:hover {
+    -fx-background-color: rgba(80, 140, 200, 0.95);
+    -fx-text-fill: #ffffff;
+}
+
+.button.pilula.principal {
+    -fx-background-color: linear-gradient(to right, #1fa0e8, #5a6bf0);
+    -fx-text-fill: #ffffff;
+    -fx-effect: dropshadow(gaussian, rgba(80, 170, 255, 0.55), 14, 0.1, 0, 0);
+}
+
+.button.pilula.principal:hover {
+    -fx-background-color: linear-gradient(to right, #3ab6ff, #7a88ff);
+}
+
+.button.pilula:disabled {
     -fx-opacity: 0.45;
 }
 
-.button.gravando {
-    -fx-background-color: #0f8f78;
-    -fx-effect: dropshadow(gaussian, rgba(40, 240, 170, 0.7), 14, 0.2, 0, 0);
+.button.pilula.gravando {
+    -fx-background-color: linear-gradient(to right, #e03a56, #f0803c);
+    -fx-text-fill: #ffffff;
+    -fx-effect: dropshadow(gaussian, rgba(255, 90, 90, 0.8), 18, 0.2, 0, 0);
 }

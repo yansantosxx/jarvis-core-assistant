@@ -13,17 +13,20 @@ import javafx.scene.layout.Pane;
 import java.util.function.DoubleSupplier;
 
 /**
- * Componente JavaFX que mostra o {@link PlasmaEngine}. Ele só liga o motor à tela: anima a cada
+ * Componente JavaFX que mostra o {@link PlasmaVivo}. Ele só liga o motor à tela: anima a cada
  * quadro, acompanha o cursor em toda a janela (sem roubar cliques) e consulta o volume da voz.
  * A animação só roda enquanto o componente está em uma janela visível.
  */
 public class PlasmaView extends Pane {
 
-    private static final int LADO_INTERNO = 320;
+    /** Altura do quadro interno; a largura segue a proporção da janela. A imagem é esticada suavemente. */
+    private static final int ALTURA_INTERNA = 252;
+    private static final int LARGURA_MINIMA = 252;
+    private static final int LARGURA_MAXIMA = 640;
 
-    private final PlasmaEngine motor = new PlasmaEngine(LADO_INTERNO, LADO_INTERNO);
-    private final int[] pixels = new int[LADO_INTERNO * LADO_INTERNO];
-    private final WritableImage imagem = new WritableImage(LADO_INTERNO, LADO_INTERNO);
+    private final PlasmaVivo motor = new PlasmaVivo(448, ALTURA_INTERNA);
+    private int[] pixels = new int[448 * ALTURA_INTERNA];
+    private WritableImage imagem = new WritableImage(448, ALTURA_INTERNA);
     private final Canvas tela = new Canvas();
     private DoubleSupplier fonteDeNivel = () -> 0;
     private long ultimoQuadro;
@@ -35,9 +38,10 @@ public class PlasmaView extends Pane {
             ultimoQuadro = agora;
             motor.definirNivel(fonteDeNivel.getAsDouble());
             motor.avancar(dt);
+            ajustarResolucao();
             motor.renderizar(pixels);
-            imagem.getPixelWriter().setPixels(0, 0, LADO_INTERNO, LADO_INTERNO,
-                    PixelFormat.getIntArgbPreInstance(), pixels, 0, LADO_INTERNO);
+            imagem.getPixelWriter().setPixels(0, 0, motor.largura(), motor.altura(),
+                    PixelFormat.getIntArgbPreInstance(), pixels, 0, motor.largura());
             desenhar();
         }
     };
@@ -57,7 +61,7 @@ public class PlasmaView extends Pane {
     public PlasmaView() {
         getChildren().add(tela);
         setMouseTransparent(true);
-        setMinSize(160, 160);
+        setMinSize(0, 0);
         sceneProperty().addListener((observavel, antiga, nova) -> trocarDeCena(antiga, nova));
     }
 
@@ -81,16 +85,30 @@ public class PlasmaView extends Pane {
     private void desenhar() {
         GraphicsContext g = tela.getGraphicsContext2D();
         g.clearRect(0, 0, tela.getWidth(), tela.getHeight());
-        double lado = Math.min(tela.getWidth(), tela.getHeight());
         g.setImageSmoothing(true);
-        g.drawImage(imagem, (tela.getWidth() - lado) / 2, (tela.getHeight() - lado) / 2, lado, lado);
+        g.drawImage(imagem, 0, 0, tela.getWidth(), tela.getHeight());
     }
 
-    /** Posição do mouse relativa ao centro do plasma, em -1..1 (1 = metade do lado). */
+    /** Acompanha a proporção da janela para o plasma ocupar a tela toda sem deformar. */
+    private void ajustarResolucao() {
+        if (getWidth() < 2 || getHeight() < 2) {
+            return;
+        }
+        int largura = (int) Math.round(ALTURA_INTERNA * getWidth() / getHeight());
+        largura = Math.max(LARGURA_MINIMA, Math.min(LARGURA_MAXIMA, largura));
+        if (largura != motor.largura()) {
+            motor.redimensionar(largura, ALTURA_INTERNA);
+            pixels = new int[largura * ALTURA_INTERNA];
+            imagem = new WritableImage(largura, ALTURA_INTERNA);
+        }
+    }
+
+    /** Posição do mouse na tela, de -1 (esquerda/topo) a 1 (direita/base). */
     private Point2D relativoAoPlasma(double cenaX, double cenaY) {
         Point2D local = sceneToLocal(cenaX, cenaY);
-        double lado = Math.max(1, Math.min(getWidth(), getHeight()));
-        return new Point2D((local.getX() - getWidth() / 2) / (lado / 2), (local.getY() - getHeight() / 2) / (lado / 2));
+        double largura = Math.max(1, getWidth());
+        double altura = Math.max(1, getHeight());
+        return new Point2D(local.getX() / largura * 2 - 1, local.getY() / altura * 2 - 1);
     }
 
     private void trocarDeCena(Scene antiga, Scene nova) {

@@ -6,62 +6,81 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.jarvis.application.ui.MainController" styleClass="root-pane">
-    <top>
-        <HBox alignment="CENTER_LEFT" spacing="14" styleClass="header">
-            <VBox spacing="2">
-                <Label text="J.A.R.V.I.S." styleClass="title"/>
-                <Label fx:id="statusLabel" text="Pronto" styleClass="status"/>
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.jarvis.application.ui.MainController" styleClass="root-pane">
+
+    <!-- O ser vivo ocupa a tela inteira -->
+    <PlasmaView fx:id="plasma"/>
+
+    <!-- Camada de interface por cima do plasma -->
+    <BorderPane pickOnBounds="false">
+        <top>
+            <HBox alignment="CENTER_LEFT" spacing="14" styleClass="header" pickOnBounds="false">
+                <Button fx:id="menuButton" onAction="#onAlternarMenu" styleClass="menu-botao">
+                    <graphic>
+                        <VBox spacing="5" alignment="CENTER">
+                            <Region styleClass="linha-menu"/>
+                            <Region styleClass="linha-menu"/>
+                            <Region styleClass="linha-menu"/>
+                        </VBox>
+                    </graphic>
+                </Button>
+                <VBox spacing="1" pickOnBounds="false">
+                    <Label text="J.A.R.V.I.S." styleClass="title"/>
+                    <Label fx:id="statusLabel" text="Pronto" styleClass="status"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="resumoLabel" text="" styleClass="resumo"/>
+            </HBox>
+        </top>
+        <bottom>
+            <VBox alignment="BOTTOM_CENTER" spacing="12" styleClass="rodape" pickOnBounds="false"
+                  maxWidth="820" BorderPane.alignment="BOTTOM_CENTER">
+                <ScrollPane fx:id="chatScroll" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="NEVER"
+                            styleClass="chat-rolagem" maxHeight="330">
+                    <VBox fx:id="chatBox" spacing="8" styleClass="chat-caixa"/>
+                </ScrollPane>
+                <HBox alignment="CENTER" spacing="8" styleClass="capsula">
+                    <TextField fx:id="inputField" promptText="Fale com o Jarvis..." HBox.hgrow="ALWAYS"
+                               styleClass="campo-prompt"/>
+                    <Button fx:id="talkButton" text="Falar" onAction="#onFalar" styleClass="pilula"/>
+                    <Button fx:id="sendButton" text="Enviar" onAction="#onEnviar" defaultButton="true"
+                            styleClass="pilula, principal"/>
+                </HBox>
             </VBox>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="resumoLabel" text="" styleClass="resumo"/>
-        </HBox>
-    </top>
-    <center>
-        <PlasmaView fx:id="plasma"/>
-    </center>
-    <right>
-        <VBox spacing="10" styleClass="painel-lampadas" prefWidth="290" minWidth="290" maxWidth="290">
-            <BorderPane.margin>
-                <Insets right="20" bottom="10"/>
-            </BorderPane.margin>
+        </bottom>
+    </BorderPane>
+
+    <!-- Menu das três linhas: configurações recolhidas -->
+    <ScrollPane fx:id="menuPanel" fitToWidth="true" hbarPolicy="NEVER" styleClass="painel-menu"
+                maxWidth="370" maxHeight="660" StackPane.alignment="TOP_LEFT">
+        <StackPane.margin>
+            <Insets top="74" left="18" bottom="120"/>
+        </StackPane.margin>
+        <VBox spacing="10" styleClass="painel-conteudo">
             <Label text="INTERRUPTORES" styleClass="painel-titulo"/>
-            <Label text="Uma lâmpada acesa por peça. Barra verde: grátis e local. Barra âmbar: nuvem, usa sua chave."
+            <Label text="Uma lâmpada acesa por peça. Verde: grátis e local. Âmbar: nuvem, usa sua chave."
                    styleClass="painel-ajuda" wrapText="true"/>
-            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="rolagem" VBox.vgrow="ALWAYS">
-                <VBox fx:id="lampadasBox" spacing="14"/>
-            </ScrollPane>
+            <VBox fx:id="lampadasBox" spacing="14"/>
             <Button fx:id="atualizarButton" text="Verificar de novo" onAction="#onAtualizarPainel"
                     styleClass="secundario" maxWidth="Infinity"/>
             <Label text="VOZ DO JARVIS" styleClass="painel-titulo"/>
-            <Label text="Escolha com qual voz o Jarvis fala (vozes do Piper instaladas). Ao escolher, ele diz uma frase de teste."
+            <Label text="Vozes do Piper instaladas. Ao escolher, ele diz uma frase de teste."
                    styleClass="painel-ajuda" wrapText="true"/>
             <ComboBox fx:id="vozCombo" onAction="#onEscolherVoz" maxWidth="Infinity"/>
             <Label text="ESCUTA AMBIENTE" styleClass="painel-titulo"/>
-            <Label text="Microfone aberto para entender quem está por perto. Só com o ouvido local; áudio nunca sai do computador."
+            <Label text="Microfone aberto para você chamar por voz: &quot;Jarvis, ...&quot;. Só com o ouvido local; o áudio nunca sai do computador."
                    styleClass="painel-ajuda" wrapText="true"/>
             <Button fx:id="ambienteButton" text="Escuta ambiente: desligada" onAction="#onAlternarAmbiente"
                     styleClass="secundario" maxWidth="Infinity"/>
         </VBox>
-    </right>
-    <bottom>
-        <VBox spacing="10" styleClass="rodape">
-            <TextArea fx:id="chatArea" editable="false" wrapText="true" prefRowCount="5" styleClass="chat-area"/>
-            <HBox spacing="10">
-                <TextField fx:id="inputField" promptText="Digite sua mensagem e pressione Enter..."
-                           HBox.hgrow="ALWAYS"/>
-                <Button fx:id="sendButton" text="Enviar" onAction="#onEnviar" defaultButton="true"/>
-                <Button fx:id="talkButton" text="Falar" onAction="#onFalar"/>
-            </HBox>
-        </VBox>
-    </bottom>
-</BorderPane>
+    </ScrollPane>
+</StackPane>
