@@ -242,6 +242,7 @@ Nenhum segredo fica no código: o `application.yml` lê tudo de variáveis de am
 |---|---|---|
 | `JARVIS_CEREBRO` / `JARVIS_OUVIDO` / `JARVIS_VOZ` | Lâmpada acesa ao abrir | `ollama` / `whisper-local` / `piper` |
 | `JARVIS_OLLAMA_MODEL` | Modelo do Ollama (precisa ter ferramentas) | `qwen3:14b` |
+| `JARVIS_OLLAMA_CONTEXTO` | Janela de contexto do Ollama em tokens (menor = menos memória) | `8192` |
 | `OLLAMA_BASE_URL` | Endereço do Ollama | `http://localhost:11434` |
 | `WHISPER_BASE_URL` | Endereço do servidor do whisper.cpp | `http://127.0.0.1:8081/v1` |
 | `PIPER_EXECUTAVEL`, `PIPER_MODELO` | Caminhos do Piper e da voz | `tools/piper/piper.exe`, `tools/piper/voices/pt_BR-cadu-medium.onnx` |
