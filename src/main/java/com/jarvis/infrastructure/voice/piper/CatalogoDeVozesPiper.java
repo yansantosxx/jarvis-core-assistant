@@ -57,6 +57,10 @@ public class CatalogoDeVozesPiper implements CatalogoDeVozes {
                 return caminho;
             }
         }
+        if (!Files.isRegularFile(modeloPadrao)) {
+            // a voz padrão ainda não foi baixada: fala com a primeira que existir em vez de quebrar
+            return instaladas().values().stream().findFirst().orElse(modeloPadrao);
+        }
         return modeloPadrao;
     }
 
@@ -65,7 +69,7 @@ public class CatalogoDeVozesPiper implements CatalogoDeVozes {
         Map<String, Path> instaladas = instaladas();
         if (instaladas.isEmpty()) {
             throw new RegraDeNegocioException("Não encontrei nenhuma voz instalada em " + pasta
-                    + ". Rode scripts\\instalar-local.ps1 -TodasAsVozes ou coloque arquivos .onnx e .onnx.json nessa pasta.");
+                    + ". Rode scripts\\instalar-local.ps1 ou coloque arquivos .onnx e .onnx.json nessa pasta.");
         }
         String busca = Textos.normalizar(referencia);
         if (busca.isEmpty()) {

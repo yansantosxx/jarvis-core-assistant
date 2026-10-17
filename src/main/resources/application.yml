@@ -154,7 +154,7 @@ jarvis:
     piper:
       tom: 0.92                         # 1.0 = voz natural; menor = mais grave e imponente (0.85 a 0.95 soa bem); maior = mais aguda
       executavel: ${PIPER_EXECUTAVEL:tools/piper/piper.exe}
-      modelo: ${PIPER_MODELO:tools/piper/voices/pt_BR-faber-medium.onnx}
+      modelo: ${PIPER_MODELO:tools/piper/voices/pt_BR-cadu-medium.onnx}
     elevenlabs:
       api-key: ${ELEVENLABS_API_KEY:}
       base-url: https://api.elevenlabs.io/v1

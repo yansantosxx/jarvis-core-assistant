@@ -18,7 +18,7 @@
 #>
 param(
     [switch]$InstalarFerramentas,
-    [switch]$TodasAsVozes,   # baixa tambem as vozes cadu, jeff e edresson para escolher no painel (cerca de 60 MB cada)
+    [switch]$SoACadu,        # baixa so a voz padrao (cadu); sem isso baixa tambem faber, jeff e edresson para escolher no menu (cerca de 60 MB cada)
     [string]$ModeloOllama = 'llama3.1:8b',
     [string]$ModeloWhisper = 'ggml-small.bin',
     [string]$ModeloEmbedding = 'nomic-embed-text'
@@ -32,7 +32,7 @@ $tools = Join-Path $raiz 'tools'
 
 # Links conferidos em 2026-10: assets de rhasspy/piper 2023.11.14-2, ggml-org/whisper.cpp b4938 e Hugging Face.
 $piperZip = 'https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip'
-$vozBase = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium'
+$vozBase = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/cadu/medium'
 $whisperZip = 'https://github.com/ggml-org/whisper.cpp/releases/download/b4938/whisper-bin-x64.zip'
 $whisperModeloUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$ModeloWhisper"
 
@@ -98,13 +98,13 @@ if (Test-Path $piperExe) {
 }
 $vozes = Join-Path $tools 'piper\voices'
 New-Item -ItemType Directory -Force -Path $vozes | Out-Null
-foreach ($arquivo in @('pt_BR-faber-medium.onnx', 'pt_BR-faber-medium.onnx.json')) {
+foreach ($arquivo in @('pt_BR-cadu-medium.onnx', 'pt_BR-cadu-medium.onnx.json')) {
     $destino = Join-Path $vozes $arquivo
     if (-not (Test-Path $destino)) { Baixar "$vozBase/$arquivo" $destino }
 }
-if ($TodasAsVozes) {
+if (-not $SoACadu) {
     # nome da voz -> qualidade (conferidos em rhasspy/piper-voices, pasta pt/pt_BR)
-    $extras = @{ 'cadu' = 'medium'; 'jeff' = 'medium'; 'edresson' = 'low' }
+    $extras = @{ 'faber' = 'medium'; 'jeff' = 'medium'; 'edresson' = 'low' }
     foreach ($nome in $extras.Keys) {
         $qualidade = $extras[$nome]
         foreach ($sufixo in @('.onnx', '.onnx.json')) {

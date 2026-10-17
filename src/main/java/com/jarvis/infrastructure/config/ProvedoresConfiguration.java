@@ -128,14 +128,32 @@ public class ProvedoresConfiguration {
                 new JsonPreferenciaDeVoz(mapper, Path.of(propriedades.voz().preferencia())));
     }
 
+    /** Piper + vozes do Windows (femininas inclusas) numa lista só, para o painel e para o comando de voz. */
+    @Bean
+    @org.springframework.context.annotation.Primary
+    com.jarvis.infrastructure.voice.CatalogoCombinado catalogoDeVozes(CatalogoDeVozesPiper piper, ObjectMapper mapper,
+                                                                      JarvisProperties propriedades) {
+        return new com.jarvis.infrastructure.voice.CatalogoCombinado(piper,
+                com.jarvis.infrastructure.voice.windows.VozesDoWindows.padrao(),
+                new JsonPreferenciaDeVoz(mapper, Path.of(propriedades.voz().preferencia())));
+    }
+
+    @Bean
+    com.jarvis.infrastructure.voice.windows.VozesDoWindows vozesDoWindows() {
+        return com.jarvis.infrastructure.voice.windows.VozesDoWindows.padrao();
+    }
+
     @Bean
     SeletorDeProvedor<TextToSpeech> seletorVoz(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades,
-                                               CatalogoDeVozesPiper catalogo) {
+                                               CatalogoDeVozesPiper catalogo,
+                                               com.jarvis.infrastructure.voice.CatalogoCombinado combinado,
+                                               com.jarvis.infrastructure.voice.windows.VozesDoWindows windows) {
         JarvisProperties.Voz v = propriedades.voz();
         Path executavel = Path.of(v.piper().executavel());
 
         Opcao<TextToSpeech> piper = new Opcao<>("piper", "Piper", "voz local (escolha a voz abaixo)", true,
-                () -> new PiperTextToSpeech(executavel, catalogo::modeloAtual).comTom(v.piper().tom()),
+                () -> new com.jarvis.infrastructure.voice.VozRoteada(
+                        new PiperTextToSpeech(executavel, catalogo::modeloAtual).comTom(v.piper().tom()), windows, combinado),
                 () -> Sondas.arquivos("o Piper", executavel, catalogo.modeloAtual()));
 
         JarvisProperties.Voz.ElevenLabs e = v.elevenlabs();

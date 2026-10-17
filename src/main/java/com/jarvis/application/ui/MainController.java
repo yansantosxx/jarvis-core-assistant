@@ -201,7 +201,7 @@ public class MainController {
             vozCombo.getItems().setAll(servico.vozesDisponiveis());
             vozCombo.setValue(servico.vozAtual().orElse(null));
             if (vozCombo.getItems().isEmpty()) {
-                vozCombo.setTooltip(new Tooltip("Nenhuma voz do Piper encontrada. Rode scripts\\instalar-local.ps1 -TodasAsVozes."));
+                vozCombo.setTooltip(new Tooltip("Nenhuma voz do Piper encontrada. Rode scripts\\instalar-local.ps1."));
             }
         } finally {
             preenchendoVozes = false;

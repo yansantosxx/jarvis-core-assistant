@@ -110,7 +110,7 @@ class CatalogoDeVozesPiperTest {
     void semNenhumaVozExplicaComoInstalar(@TempDir Path pasta) {
         RegraDeNegocioException e = assertThrows(RegraDeNegocioException.class, () -> catalogo(pasta.resolve("nao-existe")).escolher("cadu"));
 
-        assertTrue(e.getMessage().contains("-TodasAsVozes"));
+        assertTrue(e.getMessage().contains("instalar-local.ps1"));
         assertTrue(catalogo(pasta.resolve("nao-existe")).listar().isEmpty());
         assertFalse(catalogo(pasta.resolve("nao-existe")).atual().isPresent());
     }

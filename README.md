@@ -63,7 +63,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 13 | Pontes MCP | Concluída, **a mais incerta**: usa a biblioteca MCP por reflexão e nunca falou com um servidor MCP real |
 | 14 | Finanças | Concluída (código e testes; nunca rodou de verdade) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **459 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **465 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -184,10 +184,10 @@ ollama pull llama3.1:8b
 O `llama3.1:8b` ocupa uns 5 GB e cabe na GPU da RTX 4060 Ti; se faltar memória de vídeo, o Ollama completa com a RAM e continua funcionando, só mais devagar. Para usar outro modelo com ferramentas (por exemplo `qwen3:8b`), baixe-o e defina `JARVIS_OLLAMA_MODEL`. O Jarvis precisa de modelos que chamem ferramentas: confira com `ollama show <modelo>` e procure `tools` em *Capabilities*. Observação: modelos com "modo de raciocínio" (como o `qwen3`) podem se comportar de forma diferente com ferramentas; o padrão `llama3.1:8b` foi escolhido por ser o mais simples, mas isso ainda não foi testado de ponta a ponta.
 
 **3. Voz: Piper.** Baixe [`piper_windows_amd64.zip`](https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip) e extraia dentro de `tools\` (deve existir `tools\piper\piper.exe`). Baixe a voz em português do Brasil para `tools\piper\voices\`:
-- [`pt_BR-faber-medium.onnx`](https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx)
-- [`pt_BR-faber-medium.onnx.json`](https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx.json)
+- [`pt_BR-cadu-medium.onnx`](https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx)
+- [`pt_BR-cadu-medium.onnx.json`](https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx.json)
 
-Teste fora do Jarvis: `echo Olá, sou o Jarvis. | tools\piper\piper.exe -m tools\piper\voices\pt_BR-faber-medium.onnx -f teste.wav`.
+Teste fora do Jarvis: `echo Olá, sou o Jarvis. | tools\piper\piper.exe -m tools\piper\voices\pt_BR-cadu-medium.onnx -f teste.wav`.
 
 **4. Ouvido: whisper.cpp.** Baixe [`whisper-bin-x64.zip`](https://github.com/ggml-org/whisper.cpp/releases/download/b4938/whisper-bin-x64.zip) e extraia em `tools\whisper\`. Baixe o modelo [`ggml-small.bin`](https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin) (466 MB) para `tools\whisper\models\`. Procure o `whisper-server.exe` dentro da pasta extraída e inicie-o:
 ```powershell
@@ -235,7 +235,7 @@ Nenhum segredo fica no código: o `application.yml` lê tudo de variáveis de am
 | `JARVIS_OLLAMA_MODEL` | Modelo do Ollama (precisa ter ferramentas) | `llama3.1:8b` |
 | `OLLAMA_BASE_URL` | Endereço do Ollama | `http://localhost:11434` |
 | `WHISPER_BASE_URL` | Endereço do servidor do whisper.cpp | `http://127.0.0.1:8081/v1` |
-| `PIPER_EXECUTAVEL`, `PIPER_MODELO` | Caminhos do Piper e da voz | `tools/piper/piper.exe`, `tools/piper/voices/pt_BR-faber-medium.onnx` |
+| `PIPER_EXECUTAVEL`, `PIPER_MODELO` | Caminhos do Piper e da voz | `tools/piper/piper.exe`, `tools/piper/voices/pt_BR-cadu-medium.onnx` |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude | sem chave; `claude-sonnet-5-5` |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Groq (cérebro e ouvido) | sem chave; `llama-3.3-70b-versatile` |
 | `OPENAI_API_KEY` | OpenAI Whisper | sem chave |
@@ -375,17 +375,15 @@ O Jarvis pesquisa na internet quando você pede ("pesquisa no google...", "quant
 
 No painel, **VOZ DO JARVIS** tem uma lista com as vozes do Piper instaladas; ao escolher, ele diz uma frase de teste e a escolha fica guardada para as próximas vezes (`data/privado/voz.json`). Também dá para falar ou digitar: "troque a voz para o cadu", "quais vozes você tem?".
 
-Só a Faber vem instalada. Para baixar mais três vozes em português do Brasil (Cadu, Jeff e Edresson, cerca de 60 MB cada):
+A voz padrão é o **Cadu**. O instalador também baixa **Faber, Jeff e Edresson** (cerca de 60 MB cada; `-SoACadu` baixa só o Cadu), e todas aparecem no menu. Se você já tinha instalado antes, rode `scripts\instalar-local.ps1` de novo: ele só baixa o que falta.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\instalar-local.ps1 -TodasAsVozes
-```
+**Vozes femininas.** O Piper não tem nenhuma voz feminina em português (as pastas `pt_BR` e `pt_PT` do repositório só têm vozes masculinas: cadu, faber, jeff, edresson e tugão). Por isso o Jarvis também lista as **vozes de português instaladas no Windows** (por exemplo a Maria, do pt-BR), que falam localmente, sem rede, e aparecem no menu como "Maria (Windows, feminina)". Elas só existem se o Windows as tiver: veja em Configurações > Hora e idioma > Fala > Adicionar vozes. A qualidade dessas vozes é mais robótica que a do Piper, e o ajuste de tom não vale para elas. Para uma voz feminina de alta qualidade, a lâmpada ElevenLabs (nuvem, com chave) tem várias. Não consegui testar o Windows daqui: a lista e a fala foram verificadas só com um PowerShell simulado.
 
-Qualquer outra voz do Piper (`.onnx` mais `.onnx.json`, em [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)) colocada em `tools\piper\voices\` aparece na lista sozinha. A escolha vale para a lâmpada de voz **Piper**; com a ElevenLabs acesa, a voz é a do `ELEVENLABS_VOICE_ID`. Os nomes e links das três vozes extras eu conferi na Hugging Face, mas **não ouvi nenhuma** (nem a Faber): a qualidade de cada uma você avalia aí. A tela com a lista nova (JavaFX) não foi aberta aqui.
+Qualquer outra voz do Piper (`.onnx` mais `.onnx.json`, em [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)) colocada em `tools\piper\voices\` aparece na lista sozinha. Os nomes e links eu conferi na Hugging Face, mas **não ouvi nenhuma voz**: a qualidade de cada uma você avalia aí.
 
 ### Voz mais grave ou mais aguda
 
-`jarvis.voz.piper.tom` (no `application.yml`) muda o tom da voz do Piper: **1.0** é a voz natural, **0.92** (padrão) é um pouco mais grave e imponente, **0.85** é bem grave, acima de 1 fica mais aguda. O ritmo da fala se mantém. As vozes extras (cadu, jeff, edresson) aparecem na caixa de voz depois de `scripts\instalar-local.ps1 -TodasAsVozes`; cada uma pronuncia o "r" de um jeito, então vale testar todas. Não consigo ouvir daqui: o ajuste fino é por ouvido.
+`jarvis.voz.piper.tom` (no `application.yml`) muda o tom da voz do Piper: **1.0** é a voz natural, **0.92** (padrão) é um pouco mais grave e imponente, **0.85** é bem grave, acima de 1 fica mais aguda. O ritmo da fala se mantém. Cada voz pronuncia o "r" de um jeito, então vale testar todas. Não consigo ouvir daqui: o ajuste fino é por ouvido.
 
 ## Quando o Jarvis não sabe ou não consegue
 

@@ -104,6 +104,10 @@ public class PiperTextToSpeech implements TextToSpeech {
     }
 
     /** Lê um WAV PCM de 16 bits mono e devolve o áudio na taxa do arquivo. Visível para teste. */
+    public static AudioFala lerWavPublico(Path arquivo) {
+        return lerWav(arquivo);
+    }
+
     static AudioFala lerWav(Path arquivo) {
         try (AudioInputStream audio = AudioSystem.getAudioInputStream(arquivo.toFile())) {
             AudioFormat formato = audio.getFormat();
