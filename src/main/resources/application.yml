@@ -97,6 +97,7 @@ jarvis:
     iniciar-ligada: ${JARVIS_ESCUTA_AMBIENTE_AO_ABRIR:false}   # true = liga sozinha ao abrir o Jarvis
     ciclos: data/privado/ciclos.json
     voz-do-usuario: data/privado/voz-usuario.json
+    vozes-conhecidas: data/privado/vozes-conhecidas.json   # tom e brilho das pessoas que voce apresentou ("era a Natalia")
     silencio-segundos: 1               # depois de voce falar, quantos segundos de silencio enviam o pedido (botao Falar e "Jarvis, ...")
 
   # --- Seus documentos (RAG): arquivos .md e .txt da pasta, mais as notas que voce ditar ---

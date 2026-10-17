@@ -5,8 +5,8 @@ import java.util.List;
 
 /**
  * Dá um rótulo provisório ("voz A", "voz B"...) a cada voz diferente da sua que aparece durante
- * esta execução do Jarvis. Os rótulos e as medidas ficam só na memória e somem ao fechar o app:
- * nenhuma "impressão de voz" de terceiros é guardada.
+ * esta execução do Jarvis. Os rótulos e as medidas ficam só na memória e somem ao fechar o app;
+ * quando o usuário diz quem era, {@link VozesConhecidas} guarda a voz daquela pessoa em disco.
  */
 public class AgrupadorDeVozes {
 
@@ -49,6 +49,16 @@ public class AgrupadorDeVozes {
         melhor.f0 += (c.f0() - melhor.f0) / melhor.n;
         melhor.zcr += (c.zcr() - melhor.zcr) / melhor.n;
         return melhor.rotulo;
+    }
+
+    /** Tom e brilho médios de uma voz já agrupada ({f0, zcr}), se o rótulo existir. */
+    public synchronized java.util.Optional<double[]> medidasDe(String rotulo) {
+        for (Grupo g : grupos) {
+            if (g.rotulo.equals(rotulo)) {
+                return java.util.Optional.of(new double[]{g.f0, g.zcr});
+            }
+        }
+        return java.util.Optional.empty();
     }
 
     public synchronized void reiniciar() {

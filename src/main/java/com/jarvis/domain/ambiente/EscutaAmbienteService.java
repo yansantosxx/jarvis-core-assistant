@@ -46,7 +46,8 @@ import java.util.stream.Collectors;
  *   <li>do que os outros dizem guarda apenas palavras-chave, nunca frases nem áudio: em memória por até 6 horas e, quando a
  *       conversa acaba (ou a escuta desliga), no diário em disco ({@link DiarioDeConversas});</li>
  *   <li>trechos com senhas, chaves ou cartões são descartados; assuntos sensíveis (saúde, religião...) nem viram palavra-chave quando o filtro está ligado;</li>
- *   <li>nenhuma "impressão de voz" de terceiros é guardada: rótulos como "voz A" valem só até fechar o app.</li>
+ *   <li>as vozes de quem o usuário apresentou ("era a Natalia") ficam em disco como dois números (tom e brilho) por pessoa,
+ *       em {@link VozesConhecidas}, para reconhecê-las de novo; áudio nunca é guardado. Vozes sem nome valem só até fechar o app.</li>
  * </ul>
  */
 public class EscutaAmbienteService {
@@ -102,6 +103,7 @@ public class EscutaAmbienteService {
     private volatile boolean ligada;
     private volatile ComandoPorVoz comandoPorVoz;
     private volatile QuemChamou ultimoChamado;
+    private volatile VozesConhecidas vozesConhecidas;
 
     public EscutaAmbienteService(CapturaContinua captura, TranscritorDeTrecho transcritor, LeitorDeAudio leitor,
                                  PerfilDeVoz perfil, PerfilDeVozRepository perfilRepository,
@@ -132,6 +134,16 @@ public class EscutaAmbienteService {
         this.filtrarSensiveis = filtrarSensiveis;
         this.executor = executor;
         this.clock = clock;
+    }
+
+    /** Liga a memória em disco das vozes de quem já foi apresentado: reconhece a pessoa de novo mesmo depois de reabrir o app. */
+    public void usarVozesConhecidas(VozesConhecidas vozes) {
+        this.vozesConhecidas = vozes;
+    }
+
+    /** O nome associado a uma voz desta sessão (apresentada agora ou reconhecida do disco), se houver. */
+    public synchronized Optional<String> nomeDaVoz(String rotulo) {
+        return Optional.ofNullable(rotulo == null ? null : nomesPorRotulo.get(rotuloNormalizado(rotulo)));
     }
 
     /** Liga o chamado por voz ("Jarvis, ..."): falas do usuário que começam com o nome viram pedidos. */
@@ -250,6 +262,19 @@ public class EscutaAmbienteService {
             return;
         }
         String rotulo = agrupador.rotuloPara(c.get());
+        VozesConhecidas conhecidas = vozesConhecidas;
+        if (conhecidas != null) {
+            Optional<String> pessoa = conhecidas.reconhecer(c.get());
+            if (pessoa.isPresent()) {
+                synchronized (this) {
+                    if (!nomesPorRotulo.containsKey(rotulo)) {
+                        nomesPorRotulo.put(rotulo, pessoa.get()); // "voz a" é a Natalia: as conversas dela entram sozinhas
+                        log.info("Reconheci {} pela voz ({}).", pessoa.get(), rotulo);
+                    }
+                }
+                conhecidas.memorizar(pessoa.get(), c.get().f0(), c.get().zcr()); // cada fala afina a voz guardada
+            }
+        }
         synchronized (this) {
             rotulosVistos.add(rotulo);
             if (rotulosIgnorados.contains(rotulo)) {
@@ -372,6 +397,10 @@ public class EscutaAmbienteService {
         }
         int registradas = 0;
         nomesPorRotulo.put(chave, limpo);
+        VozesConhecidas conhecidas = vozesConhecidas;
+        if (conhecidas != null) {
+            agrupador.medidasDe(chave).ifPresent(m -> conhecidas.memorizar(limpo, m[0], m[1])); // fica gravada em disco
+        }
         for (Conversa c : conversas) {
             if (c.rotulo.equals(chave) && !c.registrada) {
                 c.nome = limpo;
@@ -380,7 +409,7 @@ public class EscutaAmbienteService {
             }
         }
         return "Associei a " + chave + " a " + limpo + " e registrei " + registradas
-                + (registradas == 1 ? " conversa" : " conversas") + ". Nesta sessão, as próximas dessa voz entram sozinhas.";
+                + (registradas == 1 ? " conversa" : " conversas") + ". Vou reconhecer essa voz sempre, inclusive depois de reabrir o Jarvis.";
     }
 
     private void registrar(Conversa c) {

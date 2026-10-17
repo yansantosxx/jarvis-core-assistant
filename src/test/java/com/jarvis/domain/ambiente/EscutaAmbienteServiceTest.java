@@ -500,4 +500,55 @@ class EscutaAmbienteServiceTest {
             agendador.shutdownNow();
         }
     }
+
+    // --- vozes que ficam gravadas ---------------------------------------------------------
+
+    @Test
+    void quemFoiApresentadoEhReconhecidoDeNovoDepoisDeReabrirOJarvis() {
+        calibrar();
+        java.util.Map<String, VozesConhecidas.Voz> disco = new java.util.HashMap<>();
+        VozesConhecidas.Repositorio repo = new VozesConhecidas.Repositorio() {
+            public java.util.Map<String, VozesConhecidas.Voz> carregar() {
+                return new java.util.HashMap<>(disco);
+            }
+
+            public void salvar(java.util.Map<String, VozesConhecidas.Voz> v) {
+                disco.clear();
+                disco.putAll(v);
+            }
+        };
+        EscutaAmbienteService primeira = servico(true);
+        primeira.usarVozesConhecidas(new VozesConhecidas(repo));
+        primeira.ligar();
+        primeira.processar(trecho(F0_DE_OUTRA_PESSOA, 3));
+        primeira.identificarVoz("voz a", "Natalia");
+        assertEquals(1, disco.size());
+        primeira.desligar();
+
+        // "reabre o app": serviço novo, agrupador novo, mas as vozes vêm do disco
+        EscutaAmbienteService segunda = servico(true);
+        segunda.usarVozesConhecidas(new VozesConhecidas(repo));
+        segunda.ligar();
+        segunda.processar(trecho(F0_DE_OUTRA_PESSOA, 3));
+
+        assertEquals("Natalia", segunda.nomeDaVoz("voz a").orElseThrow());
+    }
+
+    @Test
+    void vozDesconhecidaContinuaSemNome() {
+        calibrar();
+        EscutaAmbienteService s = servico(true);
+        s.usarVozesConhecidas(new VozesConhecidas(new VozesConhecidas.Repositorio() {
+            public java.util.Map<String, VozesConhecidas.Voz> carregar() {
+                return java.util.Map.of("Natalia", new VozesConhecidas.Voz(150, 0.05, 5));
+            }
+
+            public void salvar(java.util.Map<String, VozesConhecidas.Voz> v) {
+            }
+        }));
+        s.ligar();
+        s.processar(trecho(F0_DE_OUTRA_PESSOA, 3));
+
+        assertTrue(s.nomeDaVoz("voz a").isEmpty());
+    }
 }

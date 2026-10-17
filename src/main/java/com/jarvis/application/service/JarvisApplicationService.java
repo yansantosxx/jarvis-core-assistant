@@ -112,7 +112,9 @@ public class JarvisApplicationService {
         // quem fez o chamado por voz (se foi por voz): o dono, ou uma voz desconhecida que pode se apresentar
         Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem =
                 escutaAmbiente.consumirQuemChamou(java.time.Duration.ofSeconds(30));
-        if (quem.isPresent() && quem.get().falante() == com.jarvis.domain.ambiente.Falante.OUTRO && quem.get().rotulo() != null) {
+        Optional<String> nomeConhecido = quem.flatMap(q -> escutaAmbiente.nomeDaVoz(q.rotulo()));
+        if (quem.isPresent() && quem.get().falante() == com.jarvis.domain.ambiente.Falante.OUTRO && quem.get().rotulo() != null
+                && nomeConhecido.isEmpty()) {
             Optional<String> apresentacao = ApresentacaoPorVoz.nomeDe(pergunta);
             if (apresentacao.isPresent()) {
                 try {
@@ -124,13 +126,13 @@ public class JarvisApplicationService {
             }
         }
         String anotado = anotarAutomaticamente(pergunta, quem);
-        String paraOModelo = pergunta + notaParaOModelo(quem, anotado);
+        String paraOModelo = pergunta + notaParaOModelo(quem, nomeConhecido, anotado);
         com.jarvis.domain.general.TurnoDeConversa.reiniciar();
         try {
             // 1) quais Tenentes esta mensagem pede (sem modelo); 2) só o contexto que eles usam; 3) um General equipado só com eles
             Set<Grupo> grupos = roteador.rotear(pergunta);
             boolean conversaLivre = grupos.isEmpty();
-            boolean precisaDePessoas = conversaLivre || grupos.contains(Grupo.PESSOAS) || grupos.contains(Grupo.AMBIENTE);
+            boolean precisaDePessoas = true; // as pessoas da vida do usuário entram em toda conversa: importam para a rotina e para todo o resto
             ContextoPessoalService.ContextoPessoal pessoal = precisaDePessoas ? contextoPessoal.montar() : null;
             String documentos = conversaLivre || grupos.contains(Grupo.CONHECIMENTO) ? contextoDosDocumentos(pergunta) : null;
             String sistema = montador.montar(grupos, new MontadorDePrompt.Contexto(
@@ -201,10 +203,13 @@ public class JarvisApplicationService {
         }
     }
 
-    private static String notaParaOModelo(Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem, String anotado) {
+    private static String notaParaOModelo(Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem,
+                                          Optional<String> nomeConhecido, String anotado) {
         StringBuilder nota = new StringBuilder();
         if (quem.isPresent()) {
-            nota.append(quem.get().falante() == com.jarvis.domain.ambiente.Falante.OUTRO
+            nota.append(nomeConhecido.isPresent()
+                    ? "\n(Quem falou: " + nomeConhecido.get() + ", uma pessoa que você já conhece pela voz; trate-a pelo nome.)"
+                    : quem.get().falante() == com.jarvis.domain.ambiente.Falante.OUTRO
                     ? "\n(Quem falou: uma voz que não reconheço como a do dono; se disser o nome, o Jarvis registra a voz sozinho.)"
                     : "\n(Quem falou: o dono, voz reconhecida.)");
         }

@@ -126,7 +126,8 @@ public record JarvisProperties(
             @DefaultValue("false") boolean iniciarLigada,
             @DefaultValue("data/privado/ciclos.json") String ciclos,
             @DefaultValue("data/privado/voz-usuario.json") String vozDoUsuario,
-            @DefaultValue("1") int silencioSegundos) {
+            @DefaultValue("1") int silencioSegundos,
+            @DefaultValue("data/privado/vozes-conhecidas.json") String vozesConhecidas) {
     }
 
     /** Documentos do usuário (RAG). */

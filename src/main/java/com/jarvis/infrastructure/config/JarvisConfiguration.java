@@ -474,10 +474,12 @@ public class JarvisConfiguration {
                                                 SeletorDeProvedor<SpeechToText> seletorOuvido,
                                                 @Qualifier("ambienteExecutor") ThreadPoolExecutor executor,
                                                 Clock clock, JarvisProperties propriedades, DiarioDeConversas diario,
-                                                @Qualifier("agendadorDeVoz") ScheduledExecutorService agendador) {
+                                                @Qualifier("agendadorDeVoz") ScheduledExecutorService agendador, ObjectMapper mapper) {
         EscutaAmbienteService escuta = new EscutaAmbienteService(captura, transcritor, leitor, perfil, perfilRepository, ciclos,
                 ciclosRepository, pessoas, () -> seletorOuvido.ativo().gratuitoLocal(),
                 propriedades.ambiente().permitida(), propriedades.pessoas().bloquearDadosSensiveis(), executor, clock, diario);
+        escuta.usarVozesConhecidas(new com.jarvis.domain.ambiente.VozesConhecidas(
+                new com.jarvis.infrastructure.persistence.json.JsonVozesConhecidasRepository(mapper, Path.of(propriedades.ambiente().vozesConhecidas()))));
         escuta.usarComandoPorVoz(new ComandoPorVoz(agendador, clock, Duration.ofSeconds(propriedades.ambiente().silencioSegundos())));
         return escuta;
     }
