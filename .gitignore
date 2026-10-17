@@ -16,6 +16,8 @@ jarvis-ambiente-*.wav
 /tools/
 data/privado/
 data/temporarios/
+treino/dados/
+treino/saida/
 
 # Backups dos dados pessoais
 /backups/

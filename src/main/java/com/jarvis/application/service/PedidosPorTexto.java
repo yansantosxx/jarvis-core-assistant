@@ -44,6 +44,26 @@ final class PedidosPorTexto {
                     + "d[óo]lar|bitcoin|selic|not[íi]cias?|quem\\s+ganhou|em\\s+que\\s+(?:lugar|posi[çc][ãa]o)\\s+est[áa]|tabela\\s+d[oa]"
                     + "|20(?:2[5-9]|3\\d)|mais\\s+vendid\\p{L}*|tend[êe]ncias?|em\\s+alta|lan[çc]amentos?|quanto\\s+custa|pre[çc]o\\s+d[oea]s?)(?![\\p{L}])");
 
+    private static final Pattern RESPOSTA_BOA = Pattern.compile(
+            "(?iu)(?:(?:essa|esta)\\s+resposta\\s+(?:foi|est[áa]|t[áa]|ficou)\\s+(?:muito\\s+)?(?:boa|[óo]tima|certa|correta|perfeita)"
+                    + "|(?:guarda|guardar|salva|salvar|marca|marcar)\\s+(?:essa|esta)\\s+(?:resposta\\s+)?(?:como\\s+(?:exemplo|boa|certa)))");
+    private static final Pattern RESPOSTA_CERTA = Pattern.compile(
+            "(?iu)^[\\s,.:;-]*(?:(?:a\\s+)?resposta\\s+(?:certa|correta)|o\\s+(?:certo|correto))(?:\\s+(?:seria|era|[ée]))?\\s*[:,-]\\s*(.{10,})$");
+
+    /** "Essa resposta foi boa" / "guarda essa resposta como exemplo": aprova a última resposta para o treino. */
+    static boolean aprovaARespostaAnterior(String pergunta) {
+        return pergunta != null && pergunta.length() < 120 && RESPOSTA_BOA.matcher(pergunta).find();
+    }
+
+    /** "A resposta certa seria: ...": o que o usuário dita como resposta correta à última pergunta. */
+    static Optional<String> respostaCertaDitada(String pergunta) {
+        if (pergunta == null) {
+            return Optional.empty();
+        }
+        Matcher m = RESPOSTA_CERTA.matcher(pergunta.replaceFirst(INICIO_CHAMADA, "").strip());
+        return m.find() ? Optional.of(m.group(1).strip()) : Optional.empty();
+    }
+
     private PedidosPorTexto() {
     }
 

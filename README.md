@@ -71,7 +71,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 17 | Agentes nativos (Pesquisa, Casa e Agenda, Memória e Pessoas) com Coordenador | Concluída (nunca rodou com o modelo real) |
 | 18 | Identificação de quem fala (dono, pessoas apresentadas, desconhecidos) também no botão Falar | Concluída (só com vozes sintéticas) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **511 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **514 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -360,6 +360,10 @@ Além do General com Tenentes (um modelo com grupos de ferramentas), pedidos que
 - O reconhecimento às vezes escreve o nome errado ("já avisou", "Jarves"). Há uma dica ao Whisper (`jarvis.ouvido.dica`) e um corretor que troca essas variantes por "Jarvis".
 - Marcações que o Whisper escreve para ruído ("[Som de futebol]", "(música)") não contam como fala: não estendem o pedido nem entram nele. Mesmo com barulho ao fundo, o pedido sai no máximo 25 s depois do chamado. Se o envio demora, veja antes se o Whisper está na CPU: o log do `whisper-server` mostra `CUDA` quando usa a placa; sem isso, rode `scripts\instalar-local.ps1` de novo (troca para a versão CUDA).
 - **Ainda não verificado de verdade**: a detecção de silêncio e o chamado por voz foram testados com sons sintéticos e relógios de teste, não com o seu microfone.
+
+## Ajuste fino do modelo (treino)
+
+Você pode treinar um modelo pequeno com exemplos **seus**, sem enviar nada para fora. Diga ao Jarvis *"essa resposta foi boa"* (guarda o par pergunta e resposta) ou *"a resposta certa seria: ..."* (guarda a sua correção) em `data/privado/treino.jsonl`. Nada é guardado sem você mandar. Depois `treino/preparar.py` separa treino e validação e `treino/treinar.py` faz o QLoRA com o Unsloth. O passo a passo, as boas práticas e os limites estão em `treino/LEIA-ME.md`. **Testado:** a coleta e o `preparar.py`. **Nunca executado:** o `treinar.py` (sem placa de vídeo no ambiente de desenvolvimento). Ajuste fino molda estilo e formato; não substitui um modelo maior.
 
 ## Lembretes e hábitos (Tenente Lembretes)
 

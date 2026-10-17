@@ -65,6 +65,17 @@ class PedidosPorTextoTest {
     }
 
     @Test
+    void entendeAprovarOuCorrigirARespostaParaOTreino() {
+        assertTrue(PedidosPorTexto.aprovaARespostaAnterior("Jarvis, essa resposta foi boa"));
+        assertTrue(PedidosPorTexto.aprovaARespostaAnterior("guarda essa resposta como exemplo"));
+        assertFalse(PedidosPorTexto.aprovaARespostaAnterior("a resposta da prova foi boa para mim, mas explique o capítulo cinco com calma e detalhes completos do tema"));
+        assertEquals(Optional.of("O próximo jogo é no domingo às 16h."),
+                PedidosPorTexto.respostaCertaDitada("Jarvis, a resposta certa seria: O próximo jogo é no domingo às 16h."));
+        assertEquals(Optional.of("Anotado e confirmado em uma frase."), PedidosPorTexto.respostaCertaDitada("o certo era: Anotado e confirmado em uma frase."));
+        assertTrue(PedidosPorTexto.respostaCertaDitada("o certo é estudar").isEmpty());
+    }
+
+    @Test
     void ignoraASegundaTarefaDoPedido() {
         assertEquals(Optional.of("quando que é o próximo jogo do Santos Football Club no Campeonato Brasileiro"),
                 PedidosPorTexto.consultaImplicita(

@@ -64,6 +64,12 @@ public class JarvisApplicationService {
     private final com.jarvis.infrastructure.web.ServicoDeWeb web;
     private final com.jarvis.infrastructure.web.PesquisadorPersistente pesquisador;
     private final com.jarvis.domain.agente.Coordenador coordenador;
+    private final ExemplosDeTreino exemplos;
+    /** O último par pergunta/resposta (e os assuntos) que o usuário pode aprovar ou corrigir para o treino. */
+    private volatile UltimoTurno ultimoTurno;
+
+    private record UltimoTurno(String pergunta, String resposta, java.util.List<String> grupos) {
+    }
     /** A última pergunta de assunto próprio: "pesquisa isso" depois dela pesquisa essa pergunta. */
     private volatile String perguntaAnterior = "";
     /** Quem quer saber em que passo o Jarvis está (a interface mostra "pesquisando na web..."). */
@@ -79,7 +85,8 @@ public class JarvisApplicationService {
                                     RegistroDeImpedimentos impedimentos, CatalogoDeVozes vozes,
                                     HabitosDeUso habitos, FonteDeAvisos avisos,
                                     com.jarvis.infrastructure.web.ServicoDeWeb web,
-                                    com.jarvis.domain.agente.Coordenador coordenador) {
+                                    com.jarvis.domain.agente.Coordenador coordenador, ExemplosDeTreino exemplos) {
+        this.exemplos = exemplos;
         this.web = web;
         this.coordenador = coordenador;
         this.pesquisador = new com.jarvis.infrastructure.web.PesquisadorPersistente(web);
@@ -115,6 +122,11 @@ public class JarvisApplicationService {
         Optional<String> resposta = comandosRapidos.interpretar(pergunta);
         if (resposta.isPresent()) {
             return resposta.get();
+        }
+        // aprovar ou corrigir a última resposta para o treino futuro: não passa pelo modelo e só guarda se você mandar
+        Optional<String> treino = tratarExemploDeTreino(pergunta);
+        if (treino.isPresent()) {
+            return treino.get();
         }
         // quem fez o chamado por voz (se foi por voz): o dono, ou uma voz desconhecida que pode se apresentar
         Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem =
@@ -213,6 +225,7 @@ public class JarvisApplicationService {
                 return "Não consegui fazer isso: " + motivo + ", então nada foi feito. " + passo;
             }
             lembrarPergunta(pergunta);
+            ultimoTurno = new UltimoTurno(pergunta, texto, grupos.stream().map(Enum::name).sorted().toList());
             diario.registrarMensagemDoUsuario(pergunta); // palavras-chave em disco; nunca falha
             registrarHabito(grupos);
             return texto;
@@ -349,6 +362,25 @@ public class JarvisApplicationService {
             nota.append("\n(O Jarvis já anotou isso na memória automaticamente; apenas confirme em uma frase, sem chamar ferramenta de memória.)");
         }
         return nota.toString();
+    }
+
+    private Optional<String> tratarExemploDeTreino(String pergunta) {
+        boolean aprova = PedidosPorTexto.aprovaARespostaAnterior(pergunta);
+        Optional<String> certa = aprova ? Optional.empty() : PedidosPorTexto.respostaCertaDitada(pergunta);
+        if (!aprova && certa.isEmpty()) {
+            return Optional.empty();
+        }
+        UltimoTurno turno = ultimoTurno;
+        if (turno == null) {
+            return Optional.of("Ainda não tenho uma resposta minha para guardar como exemplo. Pergunte alguma coisa primeiro.");
+        }
+        try {
+            int total = exemplos.guardar(turno.pergunta(), certa.orElse(turno.resposta()), turno.grupos(), aprova ? "boa" : "corrigida");
+            return Optional.of("Guardei como exemplo " + (aprova ? "a resposta" : "a sua correção") + ", só neste computador. Já são " + total
+                    + (total == 1 ? " exemplo" : " exemplos") + " (para um ajuste fino, o ideal são de 200 a 500 bons).");
+        } catch (RuntimeException e) {
+            return Optional.of("Não consegui guardar o exemplo: " + e.getMessage());
+        }
     }
 
     /** Tira o bloco {@code <think>...</think>} que modelos com raciocínio (qwen3) às vezes deixam no texto. */
