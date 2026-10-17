@@ -48,8 +48,75 @@ public class PiperTextToSpeech implements TextToSpeech {
         return this;
     }
 
+    private static final int TAMANHO_MAXIMO_DO_TRECHO = 220;
+
+    /**
+     * Fala textos longos em trechos de até {@value #TAMANHO_MAXIMO_DO_TRECHO} caracteres (quebrados no fim das frases):
+     * o Piper cai com "bad allocation" em textos grandes, e um trecho que falha é tentado de novo uma vez.
+     */
     @Override
     public AudioFala sintetizar(String texto) {
+        List<String> trechos = dividir(texto);
+        if (trechos.size() <= 1) {
+            return sintetizarComUmaNovaTentativa(texto);
+        }
+        java.io.ByteArrayOutputStream junto = new java.io.ByteArrayOutputStream();
+        int taxa = 0;
+        for (String trecho : trechos) {
+            AudioFala parte = sintetizarComUmaNovaTentativa(trecho);
+            taxa = parte.taxaDeAmostragemHz();
+            junto.writeBytes(parte.pcm());
+            junto.writeBytes(new byte[taxa / 8 * 2]);   // ~125 ms de pausa entre os trechos
+        }
+        return new AudioFala(junto.toByteArray(), taxa);
+    }
+
+    private AudioFala sintetizarComUmaNovaTentativa(String texto) {
+        try {
+            return sintetizarUmTrecho(texto);
+        } catch (FalhaDeVozException e) {
+            if (e.getMessage() != null && e.getMessage().contains("terminou com erro")) {
+                return sintetizarUmTrecho(texto);
+            }
+            throw e;
+        }
+    }
+
+    /** Quebra no fim das frases; frase maior que o limite é quebrada em vírgulas ou espaços. Visível para teste. */
+    static List<String> dividir(String texto) {
+        List<String> saida = new java.util.ArrayList<>();
+        StringBuilder atual = new StringBuilder();
+        for (String frase : texto.strip().split("(?<=[.!?…;:])\\s+")) {
+            while (frase.length() > TAMANHO_MAXIMO_DO_TRECHO) {
+                int corte = frase.lastIndexOf(", ", TAMANHO_MAXIMO_DO_TRECHO);
+                if (corte < 40) {
+                    corte = frase.lastIndexOf(' ', TAMANHO_MAXIMO_DO_TRECHO);
+                }
+                if (corte < 40) {
+                    corte = TAMANHO_MAXIMO_DO_TRECHO;
+                }
+                if (atual.length() > 0) {
+                    saida.add(atual.toString());
+                    atual.setLength(0);
+                }
+                saida.add(frase.substring(0, corte + 1).strip());
+                frase = frase.substring(corte + 1).strip();
+            }
+            if (atual.length() + frase.length() + 1 > TAMANHO_MAXIMO_DO_TRECHO && atual.length() > 0) {
+                saida.add(atual.toString());
+                atual.setLength(0);
+            }
+            if (!frase.isEmpty()) {
+                atual.append(atual.length() > 0 ? " " : "").append(frase);
+            }
+        }
+        if (atual.length() > 0) {
+            saida.add(atual.toString());
+        }
+        return saida;
+    }
+
+    private AudioFala sintetizarUmTrecho(String texto) {
         Path modelo = modeloAtual.get();
         if (!Files.isRegularFile(executavel)) {
             throw new FalhaDeVozException("Piper não encontrado em " + executavel + ". Veja 'Como instalar' no README.");

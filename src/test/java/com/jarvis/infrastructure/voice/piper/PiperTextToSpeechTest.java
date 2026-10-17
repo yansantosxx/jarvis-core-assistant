@@ -121,4 +121,28 @@ class PiperTextToSpeechTest {
         assertEquals(19845, grave.taxaDeAmostragemHz());
         assertTrue(Files.readString(argumentos).contains("--length_scale 0.900"), Files.readString(argumentos));
     }
+
+    @Test
+    void textoLongoViraTrechosCurtosNoFimDasFrases() {
+        String frase = "Esta é uma frase de tamanho médio para o teste do Piper.";
+        String texto = (frase + " ").repeat(12).strip();
+
+        java.util.List<String> trechos = PiperTextToSpeech.dividir(texto);
+
+        org.junit.jupiter.api.Assertions.assertTrue(trechos.size() > 1);
+        for (String t : trechos) {
+            org.junit.jupiter.api.Assertions.assertTrue(t.length() <= 220, t.length() + "");
+            org.junit.jupiter.api.Assertions.assertTrue(t.endsWith("."), t);
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(1, PiperTextToSpeech.dividir("Oi, tudo bem?").size());
+    }
+
+    @Test
+    void fraseGigantesSemPontuacaoTambemEQuebrada() {
+        String texto = "palavra ".repeat(120).strip();
+
+        for (String t : PiperTextToSpeech.dividir(texto)) {
+            org.junit.jupiter.api.Assertions.assertTrue(t.length() <= 221, t.length() + "");
+        }
+    }
 }

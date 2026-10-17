@@ -588,7 +588,7 @@ public class MainController {
             case OCIOSO -> "clique na tela para falar";
             case GRAVANDO -> "ouvindo... clique para enviar";
             case PROCESSANDO -> progressoAtual != null ? progressoAtual.toLowerCase() : "pensando...";
-            case FALANDO -> "respondendo... clique para interromper";
+            case FALANDO -> "respondendo...";
         });
     }
 
@@ -633,9 +633,8 @@ public class MainController {
                 }
             }
             case GRAVANDO -> pararGravacaoETranscrever();
-            case FALANDO -> servico.interromperFala();
-            case PROCESSANDO -> {
-                // pensando: nada a fazer
+            case FALANDO, PROCESSANDO -> {
+                // respondendo ou pensando: o clique não corta a resposta (ela termina sozinha)
             }
         }
     }
