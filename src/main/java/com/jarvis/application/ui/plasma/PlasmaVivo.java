@@ -58,6 +58,11 @@ public final class PlasmaVivo {
     private static final float[] INTENSIDADE = {0.92f, 1.00f, 1.10f, 1.18f};
     private static final float[] GAMA = {1.30f, 1.05f, 0.95f, 0.85f};
 
+    // Buraco negro por modo: raio do horizonte, atraso do tempo perto dele (em radianos de fase) e giro do espaço
+    private static final float[] HORIZONTE = {0.125f, 0.145f, 0.185f, 0.140f};
+    private static final float[] ATRASO = {5.0f, 6.5f, 10.0f, 6.0f};
+    private static final float[] GIRO = {1.1f, 1.5f, 2.6f, 1.7f};
+
     // Paletas: sombra, médio, claro, brilho (RGB 0..255). A cor de cada modo é a mesma; só a intensidade e o gradiente variam.
     private static final float[][][] PALETAS = {
             {{1, 3, 12}, {8, 62, 175}, {40, 185, 255}, {215, 246, 255}},      // OCIOSO: azul profundo e ciano
@@ -81,6 +86,9 @@ public final class PlasmaVivo {
     private float agitacaoAtual = AGITACAO[0];
     private float intensidadeAtual = INTENSIDADE[0];
     private float gamaAtual = GAMA[0];
+    private float horizonteAtual = HORIZONTE[0];
+    private float atrasoAtual = ATRASO[0];
+    private float giroAtual = GIRO[0];
     private float cursorAlvoX;
     private float cursorAlvoY;
     private float cursorX;
@@ -183,6 +191,27 @@ public final class PlasmaVivo {
         return 0.14f * cos(fase * 0.23f) + 0.08f * sen(fase * 0.41f) + 0.10f * cursorY * presenca;
     }
 
+    /** Posição do buraco negro: gira devagar em volta do coração da massa e às vezes passa por cima dela. */
+    private float buracoX() {
+        return coracaoX() + aspecto() * 0.34f * cos(fase * 0.058f + 0.4f);
+    }
+
+    private float buracoY() {
+        return coracaoY() + 0.30f * sen(fase * 0.075f + 1.1f);
+    }
+
+    /** Centro do buraco negro, em pixels do quadro (para testes e para quem quiser desenhar algo em volta). */
+    public int[] pixelDoBuraco() {
+        float px = (buracoX() / aspecto() + 1f) / 2f * largura;
+        float py = (buracoY() + 1f) / 2f * altura;
+        return new int[]{Math.round(px), Math.round(py)};
+    }
+
+    /** Raio do horizonte de eventos (em unidades de tela, -1 a 1 na altura); cresce um pouco com a voz. */
+    public float raioDoHorizonte() {
+        return horizonteAtual * (1f + 0.22f * nivel);
+    }
+
     public void avancar(double dtSegundos) {
         float dt = (float) Math.max(0, Math.min(0.25, dtSegundos));
         tempo += dt;
@@ -198,6 +227,9 @@ public final class PlasmaVivo {
         agitacaoAtual += (AGITACAO[m] - agitacaoAtual) * suave;
         intensidadeAtual += (INTENSIDADE[m] - intensidadeAtual) * suave;
         gamaAtual += (GAMA[m] - gamaAtual) * suave;
+        horizonteAtual += (HORIZONTE[m] - horizonteAtual) * suave;
+        atrasoAtual += (ATRASO[m] - atrasoAtual) * suave;
+        giroAtual += (GIRO[m] - giroAtual) * suave;
         fase += dt * (velocidadeAtual + 1.8f * nivel);
 
         float segue = Math.min(1f, dt * 6f);
@@ -260,6 +292,12 @@ public final class PlasmaVivo {
         final float pres = presenca;
         final float respiracao = 1f + 0.12f * sen(f * 1.1f) + 0.22f * niv;
         final float quarta = 1.4f * sen(f * 0.21f) + 0.8f * sen(f * 0.13f + 2f);   // a "quarta coordenada" da fatia
+        final float bx = buracoX();
+        final float by = buracoY();
+        final float horiz = raioDoHorizonte();
+        final float horiz2 = horiz * horiz;
+        final float giro = giroAtual;
+        final float atraso = atrasoAtual + 2.2f * sen(f * 0.19f);
         final int nResp = respingos;
         final float[] rx = rX.clone();
         final float[] ry = rY.clone();
@@ -282,8 +320,26 @@ public final class PlasmaVivo {
             final int linha = py * w;
             for (int px = 0; px < w; px++) {
                 final float wx = ((px + 0.5f) / w * 2f - 1f) * asp;
-                float x = wx * 1.15f;
-                float y = wy * 1.15f;
+                // Buraco negro: a luz faz a curva (o ponto visto vem de mais perto do centro), o espaço gira e o tempo atrasa
+                float bxo = wx - bx;
+                float byo = wy - by;
+                float r2 = bxo * bxo + byo * byo + 1e-5f;
+                float rb = (float) Math.sqrt(r2);
+                float lente = 1f - horiz2 / (r2 + 0.004f);
+                lente = lente < -0.6f ? -0.6f : lente;
+                float proximo = horiz / (rb + 0.05f);                      // 1 no horizonte, tende a 0 longe
+                float torcao = giro * (float) Math.pow(proximo, 1.25f) * (1f + 0.6f * sen(f * 0.37f)) + 0.35f * proximo * sen(f * 0.21f);
+                float ct = cos(torcao);
+                float st = sen(torcao);
+                float lx0 = (bxo * ct - byo * st) * lente;
+                float ly0 = (bxo * st + byo * ct) * lente;
+                float sx = bx + lx0;                                   // onde esse pixel realmente olha, depois de curvar
+                float sy = by + ly0;
+                float dilatacao = proximo > 1f ? 1f : proximo;
+                float fl = f - atraso * dilatacao * dilatacao;         // tempo atrasado: perto do horizonte vê-se o passado
+
+                float x = sx * 1.15f;
+                float y = sy * 1.15f;
 
                 // O cursor puxa o campo para perto dele
                 float gx = curX - wx;
@@ -311,13 +367,13 @@ public final class PlasmaVivo {
                 for (int i = 0; i < DOBRAS; i++) {
                     float gx2 = x * rc[i] - y * rs[i];
                     float gy2 = x * rs[i] + y * rc[i];
-                    x = gx2 + a * sen(gy2 * (1.4f + 0.8f * i) + f * (0.50f + 0.17f * i) + i * 1.3f + quarta);
-                    y = gy2 + a * sen(gx2 * (1.6f + 0.7f * i) - f * (0.40f + 0.13f * i) + i * 2.1f - quarta);
+                    x = gx2 + a * sen(gy2 * (1.4f + 0.8f * i) + fl * (0.50f + 0.17f * i) + i * 1.3f + quarta);
+                    y = gy2 + a * sen(gx2 * (1.6f + 0.7f * i) - fl * (0.40f + 0.13f * i) + i * 2.1f - quarta);
                     a *= 0.72f;
                 }
 
-                float dx = wx - cx;
-                float dy = wy - cy;
+                float dx = sx - cx;
+                float dy = sy - cy;
 
                 // Contorno irregular que se deforma sozinho: a massa não tem formato definido
                 float ang = angulo(dy, dx);
@@ -333,8 +389,8 @@ public final class PlasmaVivo {
                 envelope = envelope * envelope * (3f - 2f * envelope);
 
                 // Padrão interno: fios de energia sobre uma névoa mais suave
-                float soma = (sen(x * 2.6f + f * 0.7f) + sen(y * 3.1f - f * 0.55f)
-                        + sen((x + y) * 2.0f + f * 0.4f) + sen(rho * 5.0f - f * 1.2f - 2f * niv)) * 0.25f;
+                float soma = (sen(x * 2.6f + fl * 0.7f) + sen(y * 3.1f - fl * 0.55f)
+                        + sen((x + y) * 2.0f + fl * 0.4f) + sen(rho * 5.0f - fl * 1.2f - 2f * niv)) * 0.25f;
                 float veia = 1f - Math.abs(soma);
                 veia = veia * veia * veia;
                 float nevoa = 0.5f + 0.5f * soma;
@@ -344,6 +400,17 @@ public final class PlasmaVivo {
                 float nucleo = (float) Math.exp(-(rho * rho) * 3.2f / respiracao);
                 float d = envelope * (0.22f + 0.95f * padrao) + 0.40f * nucleo * (0.5f + 0.5f * padrao)
                         + 0.30f * brilhoDeRespingo * (0.4f + envelope) + 0.05f * veia * (1f - envelope) * (1f - envelope);
+
+                // Anel de fótons (a luz que dá a volta), disco de acreção girando (mais claro de um lado) e o horizonte: preto absoluto
+                float angB = angulo(byo, bxo);
+                float foton = (float) Math.exp(-Math.abs(rb - horiz * 1.22f) * (95f / (horiz * 8f)));
+                float disco = (float) Math.exp(-((rb - horiz * 2.1f) * (rb - horiz * 2.1f)) / (horiz2 * 0.9f))
+                        * (0.45f + 0.55f * sen(3f * angB - f * 2.4f + 5f * proximo))
+                        * (0.70f + 0.30f * cos(angB - 0.7f));
+                d += 0.95f * foton + 0.55f * disco * (0.5f + padrao);
+                float borda = (rb - horiz * 0.97f) / (horiz * 0.10f);
+                borda = borda < 0f ? 0f : (borda > 1f ? 1f : borda);
+                d *= borda * borda * (3f - 2f * borda);
                 campoLocal[linha + px] = d;
             }
         });

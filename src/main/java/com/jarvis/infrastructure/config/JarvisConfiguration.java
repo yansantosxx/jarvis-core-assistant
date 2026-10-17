@@ -46,6 +46,8 @@ import com.jarvis.infrastructure.tool.TenenteFinancasTools;
 import com.jarvis.infrastructure.tool.TenenteWebTools;
 import com.jarvis.infrastructure.tool.TenenteLembretesTools;
 import com.jarvis.domain.ambiente.ComandoPorVoz;
+import com.jarvis.domain.agente.Agente;
+import com.jarvis.domain.agente.Coordenador;
 import com.jarvis.domain.general.FabricaDeGenerais;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
@@ -154,6 +156,38 @@ public class JarvisConfiguration {
                                         TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
                                         TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteWebTools web,
                                         PonteMcp ponte) {
+        return new FabricaDeGeneraisLangChain(modelo, memoria,
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, web),
+                ponte::provedor);
+    }
+
+    /**
+     * O coordenador dos agentes (Pesquisa, Casa e Agenda, Memória e Pessoas). Cada agente tem a sua própria fábrica
+     * com uma memória curta só dele, para vários poderem trabalhar ao mesmo tempo sem embaralhar a conversa.
+     */
+    @Bean
+    Coordenador coordenador(ChatModel modelo, FabricaDeGenerais fabricaPrincipal,
+                            TenenteAgendaTools agenda, TenenteDemandasTools demandas,
+                            TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
+                            TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
+                            TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
+                            TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteWebTools web,
+                            PonteMcp ponte, @Qualifier("jarvisExecutor") ExecutorService executor) {
+        Map<Grupo, Object> ferramentas =
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, web);
+        Map<Agente, FabricaDeGenerais> fabricas = new EnumMap<>(Agente.class);
+        for (Agente agente : Agente.values()) {
+            fabricas.put(agente, new FabricaDeGeneraisLangChain(modelo, MessageWindowChatMemory.withMaxMessages(8), ferramentas, ponte::provedor));
+        }
+        return new Coordenador(fabricas::get, fabricaPrincipal, executor);
+    }
+
+    private static Map<Grupo, Object> ferramentasDosTenentes(TenenteAgendaTools agenda, TenenteDemandasTools demandas,
+                                                             TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
+                                                             TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
+                                                             TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
+                                                             TenenteArquivosTools arquivos, TenenteFinancasTools financas,
+                                                             TenenteWebTools web) {
         Map<Grupo, Object> ferramentas = new EnumMap<>(Grupo.class);
         ferramentas.put(Grupo.AGENDA, agenda);
         ferramentas.put(Grupo.DEMANDAS, demandas);
@@ -166,7 +200,7 @@ public class JarvisConfiguration {
         ferramentas.put(Grupo.ARQUIVOS, arquivos);
         ferramentas.put(Grupo.FINANCAS, financas);
         ferramentas.put(Grupo.WEB, web);
-        return new FabricaDeGeneraisLangChain(modelo, memoria, ferramentas, ponte::provedor);
+        return ferramentas;
     }
 
     // --- Lembretes, hábitos, arquivos, finanças e pontes MCP -----------------------------------

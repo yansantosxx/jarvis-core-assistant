@@ -15,7 +15,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="com.jarvis.application.ui.MainController" styleClass="root-pane">
+           fx:controller="com.jarvis.application.ui.MainController" fx:id="raiz" styleClass="root-pane">
 
     <!-- O ser vivo ocupa a tela inteira -->
     <PlasmaView fx:id="plasma"/>
@@ -33,16 +33,16 @@
                         </VBox>
                     </graphic>
                 </Button>
-                <VBox spacing="1" pickOnBounds="false">
+                <VBox fx:id="tituloBox" spacing="1" pickOnBounds="false">
                     <Label text="J.A.R.V.I.S." styleClass="title"/>
                     <Label fx:id="statusLabel" text="Pronto" styleClass="status"/>
                 </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Label fx:id="resumoLabel" text="" styleClass="resumo"/>
+                <Label fx:id="resumoLabel" text="" styleClass="resumo" managed="false" visible="false"/>
             </HBox>
         </top>
         <bottom>
-            <VBox alignment="BOTTOM_CENTER" spacing="12" styleClass="rodape" pickOnBounds="false"
+            <VBox fx:id="rodape" alignment="BOTTOM_CENTER" spacing="12" styleClass="rodape" pickOnBounds="false"
                   maxWidth="820" BorderPane.alignment="BOTTOM_CENTER">
                 <ScrollPane fx:id="chatScroll" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="NEVER"
                             styleClass="chat-rolagem" maxHeight="330">
@@ -58,6 +58,14 @@
             </VBox>
         </bottom>
     </BorderPane>
+
+    <!-- Aviso passageiro (modo sem escrita): some sozinho -->
+    <Label fx:id="avisoLabel" styleClass="aviso" wrapText="true" maxWidth="620" mouseTransparent="true"
+           StackPane.alignment="BOTTOM_CENTER" visible="false">
+        <StackPane.margin>
+            <Insets bottom="46"/>
+        </StackPane.margin>
+    </Label>
 
     <!-- Menu das três linhas: configurações recolhidas -->
     <ScrollPane fx:id="menuPanel" fitToWidth="true" hbarPolicy="NEVER" styleClass="painel-menu"
@@ -76,6 +84,11 @@
             <Label text="Vozes do Piper instaladas. Ao escolher, ele diz uma frase de teste."
                    styleClass="painel-ajuda" wrapText="true"/>
             <ComboBox fx:id="vozCombo" onAction="#onEscolherVoz" maxWidth="Infinity"/>
+            <Label text="PROMPT E CONVERSA" styleClass="painel-titulo"/>
+            <Label text="Por padrão não há texto: clique na tela, fale e fique 1 segundo em silêncio para enviar. Ligue para ver o campo de digitação e o histórico."
+                   styleClass="painel-ajuda" wrapText="true"/>
+            <Button fx:id="textoButton" text="Prompt e conversa: desligado" onAction="#onAlternarTexto"
+                    styleClass="secundario" maxWidth="Infinity"/>
             <Label text="ESCUTA AMBIENTE" styleClass="painel-titulo"/>
             <Label text="Microfone aberto para você chamar por voz: &quot;Jarvis, ...&quot;. Só com o ouvido local; o áudio nunca sai do computador."
                    styleClass="painel-ajuda" wrapText="true"/>

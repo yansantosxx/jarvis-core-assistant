@@ -1,12 +1,14 @@
 # Jarvis Core Assistant
 
-Assistente desktop em Java no estilo "Jarvis". Um **General Jarvis** (orquestrador) conversa com você e delega o trabalho a **Tenentes** especialistas (GitHub, Agenda e Demandas). A interface é de ficção científica: um **ser de plasma vivo que ocupa a tela inteira**, muda de cor e de ritmo conforme o que o Jarvis está fazendo, **flutua no escuro como uma massa de energia sem forma, solta respingos com a sua voz e com a voz dele** e **segue o cursor** do mouse. As configurações ficam num menu de três linhas; a conversa aparece em balões e o prompt é uma cápsula.
+Assistente desktop em Java no estilo "Jarvis". Um **General Jarvis** (orquestrador) conversa com você e delega o trabalho a **Tenentes** especialistas (GitHub, Agenda e Demandas). A interface é de ficção científica: um **ser de plasma vivo que ocupa a tela inteira**, muda de cor e de ritmo conforme o que o Jarvis está fazendo, **flutua no escuro como uma massa de energia sem forma, solta respingos com a sua voz e com a voz dele** e **segue o cursor** do mouse. As configurações ficam num menu de três linhas. **Por padrão não há texto na tela: clique em qualquer lugar e fale** (1 segundo de silêncio envia; outro clique também; um clique enquanto ele fala o interrompe). O prompt e a conversa em balões voltam no menu, em *Prompt e conversa*.
 
 O padrão é **100% gratuito e local**: cérebro no Ollama, ouvido no whisper.cpp e voz no Piper. Nada de chave de API para abrir o app. Quando quiser, você acende outra lâmpada (Claude, Groq, OpenAI, ElevenLabs) pelo painel da própria interface.
 
 > **Sobre a imagem deste README.** É uma renderização do motor do plasma (`PlasmaVivo`) em quatro estados, não uma captura de tela do JavaFX. O layout (menu, balões, cápsula) nunca foi aberto no ambiente de desenvolvimento: a aparência real você confere ao rodar. As demais imagens em `docs/imagens` são do visual anterior.
 
 ## Como a interface funciona
+
+Um **buraco negro** orbita a massa e entorta o espaço e o tempo à sua volta: a luz faz a curva e a massa se enrola no horizonte, o tempo atrasa perto dele (o que se vê ali é o passado da massa), um anel de luz marca a borda e o horizonte é preto absoluto. Ele cresce quando o Jarvis fala e fica mais fundo quando pensa.
 
 O plasma muda conforme o estado do Jarvis:
 
@@ -63,7 +65,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 13 | Pontes MCP | Concluída, **a mais incerta**: usa a biblioteca MCP por reflexão e nunca falou com um servidor MCP real |
 | 14 | Finanças | Concluída (código e testes; nunca rodou de verdade) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **494 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **501 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -326,6 +328,20 @@ Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas.
 3. **Janela de contexto de verdade.** O padrão do Ollama é uma janela pequena que corta o prompt em silêncio. O Jarvis pede `num_ctx` de 8192 (`jarvis.cerebro.ollama.contexto`) e temperatura 0,2. Uso de VRAM com isso é modesto para a sua RTX 4060 Ti.
 
 **O que isso não garante:** o roteador e a montagem do prompt têm testes; o comportamento do `llama3.1:8b` com eles **não foi testado** (o ambiente de desenvolvimento não roda o Ollama). Se ele ainda errar, o caminho barato é um modelo local melhor em ferramentas (por exemplo `qwen2.5:7b` ou `qwen3:8b`, via `JARVIS_OLLAMA_MODEL`; sugestão minha, não medida), e só em último caso Claude ou Groq (aí os dados de pessoas ficam ocultos, a menos que você libere).
+
+## Agentes
+
+Além do General com Tenentes (um modelo com grupos de ferramentas), pedidos que tocam em **mais de um assunto** passam por agentes especialistas, coordenados:
+
+| Agente | Cuida de |
+|---|---|
+| **Pesquisa** | a web: lê várias páginas e entrega o dado exato (o `PesquisadorPersistente` faz a leitura; o agente resume o relatório) |
+| **Casa e Agenda** | agenda, lembretes, ambiente, demandas, finanças, arquivos, GitHub e pontes externas |
+| **Memória e Pessoas** | memória, pessoas da sua vida e documentos |
+
+O **Coordenador** decide: um assunto só = resposta direta (mais rápida). Dois ou mais = os agentes independentes trabalham **ao mesmo tempo** (Pesquisa e Memória e Pessoas), a Casa e Agenda **espera** a Pesquisa (precisa do dado achado para marcar o jogo, por exemplo) e, no fim, uma chamada sem ferramentas escreve a resposta falada a partir dos relatórios. Cada agente tem memória curta própria, então não embaralham a conversa. Se um agente falha, o relatório diz o motivo e a resposta final explica com sinceridade.
+
+**Limites:** com um Ollama local numa só placa, as chamadas simultâneas ao modelo costumam ser enfileiradas (para rodar de verdade em paralelo, defina `OLLAMA_NUM_PARALLEL=2` e tenha VRAM para isso); multiagente faz mais chamadas ao modelo, então é mais lento que uma resposta direta. Nunca rodou com o llama3.1:8b real.
 
 ## Falar com o Jarvis
 

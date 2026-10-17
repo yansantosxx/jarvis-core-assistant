@@ -208,4 +208,47 @@ class PlasmaVivoTest {
         assertTrue(plasma.nivelSuave() <= 1.0);
         quadro(plasma);
     }
+
+    @Test
+    void oHorizonteDoBuracoNegroEPretoEOAnelDeLuzBrilhaPertoDele() {
+        for (PlasmaEngine.Modo modo : PlasmaEngine.Modo.values()) {
+            PlasmaVivo plasma = new PlasmaVivo(320, 180);
+            plasma.definirModo(modo);
+            for (int i = 0; i < 80; i++) {
+                plasma.avancar(1 / 30.0);
+            }
+            int[] centro = plasma.pixelDoBuraco();
+            int[] pixels = quadro(plasma);
+            int dentro = Math.max(0, Math.min(pixels.length - 1, centro[1] * 320 + centro[0]));
+            int p = pixels[dentro];
+            int brilhoCentro = (((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF)) / 3;
+            assertTrue(brilhoCentro < 10, modo + ": o horizonte devia ser preto, brilho=" + brilhoCentro);
+
+            int raioEmPixels = Math.max(2, Math.round(plasma.raioDoHorizonte() * 180f / 2f));
+            int maior = 0;
+            for (int dx = -raioEmPixels * 3; dx <= raioEmPixels * 3; dx++) {
+                int x = centro[0] + dx;
+                if (x >= 0 && x < 320 && centro[1] >= 0 && centro[1] < 180) {
+                    int q = pixels[centro[1] * 320 + x];
+                    maior = Math.max(maior, (((q >> 16) & 0xFF) + ((q >> 8) & 0xFF) + (q & 0xFF)) / 3);
+                }
+            }
+            assertTrue(maior > 60, modo + ": devia haver um anel de luz em volta do horizonte, maior brilho=" + maior);
+        }
+    }
+
+    @Test
+    void oTempoPertoDoBuracoNegroEntortaOCampoMasOQuadroSeguePreenchido() {
+        PlasmaVivo plasma = new PlasmaVivo(160, 90);
+        plasma.definirModo(PlasmaEngine.Modo.PENSANDO);
+        for (int i = 0; i < 400; i++) {
+            plasma.avancar(1 / 30.0);
+        }
+        int[] pixels = quadro(plasma);
+        Set<Integer> cores = new HashSet<>();
+        for (int p : pixels) {
+            cores.add(p);
+        }
+        assertTrue(cores.size() > 400, "o campo devia seguir rico mesmo depois de muito tempo, cores=" + cores.size());
+    }
 }

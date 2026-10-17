@@ -63,6 +63,7 @@ public class JarvisApplicationService {
     private final FonteDeAvisos avisos;
     private final com.jarvis.infrastructure.web.ServicoDeWeb web;
     private final com.jarvis.infrastructure.web.PesquisadorPersistente pesquisador;
+    private final com.jarvis.domain.agente.Coordenador coordenador;
     /** A última pergunta de assunto próprio: "pesquisa isso" depois dela pesquisa essa pergunta. */
     private volatile String perguntaAnterior = "";
 
@@ -75,8 +76,10 @@ public class JarvisApplicationService {
                                     AtenuadorDeVolume atenuador, DiarioDeConversas diario, ControleDeBackup backup,
                                     RegistroDeImpedimentos impedimentos, CatalogoDeVozes vozes,
                                     HabitosDeUso habitos, FonteDeAvisos avisos,
-                                    com.jarvis.infrastructure.web.ServicoDeWeb web) {
+                                    com.jarvis.infrastructure.web.ServicoDeWeb web,
+                                    com.jarvis.domain.agente.Coordenador coordenador) {
         this.web = web;
+        this.coordenador = coordenador;
         this.pesquisador = new com.jarvis.infrastructure.web.PesquisadorPersistente(web);
         this.habitos = habitos;
         this.avisos = avisos;
@@ -150,13 +153,24 @@ public class JarvisApplicationService {
             boolean precisaDePessoas = true; // as pessoas da vida do usuário entram em toda conversa: importam para a rotina e para todo o resto
             ContextoPessoalService.ContextoPessoal pessoal = precisaDePessoas ? contextoPessoal.montar() : null;
             String documentos = conversaLivre || grupos.contains(Grupo.CONHECIMENTO) ? contextoDosDocumentos(pergunta) : null;
-            String sistema = montador.montar(grupos, new MontadorDePrompt.Contexto(
+            MontadorDePrompt.Contexto contextoDoPrompt = new MontadorDePrompt.Contexto(
                     memoria.perfil(limites.caracteresDoPerfil()), documentos,
                     pessoal == null ? null : pessoal.pessoas(), pessoal == null ? null : pessoal.rotinas(),
                     pessoal == null ? null : pessoal.perguntas(),
-                    conversaLivre || grupos.contains(Grupo.LEMBRETES) ? habitos.resumo() : null));
+                    conversaLivre || grupos.contains(Grupo.LEMBRETES) ? habitos.resumo() : null);
+            String sistema = montador.montar(grupos, contextoDoPrompt);
             log.debug("Grupos de ferramentas: {}; instruções: {} caracteres", grupos, sistema.length());
-            String texto = generais.para(grupos).conversar(paraOModelo, sistema);
+            String texto;
+            if (coordenador != null && com.jarvis.domain.agente.Coordenador.precisaDeVarios(grupos, previa.ativa() && !previa.dossie().isBlank())) {
+                // o pedido toca em mais de um assunto (ex.: achar o jogo na web e marcar na agenda): agentes especialistas, coordenados
+                com.jarvis.domain.agente.Coordenador.Resultado r = coordenador.coordenar(pergunta, grupos,
+                        previa.dossie().isBlank() ? null : previa.dossie(),
+                        g -> montador.montar(g, contextoDoPrompt));
+                log.info("Agentes acionados: {}", r.relatorios().stream().map(x -> x.agente().rotulo() + (x.falhou() ? "(falhou)" : "")).toList());
+                texto = r.texto();
+            } else {
+                texto = generais.para(grupos).conversar(paraOModelo, sistema);
+            }
             if (pareceNarracaoDeFerramenta(texto)) {
                 // o modelo pequeno anunciou a ferramenta ("posso chamar a função...") em vez de usá-la: manda executar, uma vez só
                 log.warn("O modelo narrou a ferramenta em vez de executar: {}", texto);
@@ -223,8 +237,8 @@ public class JarvisApplicationService {
     }
 
     /** O que a pesquisa trouxe para o modelo, e de onde. */
-    private record Previa(String instrucao, List<String> sites, boolean respondeAPergunta, String consulta) {
-        static final Previa NENHUMA = new Previa("", List.of(), false, "");
+    private record Previa(String instrucao, List<String> sites, boolean respondeAPergunta, String consulta, String dossie) {
+        static final Previa NENHUMA = new Previa("", List.of(), false, "", "");
 
         boolean ativa() {
             return !sites.isEmpty() || !consulta.isEmpty();
@@ -254,15 +268,15 @@ public class JarvisApplicationService {
             log.info("Pesquisa na web com persistência: \"{}\" -> {} (responde: {})", consulta.get(), achado.sites(), achado.respondeAPergunta());
             if (achado.dossie().isBlank()) {
                 return new Previa("\n(O Jarvis pesquisou na web por \"" + consulta.get() + "\" mas as páginas não trouxeram texto útil. "
-                        + "Diga isso com clareza e sugira reformular; não invente.)", List.of(), false, consulta.get());
+                        + "Diga isso com clareza e sugira reformular; não invente.)", List.of(), false, consulta.get(), "");
             }
             return new Previa("\n(O Jarvis pesquisou na web por \"" + consulta.get() + "\", abriu as páginas e separou estes trechos"
                     + (achado.respondeAPergunta() ? "" : " (atenção: nenhum trecho trouxe a resposta com clareza)") + ". "
-                    + COMO_RESPONDER + ")\n" + achado.dossie(), achado.sites(), achado.respondeAPergunta(), consulta.get());
+                    + COMO_RESPONDER + ")\n" + achado.dossie(), achado.sites(), achado.respondeAPergunta(), consulta.get(), achado.dossie());
         } catch (RuntimeException e) {
             log.warn("A pesquisa na web falhou: {}", e.getMessage());
             return new Previa("\n(O Jarvis tentou pesquisar na web por \"" + consulta.get() + "\" e não conseguiu: " + e.getMessage()
-                    + " Explique isso ao usuário com clareza; não invente resultados.)", List.of(), false, consulta.get());
+                    + " Explique isso ao usuário com clareza; não invente resultados.)", List.of(), false, consulta.get(), "");
         }
     }
 
@@ -408,6 +422,11 @@ public class JarvisApplicationService {
         } finally {
             atenuador.restaurar();
         }
+    }
+
+    /** Corta a fala do Jarvis no meio (clique na tela enquanto ele fala). */
+    public void interromperFala() {
+        reprodutor.parar();
     }
 
     /** Liga ou desliga a escuta ambiente e devolve o estado em texto. Pode bloquear: chame fora da thread da interface. */

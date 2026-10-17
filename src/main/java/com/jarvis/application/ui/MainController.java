@@ -18,6 +18,7 @@ import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
@@ -75,6 +76,16 @@ public class MainController {
     private static final int LIMITE_DE_BALOES = 80;
 
     @FXML
+    private StackPane raiz;
+    @FXML
+    private VBox rodape;
+    @FXML
+    private VBox tituloBox;
+    @FXML
+    private Label avisoLabel;
+    @FXML
+    private Button textoButton;
+    @FXML
     private PlasmaView plasma;
     @FXML
     private VBox lampadasBox;
@@ -99,6 +110,11 @@ public class MainController {
     /** Só é lido e escrito na thread do JavaFX. */
     private Estado estado = Estado.OCIOSO;
 
+    /** Falso (padrão): sem campo de texto nem conversa na tela; clica-se na tela para falar. Verdadeiro: o prompt de antes. */
+    private boolean modoTexto;
+    private javafx.animation.SequentialTransition avisoAtual;
+    private static final String PREFERENCIA_MODO_TEXTO = "modoTexto";
+
     public MainController(JarvisApplicationService servico, LampadasService lampadas,
                           @Qualifier("jarvisExecutor") ExecutorService executor) {
         this.servico = servico;
@@ -109,11 +125,19 @@ public class MainController {
     @FXML
     private void initialize() {
         plasma.setFonteDeNivel(servico::nivelDeAudio);
+        modoTexto = lerPreferenciaDoModoTexto();
+        raiz.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_CLICKED, this::aoClicarNaTela);
         menuPanel.setVisible(false);
         menuPanel.setManaged(false);
         chatBox.heightProperty().addListener((observavel, antes, depois) -> chatScroll.setVvalue(1.0));
-        adicionar(MensagemChatDto.sistema("Olá, sou o Jarvis. Digite uma mensagem ou clique em Falar."));
+        if (modoTexto) {
+            adicionar(MensagemChatDto.sistema("Olá, sou o Jarvis. Digite uma mensagem ou clique em Falar."));
+        }
         aplicarEstado(Estado.OCIOSO, "Pronto");
+        aplicarModoTexto();
+        if (!modoTexto) {
+            avisar("Clique na tela e fale.");
+        }
         recarregarPainel(false);
         atualizarBotaoDoAmbiente();
         carregarVozes();
@@ -485,11 +509,117 @@ public class MainController {
     }
 
     private void adicionar(MensagemChatDto mensagem) {
+        if (!modoTexto && mensagem.remetente() == MensagemChatDto.Remetente.SISTEMA) {
+            avisar(mensagem.texto());   // sem a conversa na tela, os avisos do sistema aparecem por alguns segundos
+        }
         chatBox.getChildren().add(BolhasDeChat.criar(mensagem));
         while (chatBox.getChildren().size() > LIMITE_DE_BALOES) {
             chatBox.getChildren().remove(0);
         }
         chatScroll.setVvalue(1.0);   // o ouvinte de altura (initialize) repete depois do layout
+    }
+
+    // --- Modo sem escrita: clique na tela para falar -----------------------------------------
+
+    private static boolean lerPreferenciaDoModoTexto() {
+        try {
+            return java.util.prefs.Preferences.userNodeForPackage(MainController.class).getBoolean(PREFERENCIA_MODO_TEXTO, false);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static void guardarPreferenciaDoModoTexto(boolean ligado) {
+        try {
+            java.util.prefs.Preferences.userNodeForPackage(MainController.class).putBoolean(PREFERENCIA_MODO_TEXTO, ligado);
+        } catch (RuntimeException e) {
+            // sem preferências gravadas, o padrão (sem prompt) volta na próxima abertura
+        }
+    }
+
+    @FXML
+    private void onAlternarTexto() {
+        modoTexto = !modoTexto;
+        guardarPreferenciaDoModoTexto(modoTexto);
+        aplicarModoTexto();
+    }
+
+    /** Mostra ou esconde o prompt, o histórico, o título e o estado conforme o modo. */
+    private void aplicarModoTexto() {
+        rodape.setVisible(modoTexto);
+        rodape.setManaged(modoTexto);
+        tituloBox.setVisible(modoTexto);
+        tituloBox.setManaged(modoTexto);
+        resumoLabel.setVisible(modoTexto);
+        resumoLabel.setManaged(modoTexto);
+        textoButton.setText(modoTexto ? "Prompt e conversa: LIGADO" : "Prompt e conversa: desligado");
+        textoButton.getStyleClass().remove("gravando");
+        if (modoTexto) {
+            textoButton.getStyleClass().add("gravando");
+            avisoLabel.setVisible(false);
+            inputField.requestFocus();
+        }
+    }
+
+    /** Um aviso curto no pé da tela que some sozinho (só no modo sem escrita). */
+    private void avisar(String texto) {
+        if (modoTexto || texto == null || texto.isBlank()) {
+            return;
+        }
+        if (avisoAtual != null) {
+            avisoAtual.stop();
+        }
+        avisoLabel.setText(texto.length() > 220 ? texto.substring(0, 217) + "..." : texto);
+        avisoLabel.setOpacity(0);
+        avisoLabel.setVisible(true);
+        javafx.animation.FadeTransition entra = new javafx.animation.FadeTransition(javafx.util.Duration.millis(350), avisoLabel);
+        entra.setToValue(1);
+        javafx.animation.PauseTransition fica = new javafx.animation.PauseTransition(
+                javafx.util.Duration.seconds(Math.min(10, 3 + texto.length() / 25.0)));
+        javafx.animation.FadeTransition sai = new javafx.animation.FadeTransition(javafx.util.Duration.millis(900), avisoLabel);
+        sai.setToValue(0);
+        avisoAtual = new javafx.animation.SequentialTransition(entra, fica, sai);
+        avisoAtual.setOnFinished(e -> avisoLabel.setVisible(false));
+        avisoAtual.play();
+    }
+
+    /** Clique na tela: abre o microfone, e um segundo clique (ou 1 s de silêncio) envia; durante a fala do Jarvis, interrompe. */
+    private void aoClicarNaTela(javafx.scene.input.MouseEvent evento) {
+        if (modoTexto || !evento.isStillSincePress() || evento.getButton() != javafx.scene.input.MouseButton.PRIMARY
+                || dentroDe(evento.getTarget(), menuPanel, menuButton)) {
+            return;
+        }
+        if (menuPanel.isVisible()) {
+            onAlternarMenu();   // o primeiro clique fora do menu só o fecha
+            return;
+        }
+        switch (estado) {
+            case OCIOSO -> {
+                if (servico.escutaAmbienteLigada()) {
+                    avisar("A escuta ambiente está ligada: diga \"Jarvis, ...\" e fique 1 segundo em silêncio.");
+                } else {
+                    iniciarGravacao();
+                }
+            }
+            case GRAVANDO -> pararGravacaoETranscrever();
+            case FALANDO -> servico.interromperFala();
+            case PROCESSANDO -> {
+                // pensando: nada a fazer
+            }
+        }
+    }
+
+    private static boolean dentroDe(Object alvo, Node... areas) {
+        Node no = alvo instanceof Node n ? n : null;
+        while (no != null) {
+            for (Node area : areas) {
+                if (no == area) {
+                    return true;
+                }
+            }
+            no = no.getParent();
+        }
+        return false;
     }
 
     /** Abre e fecha o menu das três linhas (interruptores, voz e escuta ambiente). */
