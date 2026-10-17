@@ -101,6 +101,7 @@ public class EscutaAmbienteService {
     private final Set<String> rotulosVistos = new LinkedHashSet<>();
     private volatile boolean ligada;
     private volatile ComandoPorVoz comandoPorVoz;
+    private volatile QuemChamou ultimoChamado;
 
     public EscutaAmbienteService(CapturaContinua captura, TranscritorDeTrecho transcritor, LeitorDeAudio leitor,
                                  PerfilDeVoz perfil, PerfilDeVozRepository perfilRepository,
@@ -243,7 +244,9 @@ public class EscutaAmbienteService {
         ciclosRepository.salvar(ciclos.exportar());
         if (falante != Falante.OUTRO) {
             // sua voz (ou a que não deu para distinguir): vê se é o chamado "Jarvis, ..."; o texto não é guardado
-            ouvirChamado(trecho);
+            if (ouvirChamado(trecho, falante, null) && perfil.aprender(c.get())) {
+                perfilRepository.salvar(perfil.exportar()); // cada chamado seu afina o reconhecimento da sua voz
+            }
             return;
         }
         String rotulo = agrupador.rotuloPara(c.get());
@@ -253,6 +256,10 @@ public class EscutaAmbienteService {
                 return;
             }
         }
+        ComandoPorVoz comando = comandoPorVoz;
+        if (comando != null) {
+            comando.transcricaoIniciada(); // o prazo do pedido não vence enquanto esta fala é transcrita
+        }
         String texto;
         try {
             texto = transcritor.transcrever(trecho);
@@ -261,26 +268,55 @@ public class EscutaAmbienteService {
             texto = "";
         }
         Instant fim = trecho.inicio().plusMillis((long) (trecho.segundos() * 1000));
+        try {
+            // mesmo que o perfil tenha errado e achado que era "outra pessoa", dizer "Jarvis, ..." é chamar o Jarvis
+            if (comando != null && comando.aoTexto(texto, fim)) {
+                ultimoChamado = new QuemChamou(Falante.OUTRO, rotulo, Instant.now(clock));
+                log.info("Pedido por voz de uma voz não reconhecida como a sua ({}).", rotulo);
+                return;
+            }
+        } finally {
+            if (comando != null) {
+                comando.transcricaoTerminada();
+            }
+        }
         guardarPalavras(rotulo, trecho.inicio(), fim, trecho.segundos(), texto);
     }
 
-    private void ouvirChamado(Trecho trecho) {
+    /** Quem fez o último chamado "Jarvis, ..." (voz reconhecida como a do usuário ou uma voz desconhecida). */
+    public record QuemChamou(Falante falante, String rotulo, Instant quando) {
+    }
+
+    /** Devolve (uma vez só) quem fez o último chamado por voz, se foi há menos de {@code validade}. */
+    public Optional<QuemChamou> consumirQuemChamou(Duration validade) {
+        QuemChamou q = ultimoChamado;
+        ultimoChamado = null;
+        if (q == null || Duration.between(q.quando(), Instant.now(clock)).compareTo(validade) > 0) {
+            return Optional.empty();
+        }
+        return Optional.of(q);
+    }
+
+    private boolean ouvirChamado(Trecho trecho, Falante falante, String rotulo) {
         ComandoPorVoz comando = comandoPorVoz;
         if (comando == null) {
-            return;
+            return false;
         }
         comando.transcricaoIniciada();
         try {
             String texto = transcritor.transcrever(trecho);
             Instant fim = trecho.inicio().plusMillis((long) (trecho.segundos() * 1000));
             if (comando.aoTexto(texto, fim)) {
+                ultimoChamado = new QuemChamou(falante, rotulo, Instant.now(clock));
                 log.info("Pedido por voz: janela de fala aberta ou ampliada.");
+                return true;
             }
         } catch (FalhaDeVozException e) {
             log.warn("Não consegui transcrever sua fala para ver se era um chamado: {}", e.getMessage());
         } finally {
             comando.transcricaoTerminada();
         }
+        return false;
     }
 
     private synchronized void guardarPalavras(String rotulo, Instant inicio, Instant fim, double segundos, String texto) {

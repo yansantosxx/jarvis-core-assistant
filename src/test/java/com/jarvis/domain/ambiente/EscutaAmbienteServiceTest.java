@@ -416,4 +416,88 @@ class EscutaAmbienteServiceTest {
         EscutaAmbienteService s = servico(true);
         assertTrue(s.resumoDeRotinas().startsWith("Ainda estou coletando"));
     }
+
+    // --- chamado por voz ------------------------------------------------------------------
+
+    private ComandoPorVoz comandoParaTeste(java.util.List<String> pedidos, java.util.concurrent.ScheduledExecutorService agendador) {
+        ComandoPorVoz comando = new ComandoPorVoz(agendador, java.time.Clock.systemUTC(), Duration.ofMillis(200));
+        comando.ouvir(new ComandoPorVoz.Ouvinte() {
+            public void janelaAberta() {
+            }
+
+            public void janelaFechadaSemPedido() {
+            }
+
+            public void enviar(String pedido) {
+                pedidos.add(pedido);
+            }
+        });
+        return comando;
+    }
+
+    @Test
+    void jarvisDitoPorVozQueOPerfilTomouPorOutraPessoaAindaChamaOJarvis() throws Exception {
+        calibrar();
+        java.util.concurrent.ScheduledExecutorService agendador = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        try {
+            java.util.List<String> pedidos = new java.util.concurrent.CopyOnWriteArrayList<>();
+            EscutaAmbienteService s = servico(true);
+            s.usarComandoPorVoz(comandoParaTeste(pedidos, agendador));
+            s.ligar();
+            transcritor.resposta = t -> "Jarvis, que horas são?";
+
+            s.processar(trecho(F0_DE_OUTRA_PESSOA, 1.5));
+            Thread.sleep(700);
+
+            assertEquals(List.of("que horas são?"), pedidos);
+            EscutaAmbienteService.QuemChamou quem = s.consumirQuemChamou(Duration.ofSeconds(30)).orElseThrow();
+            assertEquals(Falante.OUTRO, quem.falante());
+            assertTrue(quem.rotulo() != null);
+            assertTrue(s.consumirQuemChamou(Duration.ofSeconds(30)).isEmpty(), "só pode ser consumido uma vez");
+        } finally {
+            agendador.shutdownNow();
+        }
+    }
+
+    @Test
+    void cadaChamadoDoUsuarioAfinaOPerfilDaVoz() throws Exception {
+        calibrar();
+        java.util.concurrent.ScheduledExecutorService agendador = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        try {
+            EscutaAmbienteService s = servico(true);
+            s.usarComandoPorVoz(comandoParaTeste(new java.util.concurrent.CopyOnWriteArrayList<>(), agendador));
+            s.ligar();
+            int antes = perfil.amostras();
+            transcritor.resposta = t -> "Jarvis, abre a agenda";
+
+            s.processar(trecho(F0_DO_USUARIO, 1.5));
+
+            assertTrue(perfil.amostras() > antes, "o perfil devia ter aprendido com o chamado");
+            assertEquals(Falante.USUARIO, s.consumirQuemChamou(Duration.ofSeconds(30)).orElseThrow().falante());
+        } finally {
+            agendador.shutdownNow();
+        }
+    }
+
+    @Test
+    void conversaDeOutraPessoaSemJarvisContinuaSoVirandoPalavrasChave() throws Exception {
+        calibrar();
+        java.util.concurrent.ScheduledExecutorService agendador = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        try {
+            java.util.List<String> pedidos = new java.util.concurrent.CopyOnWriteArrayList<>();
+            EscutaAmbienteService s = servico(true);
+            s.usarComandoPorVoz(comandoParaTeste(pedidos, agendador));
+            s.ligar();
+            transcritor.resposta = t -> "vamos jantar macarrão hoje";
+
+            s.processar(trecho(F0_DE_OUTRA_PESSOA, 21));
+            Thread.sleep(400);
+
+            assertTrue(pedidos.isEmpty());
+            assertTrue(s.consumirQuemChamou(Duration.ofSeconds(30)).isEmpty());
+            assertEquals(1, transcritor.chamadas);
+        } finally {
+            agendador.shutdownNow();
+        }
+    }
 }

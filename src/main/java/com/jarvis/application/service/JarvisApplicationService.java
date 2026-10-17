@@ -109,6 +109,22 @@ public class JarvisApplicationService {
         if (resposta.isPresent()) {
             return resposta.get();
         }
+        // quem fez o chamado por voz (se foi por voz): o dono, ou uma voz desconhecida que pode se apresentar
+        Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem =
+                escutaAmbiente.consumirQuemChamou(java.time.Duration.ofSeconds(30));
+        if (quem.isPresent() && quem.get().falante() == com.jarvis.domain.ambiente.Falante.OUTRO && quem.get().rotulo() != null) {
+            Optional<String> apresentacao = ApresentacaoPorVoz.nomeDe(pergunta);
+            if (apresentacao.isPresent()) {
+                try {
+                    escutaAmbiente.identificarVoz(quem.get().rotulo(), apresentacao.get());
+                    return "Prazer, " + apresentacao.get() + "! Vou reconhecer a sua voz enquanto o Jarvis estiver aberto. Em que posso ajudar?";
+                } catch (RuntimeException e) {
+                    log.warn("Não consegui registrar a voz apresentada: {}", e.getMessage());
+                }
+            }
+        }
+        String anotado = anotarAutomaticamente(pergunta, quem);
+        String paraOModelo = pergunta + notaParaOModelo(quem, anotado);
         com.jarvis.domain.general.TurnoDeConversa.reiniciar();
         try {
             // 1) quais Tenentes esta mensagem pede (sem modelo); 2) só o contexto que eles usam; 3) um General equipado só com eles
@@ -123,7 +139,20 @@ public class JarvisApplicationService {
                     pessoal == null ? null : pessoal.perguntas(),
                     conversaLivre || grupos.contains(Grupo.LEMBRETES) ? habitos.resumo() : null));
             log.debug("Grupos de ferramentas: {}; instruções: {} caracteres", grupos, sistema.length());
-            String texto = generais.para(grupos).conversar(pergunta, sistema);
+            String texto = generais.para(grupos).conversar(paraOModelo, sistema);
+            if (pareceNarracaoDeFerramenta(texto)) {
+                // o modelo pequeno anunciou a ferramenta ("posso chamar a função...") em vez de usá-la: manda executar, uma vez só
+                log.warn("O modelo narrou a ferramenta em vez de executar: {}", texto);
+                com.jarvis.domain.general.TurnoDeConversa.reiniciar();
+                texto = generais.para(grupos).conversar(paraOModelo
+                        + "\n(Execute agora a ferramenta necessária, sem pedir permissão e sem descrever o que vai fazer; depois responda com o resultado.)", sistema);
+                if (pareceNarracaoDeFerramenta(texto)) {
+                    String motivo = "o modelo local só descreveu a ferramenta em vez de executá-la";
+                    String passo = "Peça de forma mais direta (por exemplo: \"anote que eu sou o criador do Jarvis\"). Se repetir, o modelo local é pequeno para esse pedido.";
+                    impedimentos.registrar("cérebro", pergunta, motivo, passo);
+                    return "Não consegui fazer isso sozinho: " + motivo + ". " + passo;
+                }
+            }
             if (pareceChamadaDeFerramentaEscritaComoTexto(texto)) {
                 // modelo pequeno às vezes ESCREVE a chamada ({"name": ...}) em vez de executá-la: nada foi feito, e dizer isso é o honesto
                 log.warn("O modelo escreveu uma chamada de ferramenta como texto: {}", texto);
@@ -145,6 +174,44 @@ public class JarvisApplicationService {
         } finally {
             com.jarvis.domain.general.TurnoDeConversa.encerrar();
         }
+    }
+
+    private static final java.util.regex.Pattern NARRACAO = java.util.regex.Pattern.compile(
+            "(?iu)\\b(?:posso|vou|preciso|devo|poderia|irei)\\s+(?:chamar|usar|executar|acionar|utilizar)\\s+(?:a\\s+|uma\\s+)?(?:fun[çc][ãa]o|ferramenta)\\b");
+
+    /** O modelo diz que "pode chamar a função X" em vez de chamá-la. */
+    static boolean pareceNarracaoDeFerramenta(String resposta) {
+        return resposta != null && NARRACAO.matcher(resposta).find();
+    }
+
+    /** Guarda sozinho, na memória, o que o dono diz sobre si ("eu sou...", "meu nome é..."); sem depender do modelo. */
+    private String anotarAutomaticamente(String pergunta, Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem) {
+        boolean doDono = quem.isEmpty() || quem.get().falante() != com.jarvis.domain.ambiente.Falante.OUTRO;
+        if (!doDono || !ApresentacaoPorVoz.falaDeSiMesmo(pergunta)) {
+            return null;
+        }
+        try {
+            String texto = "O usuário disse: " + pergunta.replaceFirst("(?iu)^\\s*jarvis[\\s,.!?:;-]*", "");
+            memoria.lembrar(texto.length() > MemoriaService.TAMANHO_MAXIMO_DO_TEXTO
+                    ? texto.substring(0, MemoriaService.TAMANHO_MAXIMO_DO_TEXTO) : texto, com.jarvis.domain.memoria.CategoriaMemoria.FATO);
+            return texto;
+        } catch (RuntimeException e) {
+            log.debug("Não anotei automaticamente: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private static String notaParaOModelo(Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem, String anotado) {
+        StringBuilder nota = new StringBuilder();
+        if (quem.isPresent()) {
+            nota.append(quem.get().falante() == com.jarvis.domain.ambiente.Falante.OUTRO
+                    ? "\n(Quem falou: uma voz que não reconheço como a do dono; se disser o nome, o Jarvis registra a voz sozinho.)"
+                    : "\n(Quem falou: o dono, voz reconhecida.)");
+        }
+        if (anotado != null) {
+            nota.append("\n(O Jarvis já anotou isso na memória automaticamente; apenas confirme em uma frase, sem chamar ferramenta de memória.)");
+        }
+        return nota.toString();
     }
 
     /** Resposta que é só um JSON de chamada de ferramenta, como {"name": "x", "parameters": {...}}. */
