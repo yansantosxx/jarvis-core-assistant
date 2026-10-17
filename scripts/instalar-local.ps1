@@ -20,7 +20,7 @@ param(
     [switch]$InstalarFerramentas,
     [switch]$OuvidoNaCpu,    # usa o whisper.cpp so de processador (menor, mais lento); sem isso usa a placa de video NVIDIA (CUDA)
     [switch]$SoACadu,        # baixa so a voz padrao (cadu); sem isso baixa tambem faber, jeff e edresson para escolher no menu (cerca de 60 MB cada)
-    [string]$ModeloOllama = 'qwen3:14b',
+    [string]$ModeloOllama = 'qwen3:8b',
     [string]$ModeloWhisper = 'ggml-large-v3-turbo-q5_0.bin',   # 574 MB; entende muito melhor o portugues que o small
     [string]$ModeloEmbedding = 'nomic-embed-text'
 )
