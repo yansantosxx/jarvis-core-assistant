@@ -141,6 +141,11 @@ public class EscutaAmbienteService {
         this.vozesConhecidas = vozes;
     }
 
+    /** Só para testes: as vozes conhecidas ligadas a este serviço. */
+    VozesConhecidas vozesConhecidasParaTeste() {
+        return vozesConhecidas;
+    }
+
     /** O nome associado a uma voz desta sessão (apresentada agora ou reconhecida do disco), se houver. */
     public synchronized Optional<String> nomeDaVoz(String rotulo) {
         return Optional.ofNullable(rotulo == null ? null : nomesPorRotulo.get(rotuloNormalizado(rotulo)));
@@ -205,19 +210,48 @@ public class EscutaAmbienteService {
 
     // --- Aprender a sua voz ---------------------------------------------------------------
 
-    /** Chamado a cada fala sua dirigida ao Jarvis (botão Falar). Nunca falha a conversa. */
+    /**
+     * Chamado a cada fala gravada pelo botão Falar (ou clique na tela). Descobre QUEM falou pelo tom e pelo
+     * timbre: uma pessoa que você apresentou (a Natália), o dono ou uma voz desconhecida. Só a fala do dono
+     * afina o perfil dele; antes, qualquer fala entrava nele e a voz da Natália o contaminava. Nunca falha a conversa.
+     */
     public void aprenderVozDoUsuario(Path wav) {
         if (!permitida) {
             return;
         }
         try {
             AudioFala audio = leitor.ler(wav);
-            Optional<Caracteristicas> c = AnalisadorDeVoz.analisar(audio.pcm(), audio.taxaDeAmostragemHz());
-            if (c.isPresent() && perfil.aprender(c.get())) {
-                perfilRepository.salvar(perfil.exportar());
+            Optional<Caracteristicas> medido = AnalisadorDeVoz.analisar(audio.pcm(), audio.taxaDeAmostragemHz());
+            if (medido.isEmpty()) {
+                return;
+            }
+            Caracteristicas c = medido.get();
+            boolean calibrado = perfil.calibrado();
+            Falante falante = calibrado ? ClassificadorDeFalante.classificar(c, perfil) : Falante.USUARIO;
+            VozesConhecidas conhecidas = vozesConhecidas;
+            Optional<VozesConhecidas.Parecido> pessoa = conhecidas == null ? Optional.empty() : conhecidas.parecido(c);
+            boolean ehPessoaConhecida = pessoa.isPresent() && (!calibrado || falante != Falante.USUARIO
+                    || pessoa.get().distancia() < ClassificadorDeFalante.distancia(c, perfil) / ClassificadorDeFalante.LIMITE_USUARIO);
+            Instant agora = Instant.now(clock);
+            if (ehPessoaConhecida) {
+                String nome = pessoa.get().nome();
+                String rotulo = agrupador.rotuloPara(c);
+                synchronized (this) {
+                    nomesPorRotulo.put(rotulo, nome);
+                }
+                conhecidas.memorizar(nome, c.f0(), c.zcr(), c.timbre());
+                ultimoChamado = new QuemChamou(Falante.OUTRO, rotulo, agora, c, nome);
+                log.info("Reconheci {} pela voz ao falar com o Jarvis.", nome);
+            } else if (falante == Falante.USUARIO) {
+                if (perfil.aprender(c)) {
+                    perfilRepository.salvar(perfil.exportar());
+                }
+                ultimoChamado = new QuemChamou(Falante.USUARIO, null, agora, c, null);
+            } else {
+                ultimoChamado = new QuemChamou(falante, agrupador.rotuloPara(c), agora, c, null);
             }
         } catch (RuntimeException e) {
-            log.warn("Não consegui aprender o tom da sua voz desta vez: {}", e.getMessage());
+            log.warn("Não consegui identificar a voz desta vez: {}", e.getMessage());
         }
     }
 
@@ -320,6 +354,9 @@ public class EscutaAmbienteService {
             throw new RegraDeNegocioException("Não tenho a sua última fala para aprender. Diga \"Jarvis, essa é a minha voz\" por voz, com a escuta ambiente ligada.");
         }
         boolean ensinou = false;
+        if (perfil.calibrado() && ClassificadorDeFalante.distancia(quem.medidas(), perfil) >= ClassificadorDeFalante.LIMITE_OUTRO) {
+            perfil.reiniciar(); // você disse que ESTA é a sua voz e ela não bate com o perfil: o perfil estava contaminado por outras vozes
+        }
         for (int i = 0; i < 3; i++) {
             ensinou |= perfil.aprender(quem.medidas());
         }
@@ -356,7 +393,11 @@ public class EscutaAmbienteService {
     }
 
     /** Quem fez o último chamado "Jarvis, ..." (voz reconhecida como a do usuário ou uma voz desconhecida). */
-    public record QuemChamou(Falante falante, String rotulo, Instant quando, Caracteristicas medidas) {
+    public record QuemChamou(Falante falante, String rotulo, Instant quando, Caracteristicas medidas, String nome) {
+
+        public QuemChamou(Falante falante, String rotulo, Instant quando, Caracteristicas medidas) {
+            this(falante, rotulo, quando, medidas, null);
+        }
     }
 
     /** Devolve (uma vez só) quem fez o último chamado por voz, se foi há menos de {@code validade}. */

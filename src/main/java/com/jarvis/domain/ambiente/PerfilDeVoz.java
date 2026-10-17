@@ -51,6 +51,18 @@ public final class PerfilDeVoz {
         }
     }
 
+    /** Esquece tudo e recomeça a aprender (usado quando o perfil foi misturado com outras vozes). */
+    public synchronized void reiniciar() {
+        n = 0;
+        mediaF0 = 0;
+        m2F0 = 0;
+        mediaZcr = 0;
+        m2Zcr = 0;
+        timbre = null;
+        nTimbre = 0;
+        m2Timbre = 0;
+    }
+
     /** Soma uma fala do usuário ao perfil. Falas com pouca voz de verdade são ignoradas. */
     public synchronized boolean aprender(Caracteristicas c) {
         if (c.fracaoVozeada() < VOZEADA_MINIMA || c.f0() <= 0) {

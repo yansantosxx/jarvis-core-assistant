@@ -2,15 +2,15 @@
 
 Assistente desktop em Java no estilo "Jarvis". Um **General Jarvis** (orquestrador) conversa com você e delega o trabalho a **Tenentes** especialistas (GitHub, Agenda e Demandas). A interface é de ficção científica: um **ser de plasma vivo que ocupa a tela inteira**, muda de cor e de ritmo conforme o que o Jarvis está fazendo, **flutua no escuro como uma massa de energia sem forma, solta respingos com a sua voz e com a voz dele** e **segue o cursor** do mouse. As configurações ficam num menu de três linhas. **Por padrão não há texto na tela: clique em qualquer lugar e fale** (1 segundo de silêncio envia; outro clique também; um clique enquanto ele fala o interrompe). O prompt e a conversa em balões voltam no menu, em *Prompt e conversa*.
 
-O padrão é **100% gratuito e local**: cérebro no Ollama, ouvido no whisper.cpp e voz no Piper. Nada de chave de API para abrir o app. Quando quiser, você acende outra lâmpada (Claude, Groq, OpenAI, ElevenLabs) pelo painel da própria interface.
+O padrão é **100% gratuito e local**: cérebro no Ollama, ouvido no whisper.cpp e voz no Piper. Nada de chave de API para abrir o app. **Claude, Groq, OpenAI e ElevenLabs continuam disponíveis**: você acende a lâmpada pelo painel da própria interface (com a sua chave) quando quiser. Quem prefere blindar os dados liga o modo privado (`jarvis.privacidade.somente-local: true`), que bloqueia todos eles. Os **agentes são nativos** (a lógica do próprio projeto, sem framework externo), pensados para crescer com novos agentes.
 
-> **Sobre a imagem deste README.** É uma renderização do motor do plasma (`PlasmaVivo`) em quatro estados, não uma captura de tela do JavaFX. O layout (menu, balões, cápsula) nunca foi aberto no ambiente de desenvolvimento: a aparência real você confere ao rodar. As demais imagens em `docs/imagens` são do visual anterior.
+> **Sobre a imagem deste README.** É uma renderização do motor do plasma (`PlasmaVivo`) em quatro estados, não uma captura de tela do JavaFX. O layout (menu, balões, cápsula) nunca foi aberto no ambiente de desenvolvimento: a aparência real você confere ao rodar. **A imagem `plasma-modos.png` ainda mostra a primeira versão do buraco negro (com lente); o atual é nítido, sem distorção.** As demais imagens em `docs/imagens` são do visual anterior.
 
 ## Como a interface funciona
 
 Um **buraco negro** nítido e limpo orbita a massa, sem distorcer nada: um disco preto, um anel fino de luz na borda e um halo suave, desenhados em vetor. Ele cresce quando o Jarvis fala e fica mais fundo quando pensa. Sem prompt na tela, uma frase discreta no pé orienta: "clique na tela para falar", "ouvindo…", "pesquisando na web…", "agentes trabalhando…", "respondendo…".
 
-**Privacidade:** `jarvis.privacidade.somente-local` (padrão `true`) bloqueia qualquer modelo externo (Claude, Groq, OpenAI, ElevenLabs). As opções continuam no código, mas aparecem como indisponíveis e nada sai da sua máquina.
+**Privacidade:** por padrão tudo roda local e as lâmpadas de nuvem só acendem se você escolher e der a chave. Com `jarvis.privacidade.somente-local: true`, nenhum modelo externo é aceito, mesmo com chave: as lâmpadas de nuvem aparecem indisponíveis ("modo privado") e o Ollama, o whisper.cpp e o modelo de embeddings só abrem em endereço local.
 
 O plasma muda conforme o estado do Jarvis:
 
@@ -66,8 +66,12 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 12 | Arquivos | Concluída (idem) |
 | 13 | Pontes MCP | Concluída, **a mais incerta**: usa a biblioteca MCP por reflexão e nunca falou com um servidor MCP real |
 | 14 | Finanças | Concluída (código e testes; nunca rodou de verdade) |
+| 15 | Pesquisa persistente na web, fala natural e vocabulário do dono no reconhecimento | Concluída (testada com respostas simuladas) |
+| 16 | Interface sem prompt (clique para falar), buraco negro, orientação mínima na tela | Concluída (nunca aberta no JavaFX real) |
+| 17 | Agentes nativos (Pesquisa, Casa e Agenda, Memória e Pessoas) com Coordenador | Concluída (nunca rodou com o llama3.1:8b real) |
+| 18 | Identificação de quem fala (dono, pessoas apresentadas, desconhecidos) também no botão Falar | Concluída (só com vozes sintéticas) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **504 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **507 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -133,7 +137,7 @@ Com o microfone aberto, o Jarvis separa **a sua fala da de outras pessoas**, apr
 
 Como funciona:
 
-1. **Aprende a sua voz sozinho.** A cada vez que você usa o botão Falar, o Jarvis mede o tom (f0) e o "brilho" da sua fala. Depois de 5 falas já sabe o seu jeito. São 4 números sobre **você**, em `voz-usuario.json`.
+1. **Aprende a sua voz sozinho, sem misturar com as outras.** A cada fala pelo botão Falar (ou clique na tela), o Jarvis mede tom, brilho e timbre e decide **quem falou**: uma pessoa que você apresentou (a Natália), você ou uma voz desconhecida. **Só a fala reconhecida como sua afina o seu perfil**; antes, qualquer fala entrava nele e a voz de outra pessoa o contaminava. Nas primeiras 5 falas ele assume que é você, a não ser que bata com alguém já apresentado. O resultado vai ao modelo como "Quem falou: ...", com a ordem de não adivinhar. Poucos números sobre **você**, em `voz-usuario.json`.
 2. **Recorta falas.** Um detector de volume corta as falas do silêncio (que nunca é gravado). Enquanto o Jarvis fala ou você grava para ele, o que o microfone ouvir é descartado, para ele não se transcrever.
 3. **Classifica.** Perto do seu tom: você. Longe: outra pessoa. Na dúvida: indeterminado, que **só conta o tempo e não é transcrito**.
 4. **Ciclos.** Para cada dia da semana e hora, soma os segundos de fala sua e dos outros (`ciclos.json`, só contadores). Daí vem, por conta simples: "em dias úteis há outras vozes entre 18h e 21h" e "agora é um horário movimentado".
@@ -144,7 +148,7 @@ Como funciona:
 - Só funciona com o **ouvido local** (Whisper local). Se o ouvido passar a ser de nuvem, a escuta se desliga sozinha; o áudio de terceiros nunca vai para a nuvem.
 - Do que os outros dizem, o Jarvis guarda **apenas palavras-chave**. Nunca áudio, nunca frases. Ficam em memória por até 6 horas e, quando a conversa acaba (ou você desliga a escuta), vão para o **diário em disco** (`data/privado/diario.json`, veja "Diário e backup"), ligadas à pessoa ou à "voz a". Trechos com senhas, chaves ou cartões são descartados, e frases com assuntos sensíveis (saúde, religião...) nem viram palavra-chave.
 - **Pessoas apresentadas ficam gravadas.** Quando você diz quem era uma voz (ou ela mesma diz "sou a Natalia"), o Jarvis guarda dois números sobre aquela voz (tom e brilho, nunca áudio) em `data/privado/vozes-conhecidas.json` e a reconhece sozinho depois, inclusive ao reabrir o app. Vozes sem nome continuam valendo só até fechar. O reconhecimento é por tom e brilho: vozes parecidas podem se confundir, e uma voz muito diferente (ex.: resfriado) pode não ser reconhecida.
-- **Separar você de outra pessoa.** Além do tom e do brilho, o Jarvis mede o **timbre** (a forma do espectro em 8 faixas). Só um chamado com certeza seu ("Jarvis, ...") afina o seu perfil; falas em dúvida nunca ensinam. Se ele confundir, ensine por voz: **"Jarvis, essa é a minha voz"** ou **"Jarvis, essa voz é da Natalia"** (a fala que você acabou de dizer vira a referência, com o peso de várias falas). Quando uma voz conhecida e a sua se parecem, vale a mais próxima. Continua sendo uma estimativa: não é biometria, e só testei com vozes sintéticas.
+- **Separar você de outra pessoa.** Além do tom e do brilho, o Jarvis mede o **timbre** (a forma do espectro em 8 faixas). Só um chamado com certeza seu ("Jarvis, ...") afina o seu perfil; falas em dúvida nunca ensinam. Se ele confundir, ensine por voz: **"Jarvis, essa é a minha voz"** ou **"Jarvis, essa voz é da Natalia"** (a fala que você acabou de dizer vira a referência, com o peso de várias falas; funciona também pelo botão Falar). Se o seu perfil estiver misturado com outras vozes e você disser **"Jarvis, essa é a minha voz"** com uma fala que não bate com ele, o Jarvis **recomeça o perfil** só com essa voz. Quando uma voz conhecida e a sua se parecem, vale a mais próxima. Continua sendo uma estimativa: não é biometria, e só testei com vozes sintéticas.
 - As pessoas (nomes, relações, interações) entram no contexto de **toda** conversa, não só quando o assunto é pessoas. Os filtros de assuntos sensíveis estão desligados (`jarvis.pessoas.bloquear-dados-sensiveis: false`); só senhas, chaves, CPF e cartões continuam sendo recusados.
 - Com cérebro na nuvem, as perguntas sobre vozes não incluem palavra-chave nenhuma.
 
@@ -333,7 +337,7 @@ Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas.
 
 ## Agentes
 
-Além do General com Tenentes (um modelo com grupos de ferramentas), pedidos que tocam em **mais de um assunto** passam por agentes especialistas, coordenados:
+Os agentes são **nativos**: a lógica é do próprio projeto (`domain/agente`), sem framework de agentes de terceiros. A decisão é manter assim por enquanto e **popular com mais agentes**. O que existe:
 
 | Agente | Cuida de |
 |---|---|
@@ -341,13 +345,15 @@ Além do General com Tenentes (um modelo com grupos de ferramentas), pedidos que
 | **Casa e Agenda** | agenda, lembretes, ambiente, demandas, finanças, arquivos, GitHub e pontes externas |
 | **Memória e Pessoas** | memória, pessoas da sua vida e documentos |
 
-O **Coordenador** decide: um assunto só = resposta direta (mais rápida). Dois ou mais = os agentes independentes trabalham **ao mesmo tempo** (Pesquisa e Memória e Pessoas), a Casa e Agenda **espera** a Pesquisa (precisa do dado achado para marcar o jogo, por exemplo) e, no fim, uma chamada sem ferramentas escreve a resposta falada a partir dos relatórios. Cada agente tem memória curta própria, então não embaralham a conversa. Se um agente falha, o relatório diz o motivo e a resposta final explica com sinceridade.
+Além do General com Tenentes (um modelo com grupos de ferramentas), pedidos que tocam em **mais de um assunto** passam por esses agentes, coordenados. O **Coordenador** decide: um assunto só = resposta direta (mais rápida). Dois ou mais = os agentes independentes trabalham **ao mesmo tempo** (Pesquisa e Memória e Pessoas), a Casa e Agenda **espera** a Pesquisa (precisa do dado achado para marcar o jogo, por exemplo) e, no fim, uma chamada sem ferramentas escreve a resposta falada a partir dos relatórios. Cada agente tem memória curta própria (8 mensagens), então não embaralham a conversa. Se um agente falha, o relatório diz o motivo e a resposta final explica com sinceridade. Na tela, a orientação mostra "agentes trabalhando…".
 
-**Limites:** com um Ollama local numa só placa, as chamadas simultâneas ao modelo costumam ser enfileiradas (para rodar de verdade em paralelo, defina `OLLAMA_NUM_PARALLEL=2` e tenha VRAM para isso); multiagente faz mais chamadas ao modelo, então é mais lento que uma resposta direta. Nunca rodou com o llama3.1:8b real.
+**Como acrescentar um agente:** (1) uma entrada nova em `Agente` com nome, o conjunto de `Grupo` de ferramentas dele e a frase do papel; (2) se precisar de ferramentas novas, um Tenente novo e um `Grupo` correspondente (o `JarvisConfiguration` cria a fábrica de cada agente sozinho a partir do enum); (3) se ele depende do resultado de outro, ajustar a ordem no `Coordenador`; (4) um teste no `CoordenadorTest`.
+
+**Limites:** com um Ollama local numa só placa, as chamadas simultâneas ao modelo costumam ser enfileiradas (para rodar de verdade em paralelo, defina `OLLAMA_NUM_PARALLEL=2` e tenha VRAM para isso); multiagente faz mais chamadas ao modelo, então é mais lento que uma resposta direta. A agenda hoje é de exemplo (marcar um jogo não grava um compromisso real). Nunca rodou com o llama3.1:8b real.
 
 ## Falar com o Jarvis
 
-- **Botão Falar** (escuta ambiente desligada): fale e fique **1 segundo em silêncio**; o pedido é enviado sozinho (ou clique em Parar). O tempo muda em `jarvis.ambiente.silencio-segundos`.
+- **Clique na tela** (padrão, sem prompt) ou **botão Falar** (com o prompt ligado; escuta ambiente desligada): fale e fique **1 segundo em silêncio**; o pedido é enviado sozinho (ou clique em Parar). O tempo muda em `jarvis.ambiente.silencio-segundos`.
 - **Escuta ambiente ligada**: o microfone já está aberto, então o botão Falar fica desligado (os dois brigavam pelo microfone e davam erro). O jeito é chamar por voz: diga **"Jarvis, ..."**, continue falando o pedido (pausas curtas são aceitas) e fique 1 segundo em silêncio. O Jarvis responde por voz.
 - Para ouvir o chamado, o Jarvis transcreve, **só no seu computador**, as falas que são suas ou que ele não consegue distinguir; o texto não é guardado, só é usado se começar com "Jarvis". Falas de outras pessoas seguem a regra de sempre (só palavras-chave).
 - O reconhecimento às vezes escreve o nome errado ("já avisou", "Jarves"). Há uma dica ao Whisper (`jarvis.ouvido.dica`) e um corretor que troca essas variantes por "Jarvis".
@@ -452,7 +458,7 @@ Nada que bloqueie roda na thread do JavaFX. O `MainController` envia IA, rede, m
 
 ### O plasma
 
-`PlasmaVivo` é um renderizador por software em Java puro que cobre a tela toda (quadro interno de 252 px de altura com a proporção da janela, esticado com suavização, calculado em paralelo): uma massa de energia sem forma definida flutua no preto, o espaço é dobrado várias vezes girando, com uma "quarta coordenada" que oscila, o contorno da massa se deforma sozinho, e uma luz que gira desenha luz e sombra nas dobras. Cada estado mantém a mesma cor, mas muda a intensidade e o gradiente; a voz e os cliques soltam anéis de energia. A medição aqui (CPU do ambiente de desenvolvimento) ficou entre 50 e 160 ms por quadro em 640×360; no seu PC deve ser mais rápido, mas se ficar pesado reduza `ALTURA_INTERNA` em `PlasmaView`. O `PlasmaEngine` (esfera) continua no projeto só para o gerador de imagens. Entradas: modo, nível de voz (ataque rápido, queda lenta), posição do cursor e cliques. Como não depende do JavaFX, é testado sem interface gráfica e gera as imagens deste README.
+`PlasmaVivo` é um renderizador por software em Java puro que cobre a tela toda (quadro interno de 252 px de altura com a proporção da janela, esticado com suavização, calculado em paralelo): uma massa de energia sem forma definida flutua no preto, o espaço é dobrado várias vezes girando, com uma "quarta coordenada" que oscila, o contorno da massa se deforma sozinho, e uma luz que gira desenha luz e sombra nas dobras. Sobre ele, um **buraco negro** orbita o coração da massa: a massa tem só uma sombra suave e um brilho fraco perto do horizonte no campo, e o disco preto, o halo e os anéis finos são desenhados em vetor por cima (`PlasmaView.desenharBuraco`), então a borda é nítida e nada é deformado. O raio cresce com a voz. Cada estado mantém a mesma cor, mas muda a intensidade e o gradiente; a voz e os cliques soltam anéis de energia. A medição aqui (CPU do ambiente de desenvolvimento) ficou entre 50 e 160 ms por quadro em 640×360; no seu PC deve ser mais rápido, mas se ficar pesado reduza `ALTURA_INTERNA` em `PlasmaView`. O `PlasmaEngine` (esfera) continua no projeto só para o gerador de imagens. Entradas: modo, nível de voz (ataque rápido, queda lenta), posição do cursor e cliques. Como não depende do JavaFX, é testado sem interface gráfica e gera as imagens deste README.
 
 ## Formato do `demandas.json`
 
@@ -488,7 +494,7 @@ Nada que bloqueie roda na thread do JavaFX. O `MainController` envia IA, rede, m
 - Use tokens com o menor escopo possível e validade curta. Revogue qualquer token que tenha sido colado em chats ou logs.
 - O Jarvis só cria repositório depois de você confirmar nome e visibilidade, e o modelo é instruído a preferir repositórios privados.
 - Os dados pessoais ficam em `data/privado/`, trancada para o seu usuário (veja "Seus dados ficam trancados"). Ative o BitLocker para proteger o disco.
-- Com as lâmpadas locais acesas, nada do que você diz ou digita sai da sua máquina. Com lâmpadas de nuvem, o conteúdo vai para o provedor escolhido.
+- Com as lâmpadas locais acesas, nada do que você diz ou digita sai da sua máquina. Com lâmpadas de nuvem, o conteúdo vai para o provedor escolhido. Para impedir isso de vez, `jarvis.privacidade.somente-local: true`.
 
 ## Roadmap
 

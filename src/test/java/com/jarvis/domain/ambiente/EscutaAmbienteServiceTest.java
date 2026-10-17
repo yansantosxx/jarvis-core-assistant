@@ -146,6 +146,70 @@ class EscutaAmbienteServiceTest {
         assertEquals(0, perfil.amostras());
     }
 
+    private VozesConhecidas vozesEmMemoria(java.util.Map<String, VozesConhecidas.Voz> disco) {
+        return new VozesConhecidas(new VozesConhecidas.Repositorio() {
+            public java.util.Map<String, VozesConhecidas.Voz> carregar() {
+                return new java.util.HashMap<>(disco);
+            }
+
+            public void salvar(java.util.Map<String, VozesConhecidas.Voz> v) {
+                disco.clear();
+                disco.putAll(v);
+            }
+        });
+    }
+
+    @Test
+    void naFalaPeloBotaoAVozDeOutraPessoaNaoContaminaOPerfilDoDono() {
+        calibrar();
+        int antes = perfil.amostras();
+        leitor.audio = new AudioFala(Sinais.voz(F0_DE_OUTRA_PESSOA, 1.5, 0.3), Sinais.TAXA);
+        EscutaAmbienteService s = servico(true);
+
+        s.aprenderVozDoUsuario(Path.of("fala.wav"));
+
+        assertEquals(antes, perfil.amostras(), "a voz de outra pessoa não pode entrar no perfil do dono");
+        assertEquals(Falante.OUTRO, s.consumirQuemChamou(Duration.ofSeconds(30)).orElseThrow().falante());
+    }
+
+    @Test
+    void naFalaPeloBotaoReconheceOdonoEAPessoaApresentadaPeloNome() {
+        calibrar();
+        java.util.Map<String, VozesConhecidas.Voz> disco = new java.util.HashMap<>();
+        EscutaAmbienteService s = servico(true);
+        s.usarVozesConhecidas(vozesEmMemoria(disco));
+        Caracteristicas dela = AnalisadorDeVoz.analisar(Sinais.voz(F0_DE_OUTRA_PESSOA, 1.5, 0.3), Sinais.TAXA).orElseThrow();
+        for (int i = 0; i < 3; i++) {
+            s.vozesConhecidasParaTeste().memorizar("Natália", dela.f0(), dela.zcr(), dela.timbre());
+        }
+
+        leitor.audio = new AudioFala(Sinais.voz(F0_DE_OUTRA_PESSOA, 1.5, 0.3), Sinais.TAXA);
+        s.aprenderVozDoUsuario(Path.of("fala.wav"));
+        EscutaAmbienteService.QuemChamou ela = s.consumirQuemChamou(Duration.ofSeconds(30)).orElseThrow();
+        assertEquals("Natália", ela.nome());
+
+        leitor.audio = new AudioFala(Sinais.voz(F0_DO_USUARIO, 1.5, 0.3), Sinais.TAXA);
+        s.aprenderVozDoUsuario(Path.of("fala.wav"));
+        EscutaAmbienteService.QuemChamou eu = s.consumirQuemChamou(Duration.ofSeconds(30)).orElseThrow();
+        assertEquals(Falante.USUARIO, eu.falante());
+        assertEquals(null, eu.nome());
+    }
+
+    @Test
+    void dizerQueEssaEAMinhaVozRefazOPerfilQuandoEleFoiMisturadoComOutrasVozes() {
+        calibrar();
+        leitor.audio = new AudioFala(Sinais.voz(F0_DE_OUTRA_PESSOA, 1.5, 0.3), Sinais.TAXA);
+        EscutaAmbienteService s = servico(true);
+        s.aprenderVozDoUsuario(Path.of("fala.wav"));
+        EscutaAmbienteService.QuemChamou quem = s.consumirQuemChamou(Duration.ofSeconds(30)).orElseThrow();
+        double antes = perfil.mediaF0();
+
+        s.ensinarMinhaVoz(quem);
+
+        assertTrue(Math.abs(perfil.mediaF0() - quem.medidas().f0()) < Math.abs(antes - quem.medidas().f0()));
+        assertEquals(3, perfil.amostras(), "o perfil recomeçou só com a voz ensinada");
+    }
+
     // --- processar falas ------------------------------------------------------------------
 
     @Test

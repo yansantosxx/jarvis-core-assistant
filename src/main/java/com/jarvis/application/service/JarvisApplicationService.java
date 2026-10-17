@@ -132,7 +132,8 @@ public class JarvisApplicationService {
                 return e.getMessage();
             }
         }
-        Optional<String> nomeConhecido = quem.flatMap(q -> escutaAmbiente.nomeDaVoz(q.rotulo()));
+        Optional<String> nomeConhecido = quem.flatMap(q -> q.nome() != null ? Optional.of(q.nome())
+                : q.rotulo() == null ? Optional.<String>empty() : escutaAmbiente.nomeDaVoz(q.rotulo()));
         if (quem.isPresent() && quem.get().falante() != com.jarvis.domain.ambiente.Falante.USUARIO && nomeConhecido.isEmpty()) {
             Optional<String> apresentacao = ApresentacaoPorVoz.nomeDe(pergunta);
             if (apresentacao.isPresent()) {
@@ -327,7 +328,10 @@ public class JarvisApplicationService {
                     ? "\n(Quem falou: não tenho certeza pela voz. Se for importante saber, pergunte o nome da pessoa; ela pode dizer \"essa voz é da Fulana\" ou \"essa é a minha voz\" para eu aprender.)"
                     : quem.get().falante() == com.jarvis.domain.ambiente.Falante.OUTRO
                     ? "\n(Quem falou: uma voz que não reconheço como a do dono; se disser o nome, o Jarvis registra a voz sozinho.)"
-                    : "\n(Quem falou: o dono, voz reconhecida.)");
+                    : "\n(Quem falou: o dono, voz reconhecida pelo timbre.)");
+        }
+        if (quem.isPresent()) {
+            nota.append("\n(Só diga quem está falando conforme a linha acima; nunca adivinhe pelo nome que aparece na pergunta.)");
         }
         if (anotado != null) {
             nota.append("\n(O Jarvis já anotou isso na memória automaticamente; apenas confirme em uma frase, sem chamar ferramenta de memória.)");

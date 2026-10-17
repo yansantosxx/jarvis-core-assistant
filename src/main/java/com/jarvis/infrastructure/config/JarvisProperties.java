@@ -36,10 +36,10 @@ public record JarvisProperties(
         @DefaultValue Privacidade privacidade) {
 
     /**
-     * Modo privado: com {@code somenteLocal=true} (padrão) nenhum modelo externo (Claude, Groq, OpenAI, ElevenLabs) pode ser aceso
+     * Modo privado: com {@code somenteLocal=true} (opt-in) nenhum modelo externo (Claude, Groq, OpenAI, ElevenLabs) pode ser aceso
      * nem usado, e o Ollama e o whisper.cpp só abrem se estiverem no próprio computador. As opções continuam no código, bloqueadas.
      */
-    public record Privacidade(@DefaultValue("true") boolean somenteLocal) {
+    public record Privacidade(@DefaultValue("false") boolean somenteLocal) {
     }
 
     /** Lembretes com hora marcada. */
