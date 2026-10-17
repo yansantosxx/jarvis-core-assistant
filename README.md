@@ -1,14 +1,30 @@
 # Jarvis Core Assistant
 
-Assistente desktop em Java no estilo "Jarvis". Um **General Jarvis** (orquestrador) conversa com você e delega o trabalho a **Tenentes** especialistas (GitHub, Agenda e Demandas). A interface é de ficção científica: um **ser de plasma vivo que ocupa a tela inteira**, muda de cor e de ritmo conforme o que o Jarvis está fazendo, **flutua no escuro como uma massa de energia sem forma, solta respingos com a sua voz e com a voz dele** e **segue o cursor** do mouse. As configurações ficam num menu de três linhas. **Por padrão não há texto na tela: clique em qualquer lugar e fale** (1 segundo de silêncio envia; outro clique também; um clique enquanto ele fala ou pensa não faz nada: a resposta termina sozinha). O prompt e a conversa em balões voltam no menu, em *Prompt e conversa*.
+Assistente desktop em Java no estilo "Jarvis". Um **General** conversa com você e usa **Tenentes** (grupos de ferramentas: Agenda, Demandas, GitHub, Memória, Pessoas, Web e outros); quando o pedido toca em mais de um assunto, **agentes especialistas** trabalham juntos. A interface é uma **malha de plasma viva em tela cheia**, sem texto por padrão: **clique em qualquer lugar e fale** (1 segundo de silêncio envia; outro clique também). Uma frase discreta no pé mostra o que ele está fazendo ("pesquisando na web...", "respondendo...").
 
-O padrão é **100% gratuito e local**: cérebro no Ollama, ouvido no whisper.cpp e voz no Piper. Nada de chave de API para abrir o app. **Claude, Groq, OpenAI e ElevenLabs continuam disponíveis**: você acende a lâmpada pelo painel da própria interface (com a sua chave) quando quiser. Quem prefere blindar os dados liga o modo privado (`jarvis.privacidade.somente-local: true`), que bloqueia todos eles. Os **agentes são nativos** (a lógica do próprio projeto, sem framework externo), pensados para crescer com novos agentes.
+O padrão é **100% gratuito e local**: cérebro no Ollama (`qwen3:8b`), ouvido no whisper.cpp e voz no Piper. **Claude, Groq, OpenAI e ElevenLabs continuam disponíveis** como lâmpadas, com a sua chave; o modo privado (`jarvis.privacidade.somente-local: true`) bloqueia todos eles. Os **agentes são nativos** (lógica do próprio projeto, sem framework externo).
 
-> **Sobre a imagem deste README.** É uma renderização do motor do plasma (`PlasmaVivo`) em quatro estados, não uma captura de tela do JavaFX. O layout (menu, balões, cápsula) nunca foi aberto no ambiente de desenvolvimento: a aparência real você confere ao rodar. **A imagem `plasma-modos.png` ainda mostra um buraco negro que já foi removido; a malha em si é a mesma.** As demais imagens em `docs/imagens` são do visual anterior.
+> **Sobre as imagens deste README.** O plasma é renderizado pelo mesmo motor do aplicativo (`PlasmaVivo`); a moldura (frase de orientação, balões, menu) é uma composição em Java2D, e os diagramas vêm de `docs/gerar_diagramas.py`. **Nenhuma é captura de tela do JavaFX**, que nunca foi aberto no ambiente de desenvolvimento: a aparência real você confere ao rodar. As imagens do visual antigo estão em `docs/imagens/antigas/`.
+
+## Estado atual do projeto
+
+| Área | Como está |
+|---|---|
+| Cérebro | Ollama com `qwen3:8b` (cabe inteiro na RTX 4060 Ti de 8 GB). O `qwen3:14b` foi testado e **não carrega** nessa placa (`CUDA_Host`). Claude e Groq disponíveis, com chave. |
+| Pesquisa na web | Persistente: abre várias páginas, separa datas e valores, reformula a busca; pedidos sobre o que muda (placar, cotação, ano, tendências) viram pesquisa sozinhos. |
+| Voz | Whisper com vocabulário seu e correções de nomes; identifica quem fala (dono, pessoa apresentada, desconhecido) também no clique; Piper fala em trechos curtos e sem links. |
+| Interface | Sem prompt (clique para falar), movimento leve, orientação mínima; o prompt volta no menu. Sem buraco negro. |
+| Agentes | Pesquisa, Casa e Agenda, Memória e Pessoas, com Coordenador. Prontos para ganhar mais agentes. |
+| Treino | Coleta local de exemplos que você aprova ou corrige e scripts de QLoRA (`treino/`). |
+| Verificação | **514 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
+
+![Arquitetura do Jarvis](docs/imagens/arquitetura.png)
 
 ## Como a interface funciona
 
-A tela é só a **malha de plasma em movimento** (o buraco negro foi removido a pedido). Sem prompt na tela, uma frase discreta no pé orienta: "clique na tela para falar", "ouvindo…", "pesquisando na web…", "agentes trabalhando…", "respondendo…".
+A tela é só a **malha de plasma em movimento**. Sem prompt, uma frase discreta no pé orienta: "clique na tela para falar", "ouvindo... clique para enviar", "pesquisando na web...", "agentes trabalhando...", "respondendo...". Um clique enquanto ele pensa ou fala não faz nada: a resposta termina sozinha.
+
+![Tela sem prompt, só o plasma e a frase de orientação](docs/imagens/interface-sem-prompt.png)
 
 **Privacidade:** por padrão tudo roda local e as lâmpadas de nuvem só acendem se você escolher e der a chave. Com `jarvis.privacidade.somente-local: true`, nenhum modelo externo é aceito, mesmo com chave: as lâmpadas de nuvem aparecem indisponíveis ("modo privado") e o Ollama, o whisper.cpp e o modelo de embeddings só abrem em endereço local.
 
@@ -25,11 +41,13 @@ O plasma muda conforme o estado do Jarvis:
 
 Em qualquer estado o plasma reage ao **cursor** (em toda a janela): o campo é puxado na direção dele, a luz e a massa se inclinam na direção dele e um clique solta um respingo. Quando a voz fica forte de repente, um anel suave sai do coração (no máximo um a cada 0,6 s); os movimentos ligados à voz são lentos e leves, para não cansar a vista. **F11** alterna a tela cheia; o botão de três linhas abre e fecha o menu com interruptores, voz e escuta ambiente.
 
-| Ocioso | Ouvindo |
+| Pesquisando na web | Com o prompt ligado (menu) |
 |---|---|
-| ![Janela no estado ocioso](docs/imagens/interface-ocioso.png) | ![Janela no estado ouvindo](docs/imagens/interface-ouvindo.png) |
-| **Pensando** | **Falando** |
-| ![Janela no estado pensando](docs/imagens/interface-pensando.png) | ![Janela no estado falando](docs/imagens/interface-falando.png) |
+| ![Estado pensando, com a frase "pesquisando na web..."](docs/imagens/interface-pesquisando.png) | ![Prompt e conversa em balões](docs/imagens/interface-com-prompt.png) |
+
+O menu (três linhas) guarda as lâmpadas, a escuta ambiente, a voz e o interruptor *Prompt e conversa*:
+
+![Menu com as lâmpadas e o interruptor do prompt](docs/imagens/interface-menu.png)
 
 ## Os interruptores (lâmpadas)
 
@@ -37,7 +55,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 
 | Peça | Para que serve | Lâmpadas (a primeira é a padrão) |
 |---|---|---|
-| **Cérebro** | modelo de linguagem | **Ollama** (local) · Claude (nuvem) · Groq (nuvem) |
+| **Cérebro** | modelo de linguagem | **Ollama** (`qwen3:8b`, local) · Claude (nuvem) · Groq (nuvem) |
 | **Ouvido** | transcrição da sua fala | **whisper.cpp** (local) · Groq Whisper (nuvem) · OpenAI Whisper (nuvem) |
 | **Voz** | fala do Jarvis | **Piper** (local) · ElevenLabs (nuvem) |
 
@@ -46,8 +64,6 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 - O botão **Verificar de novo** refaz as verificações (por exemplo, depois de abrir o Ollama).
 - O painel fica travado enquanto o Jarvis está ouvindo, pensando ou falando.
 - A troca vale já na próxima mensagem, e a memória da conversa continua.
-
-![Painel com as lâmpadas de nuvem acesas](docs/imagens/interface-lampadas-nuvem.png)
 
 ## Status do projeto
 
@@ -69,6 +85,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 15 | Pesquisa persistente na web, fala natural e vocabulário do dono no reconhecimento | Concluída (testada com respostas simuladas) |
 | 16 | Interface sem prompt (clique para falar), buraco negro, orientação mínima na tela | Concluída (nunca aberta no JavaFX real) |
 | 17 | Agentes nativos (Pesquisa, Casa e Agenda, Memória e Pessoas) com Coordenador | Concluída (nunca rodou com o modelo real) |
+| 19 | Ajuste fino local: coleta de exemplos aprovados e scripts de QLoRA | Coleta testada; `treinar.py` nunca executado |
 | 18 | Identificação de quem fala (dono, pessoas apresentadas, desconhecidos) também no botão Falar | Concluída (só com vozes sintéticas) |
 
 **O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **514 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
@@ -179,6 +196,14 @@ Escrito para o Windows 11 de 64 bits (não foi possível testar nele a partir do
    ```
 
 O primeiro `mvn spring-boot:run` baixa as dependências e leva alguns minutos.
+
+**Dicas que valeram na máquina de referência (RTX 4060 Ti de 8 GB, disco C: apertado):**
+
+- **Modelos do Ollama em outro disco:** `setx OLLAMA_MODELS D:\ollama\models`, feche o Ollama pela bandeja (Quit), abra de novo e rode `ollama pull qwen3:8b` e `ollama pull nomic-embed-text`. Variáveis do `setx` só valem para programas abertos depois.
+- **Whisper na placa:** rode `scripts\instalar-local.ps1` (sem `-OuvidoNaCpu`). Se já havia uma instalação de CPU, o script a troca pela versão CUDA e fecha o `whisper-server` aberto. O log do `whisper-server` mostra `CUDA` quando está na placa.
+- **Memória da placa apertada:** `setx OLLAMA_FLASH_ATTENTION 1` e `setx OLLAMA_KV_CACHE_TYPE q8_0` (reabra o Ollama) liberam uns 0,6 GB. `JARVIS_OLLAMA_CONTEXTO=4096` reduz mais.
+- **Temporários fora do C::** o `iniciar.ps1` já manda as gravações temporárias para `data\temporarios`.
+- **`qwen3:14b` não carrega em 8 GB:** o Ollama falha com `CUDA_Host` ao reservar 3,5 GB de memória fixa. Só vale com placa de 16 GB.
 
 ### Passo a passo (à mão)
 
@@ -338,6 +363,8 @@ Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas.
 
 ## Agentes
 
+![Coordenador e agentes](docs/imagens/agentes.png)
+
 Os agentes são **nativos**: a lógica é do próprio projeto (`domain/agente`), sem framework de agentes de terceiros. A decisão é manter assim por enquanto e **popular com mais agentes**. O que existe:
 
 | Agente | Cuida de |
@@ -354,6 +381,8 @@ Além do General com Tenentes (um modelo com grupos de ferramentas), pedidos que
 
 ## Falar com o Jarvis
 
+![Do clique à resposta falada](docs/imagens/fluxo-de-voz.png)
+
 - **Clique na tela** (padrão, sem prompt) ou **botão Falar** (com o prompt ligado; escuta ambiente desligada): fale e fique **1 segundo em silêncio**; o pedido é enviado sozinho (ou clique em Parar). O tempo muda em `jarvis.ambiente.silencio-segundos`.
 - **Escuta ambiente ligada**: o microfone já está aberto, então o botão Falar fica desligado (os dois brigavam pelo microfone e davam erro). O jeito é chamar por voz: diga **"Jarvis, ..."**, continue falando o pedido (pausas curtas são aceitas) e fique 1 segundo em silêncio. O Jarvis responde por voz.
 - Para ouvir o chamado, o Jarvis transcreve, **só no seu computador**, as falas que são suas ou que ele não consegue distinguir; o texto não é guardado, só é usado se começar com "Jarvis". Falas de outras pessoas seguem a regra de sempre (só palavras-chave).
@@ -362,6 +391,8 @@ Além do General com Tenentes (um modelo com grupos de ferramentas), pedidos que
 - **Ainda não verificado de verdade**: a detecção de silêncio e o chamado por voz foram testados com sons sintéticos e relógios de teste, não com o seu microfone.
 
 ## Ajuste fino do modelo (treino)
+
+![Ajuste fino local](docs/imagens/ajuste-fino.png)
 
 Você pode treinar um modelo pequeno com exemplos **seus**, sem enviar nada para fora. Diga ao Jarvis *"essa resposta foi boa"* (guarda o par pergunta e resposta) ou *"a resposta certa seria: ..."* (guarda a sua correção) em `data/privado/treino.jsonl`. Nada é guardado sem você mandar. Depois `treino/preparar.py` separa treino e validação e `treino/treinar.py` faz o QLoRA com o Unsloth. O passo a passo, as boas práticas e os limites estão em `treino/LEIA-ME.md`. **Testado:** a coleta e o `preparar.py`. **Nunca executado:** o `treinar.py` (sem placa de vídeo no ambiente de desenvolvimento). Ajuste fino molda estilo e formato; não substitui um modelo maior.
 
@@ -492,6 +523,12 @@ Nada que bloqueie roda na thread do JavaFX. O `MainController` envia IA, rede, m
 | Lâmpada do Piper esmaecida | Faltam `tools\piper\piper.exe` ou a voz `.onnx` (e o `.onnx.json` ao lado). Rode `scripts\instalar-local.ps1`. |
 | "Nenhum microfone compatível encontrado" | Verifique em *Configurações > Privacidade > Microfone* se apps da área de trabalho têm permissão e se o microfone padrão está definido. |
 | Janela de erro "Não foi possível iniciar o Jarvis" | Leia a mensagem: costuma ser um valor inválido em `jarvis.*.ativo`. |
+| "Não consegui responder... conexão recusada" | O Ollama não está aberto. Abra-o (menu Iniciar) e confira com `ollama list`. |
+| `llama-server process has terminated ... CUDA_Host` | O modelo é grande demais para a placa (ex.: `qwen3:14b` em 8 GB). Use `qwen3:8b`. |
+| "Espaço insuficiente no disco" ao gravar ou baixar | O C: está cheio. Mova os modelos (`OLLAMA_MODELS`) e use o `iniciar.ps1` atualizado para os temporários. |
+| "O Piper terminou com erro ... bad allocation" | O Piper cai com textos longos. O Jarvis agora fala em trechos de 220 caracteres e tenta de novo; se voltar, mande o texto que antecede o aviso. |
+| `Remove-Item ... ggml-base.dll ... acesso negado` no instalador | O `whisper-server` estava aberto. O instalador atual o fecha; rode de novo. |
+| O pedido por voz não é enviado | Whisper na CPU (lento) ou ruído de fundo. Instale o Whisper CUDA; o pedido sai no máximo 25 s depois do chamado. |
 | A primeira resposta demora | O Ollama carrega o modelo na memória na primeira chamada (alguns segundos). |
 
 ## Segurança

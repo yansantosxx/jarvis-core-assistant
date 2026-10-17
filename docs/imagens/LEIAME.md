@@ -1,25 +1,22 @@
 # Imagens do README
 
-Estas imagens são **renderizações**, não capturas de tela do JavaFX:
+Nenhuma delas é captura de tela do JavaFX (que nunca foi aberto no ambiente de desenvolvimento):
 
-- O plasma (a esfera, os anéis e as faíscas) é desenhado pelo mesmo motor do aplicativo, `PlasmaEngine`.
-- A moldura da janela (painel de interruptores, chat, botões) é uma composição em Java2D que imita o layout
-  do `main.fxml` e do `jarvis.css`. A aparência real no JavaFX pode diferir em detalhes (fontes, sombras).
+- `plasma-modos.png`, `interface-*.png`: o plasma é desenhado pelo mesmo motor do aplicativo, `PlasmaVivo`; a moldura (frase de orientação, balões, barra de prompt, menu) é uma composição em Java2D que imita o layout do `main.fxml`. A aparência real no JavaFX pode diferir em detalhes (fontes, sombras).
+- `arquitetura.png`, `fluxo-de-voz.png`, `agentes.png`, `ajuste-fino.png`: diagramas do código como ele está, gerados por `docs/gerar_diagramas.py` (matplotlib).
+- `antigas/`: imagens do visual anterior (esfera de plasma e buraco negro), guardadas só como histórico.
 
 ## Como regenerar
 
-Depois de `mvn test-compile`, na raiz do projeto:
+Plasma e janelas (depois de `mvn test-compile`, na raiz do projeto; no Windows troque `:` por `;`):
 
 ```bash
 java -Djava.awt.headless=true -cp target/classes:target/test-classes \
-  com.jarvis.docs.GeradorDeImagensDoReadme docs/imagens quadros
+  com.jarvis.docs.GeradorDeImagensAtuais docs/imagens
 ```
 
-No Windows, troque `:` por `;` no `-cp`. O terceiro argumento (`quadros`) é opcional: gera os quadros do GIF.
-Para montar o `plasma-animado.gif` a partir deles (precisa do [ffmpeg](https://ffmpeg.org)):
+Diagramas (precisa de `pip install matplotlib`):
 
 ```bash
-ffmpeg -framerate 20 -i quadros/quadro_%03d.png \
-  -vf "split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5" \
-  docs/imagens/plasma-animado.gif
+python docs/gerar_diagramas.py docs/imagens
 ```
