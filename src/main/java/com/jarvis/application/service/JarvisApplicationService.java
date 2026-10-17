@@ -118,6 +118,14 @@ public class JarvisApplicationService {
                     conversaLivre || grupos.contains(Grupo.LEMBRETES) ? habitos.resumo() : null));
             log.debug("Grupos de ferramentas: {}; instruções: {} caracteres", grupos, sistema.length());
             String texto = generais.para(grupos).conversar(pergunta, sistema);
+            if (pareceChamadaDeFerramentaEscritaComoTexto(texto)) {
+                // modelo pequeno às vezes ESCREVE a chamada ({"name": ...}) em vez de executá-la: nada foi feito, e dizer isso é o honesto
+                log.warn("O modelo escreveu uma chamada de ferramenta como texto: {}", texto);
+                String motivo = "o modelo local escreveu o comando como texto em vez de executá-lo";
+                String passo = "Tente de novo em uma frase curta e direta (por exemplo: \"a voz a era minha namorada\"). Se repetir, o modelo local é pequeno para esse pedido.";
+                impedimentos.registrar("cérebro", pergunta, motivo, passo);
+                return "Não consegui fazer isso: " + motivo + ", então nada foi feito. " + passo;
+            }
             diario.registrarMensagemDoUsuario(pergunta); // palavras-chave em disco; nunca falha
             registrarHabito(grupos);
             return texto;
@@ -131,6 +139,15 @@ public class JarvisApplicationService {
         } finally {
             com.jarvis.domain.general.TurnoDeConversa.encerrar();
         }
+    }
+
+    /** Resposta que é só um JSON de chamada de ferramenta, como {"name": "x", "parameters": {...}}. */
+    static boolean pareceChamadaDeFerramentaEscritaComoTexto(String resposta) {
+        if (resposta == null) {
+            return false;
+        }
+        String r = resposta.strip();
+        return r.startsWith("{") && r.contains("\"name\"") && (r.contains("\"parameters\"") || r.contains("\"arguments\""));
     }
 
     /** Conta o assunto da mensagem (só números, sem texto); nunca derruba a conversa. */

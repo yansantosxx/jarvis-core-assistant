@@ -103,4 +103,22 @@ class PiperTextToSpeechTest {
         assertTrue(falha.getMessage().contains("código 3"));
         assertTrue(falha.getMessage().contains("modelo corrompido"));
     }
+
+    @Test
+    void tomMenorDeixaAVozMaisGraveMudandoATaxaEPedindoFalaMaisRapida(@TempDir Path pasta) throws IOException {
+        if (windows()) {
+            return;
+        }
+        Path wavPronto = criarWav(pasta.resolve("pronto.wav"), 22050, 1);
+        Path argumentos = pasta.resolve("args.txt");
+        Path falso = pasta.resolve("piper-falso.sh");
+        Files.writeString(falso, "#!/bin/sh\ncat > /dev/null\necho \"$@\" > '" + argumentos + "'\ncp '" + wavPronto + "' \"$4\"\n");
+        falso.toFile().setExecutable(true);
+        Path voz = Files.write(pasta.resolve("voz.onnx"), new byte[]{1});
+
+        AudioFala grave = new PiperTextToSpeech(falso, voz).comTom(0.9).sintetizar("Bom dia.");
+
+        assertEquals(19845, grave.taxaDeAmostragemHz());
+        assertTrue(Files.readString(argumentos).contains("--length_scale 0.900"), Files.readString(argumentos));
+    }
 }

@@ -65,7 +65,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 13 | Pontes MCP | Concluída, **a mais incerta**: usa a biblioteca MCP por reflexão e nunca falou com um servidor MCP real |
 | 14 | Finanças | Concluída (código e testes; nunca rodou de verdade) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **417 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **421 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -374,6 +374,10 @@ powershell -ExecutionPolicy Bypass -File scripts\instalar-local.ps1 -TodasAsVoze
 ```
 
 Qualquer outra voz do Piper (`.onnx` mais `.onnx.json`, em [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)) colocada em `tools\piper\voices\` aparece na lista sozinha. A escolha vale para a lâmpada de voz **Piper**; com a ElevenLabs acesa, a voz é a do `ELEVENLABS_VOICE_ID`. Os nomes e links das três vozes extras eu conferi na Hugging Face, mas **não ouvi nenhuma** (nem a Faber): a qualidade de cada uma você avalia aí. A tela com a lista nova (JavaFX) não foi aberta aqui.
+
+### Voz mais grave ou mais aguda
+
+`jarvis.voz.piper.tom` (no `application.yml`) muda o tom da voz do Piper: **1.0** é a voz natural, **0.92** (padrão) é um pouco mais grave e imponente, **0.85** é bem grave, acima de 1 fica mais aguda. O ritmo da fala se mantém. As vozes extras (cadu, jeff, edresson) aparecem na caixa de voz depois de `scripts\instalar-local.ps1 -TodasAsVozes`; cada uma pronuncia o "r" de um jeito, então vale testar todas. Não consigo ouvir daqui: o ajuste fino é por ouvido.
 
 ## Quando o Jarvis não sabe ou não consegue
 

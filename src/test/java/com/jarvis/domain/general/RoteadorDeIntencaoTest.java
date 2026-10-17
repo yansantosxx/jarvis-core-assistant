@@ -136,4 +136,10 @@ class RoteadorDeIntencaoTest {
         assertEquals(Set.of(Grupo.EXTERNO), comPonte.rotear("qual a cotacao do dolar"));
         assertTrue(roteador.rotear("como está o clima em Recife?").isEmpty());
     }
+
+    @Test
+    void fatosPessoaisDoUsuarioVaoParaAMemoria() {
+        assertEquals(Set.of(Grupo.MEMORIA), rotear("eu moro no Brasil e tenho 30 anos"));
+        assertEquals(Set.of(Grupo.MEMORIA), rotear("nasci em Recife"));
+    }
 }

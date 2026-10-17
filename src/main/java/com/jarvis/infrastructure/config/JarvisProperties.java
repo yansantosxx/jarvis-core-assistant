@@ -208,7 +208,8 @@ public record JarvisProperties(
 
         public record Piper(
                 @DefaultValue("tools/piper/piper.exe") String executavel,
-                @DefaultValue("tools/piper/voices/pt_BR-faber-medium.onnx") String modelo) {
+                @DefaultValue("tools/piper/voices/pt_BR-faber-medium.onnx") String modelo,
+                @DefaultValue("0.92") double tom) {
         }
 
         public record ElevenLabs(

@@ -27,6 +27,7 @@ public class PiperTextToSpeech implements TextToSpeech {
 
     private final Path executavel;
     private final Supplier<Path> modeloAtual;
+    private double tom = 1.0;
 
     public PiperTextToSpeech(Path executavel, Path modelo) {
         this(executavel, () -> modelo);
@@ -36,6 +37,15 @@ public class PiperTextToSpeech implements TextToSpeech {
     public PiperTextToSpeech(Path executavel, Supplier<Path> modeloAtual) {
         this.executavel = executavel;
         this.modeloAtual = modeloAtual;
+    }
+
+    /**
+     * Voz mais grave (e imponente) com abaixo de 1, mais aguda com acima de 1. O áudio é tocado numa taxa
+     * proporcional (isso muda o tom) e o Piper fala na velocidade inversa, para o ritmo ficar o mesmo.
+     */
+    public PiperTextToSpeech comTom(double fator) {
+        this.tom = Math.max(0.6, Math.min(1.4, fator));
+        return this;
     }
 
     @Override
@@ -52,7 +62,8 @@ public class PiperTextToSpeech implements TextToSpeech {
             saida = Files.createTempFile("jarvis-piper-", ".wav");
             List<String> comando = List.of(executavel.toAbsolutePath().toString(),
                     "-m", modelo.toAbsolutePath().toString(),
-                    "-f", saida.toAbsolutePath().toString());
+                    "-f", saida.toAbsolutePath().toString(),
+                    "--length_scale", String.format(java.util.Locale.ROOT, "%.3f", tom));
             ProcessBuilder construtor = new ProcessBuilder(comando).redirectErrorStream(true);
             Path pasta = executavel.toAbsolutePath().getParent();
             if (pasta != null) {
@@ -74,7 +85,8 @@ public class PiperTextToSpeech implements TextToSpeech {
                 throw new FalhaDeVozException("O Piper terminou com erro (código " + processo.exitValue() + "): "
                         + resumir(log));
             }
-            return lerWav(saida);
+            AudioFala falado = lerWav(saida);
+            return tom == 1.0 ? falado : new AudioFala(falado.pcm(), (int) Math.round(falado.taxaDeAmostragemHz() * tom));
         } catch (IOException e) {
             throw new FalhaDeVozException("Não foi possível executar o Piper: " + e.getMessage(), e);
         } catch (InterruptedException e) {

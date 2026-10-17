@@ -135,7 +135,7 @@ public class ProvedoresConfiguration {
         Path executavel = Path.of(v.piper().executavel());
 
         Opcao<TextToSpeech> piper = new Opcao<>("piper", "Piper", "voz local (escolha a voz abaixo)", true,
-                () -> new PiperTextToSpeech(executavel, catalogo::modeloAtual),
+                () -> new PiperTextToSpeech(executavel, catalogo::modeloAtual).comTom(v.piper().tom()),
                 () -> Sondas.arquivos("o Piper", executavel, catalogo.modeloAtual()));
 
         JarvisProperties.Voz.ElevenLabs e = v.elevenlabs();

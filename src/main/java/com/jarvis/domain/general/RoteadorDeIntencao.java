@@ -62,7 +62,7 @@ public class RoteadorDeIntencao {
                 mapa());
         sinais(Grupo.MEMORIA,
                 mapa("memoria", 3, "memorias", 3, "lembra", 2, "lembre", 2, "lembrar", 2, "mem", 3, "prefiro", 2,
-                        "guarde", 1, "guarda", 1, "esqueca", 2, "esquecer", 2, "esquece", 2),
+                        "guarde", 1, "guarda", 1, "esqueca", 2, "esquecer", 2, "esquece", 2, "moro", 3, "nasci", 3),
                 mapa());
         sinais(Grupo.CONHECIMENTO,
                 mapa("documento", 3, "documentos", 3, "nota", 2, "notas", 2, "anota", 2, "anote", 2, "anotar", 2,
