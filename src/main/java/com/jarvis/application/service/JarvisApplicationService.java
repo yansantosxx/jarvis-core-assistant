@@ -13,11 +13,17 @@ import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
 import com.jarvis.domain.general.RoteadorDeIntencao;
 import com.jarvis.domain.memoria.MemoriaService;
+import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.AtenuadorDeVolume;
+import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.CatalogoDeVozes;
+import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.AudioPlayer;
+import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.MicrophoneRecorder;
+import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.SpeechToText;
+import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.TextToSpeech;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -192,7 +198,7 @@ public class JarvisApplicationService {
         if (escutaAmbiente.ligada()) {
             throw new com.jarvis.domain.voice.FalhaDeVozException(
                     "A escuta ambiente já está com o microfone aberto, então o botão Falar não pode usá-lo ao mesmo tempo. "
-                            + "Chame por voz: diga \"Jarvis, ...\" e fique 3 segundos em silêncio para enviar. Ou desligue a escuta ambiente para usar o botão.");
+                            + "Chame por voz: diga \"Jarvis, ...\" e fique 1 segundo em silêncio para enviar. Ou desligue a escuta ambiente para usar o botão.");
         }
         atenuador.abaixar(); // quem está esperando resposta ouve melhor com o resto do PC mais baixo
         try {
@@ -229,7 +235,7 @@ public class JarvisApplicationService {
         }
         atenuador.abaixar(); // já abaixado desde a gravação por voz; aqui cobre respostas faladas de mensagens digitadas
         try {
-            reprodutor.reproduzir(sintetizador.sintetizar(falavel));
+            reprodutor.reproduzir(sintetizador.sintetizar(PronunciaDoNome.paraFala(falavel)));
         } finally {
             atenuador.restaurar();
         }

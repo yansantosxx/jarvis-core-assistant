@@ -44,7 +44,7 @@ public class JavaSoundMicrophoneRecorder implements MicrophoneRecorder {
         this.limiteDeBytes = taxaDeAmostragemHz * formato.getFrameSize() * duracaoMaximaEmSegundos;
     }
 
-    /** Quanto silêncio, depois de você falar, termina a gravação sozinha (padrão 3 s). */
+    /** Quanto silêncio, depois de você falar, termina a gravação sozinha (padrão 1 s). */
     public JavaSoundMicrophoneRecorder comSilencioParaEnviar(int milissegundos) {
         this.silencioParaEnviarMs = milissegundos;
         return this;

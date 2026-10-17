@@ -126,7 +126,7 @@ public class MainController {
         servico.aoComandoDeVoz(new com.jarvis.domain.ambiente.ComandoPorVoz.Ouvinte() {
             @Override
             public void janelaAberta() {
-                javafx.application.Platform.runLater(() -> statusLabel.setText("Ouvindo seu pedido... (silêncio de 3 s envia)"));
+                javafx.application.Platform.runLater(() -> statusLabel.setText("Ouvindo seu pedido... (1 s de silêncio envia)"));
             }
 
             @Override
@@ -155,7 +155,7 @@ public class MainController {
         boolean ambiente = servico.escutaAmbienteLigada();
         boolean ocupado = estado == Estado.PROCESSANDO || estado == Estado.FALANDO;
         talkButton.setDisable(ocupado || (ambiente && estado != Estado.GRAVANDO));
-        talkButton.setTooltip(ambiente ? new Tooltip("Escuta ambiente ligada: chame por voz, dizendo \"Jarvis, ...\" e fique 3 s em silêncio para enviar.") : null);
+        talkButton.setTooltip(ambiente ? new Tooltip("Escuta ambiente ligada: chame por voz, dizendo \"Jarvis, ...\" e fique 1 s em silêncio para enviar.") : null);
     }
 
     /** Avisos que chegaram enquanto o Jarvis estava ocupado; saem na fala assim que ele ficar livre. */
@@ -408,7 +408,7 @@ public class MainController {
                     servico.iniciarGravacao();
                     return null;
                 },
-                vazio -> aplicarEstado(Estado.GRAVANDO, "Ouvindo... fale e fique 3 s em silêncio para enviar (ou clique em Parar)"),
+                vazio -> aplicarEstado(Estado.GRAVANDO, "Ouvindo... fale e fique 1 s em silêncio para enviar (ou clique em Parar)"),
                 erro -> {
                     adicionar(MensagemChatDto.sistema("Microfone: " + mensagemDe(erro)));
                     aplicarEstado(Estado.OCIOSO, "Pronto");
