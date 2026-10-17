@@ -123,7 +123,7 @@ jarvis:
     ativo: ${JARVIS_CEREBRO:ollama}
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
-      modelo: ${JARVIS_OLLAMA_MODEL:qwen3:8b}   # precisa ter ferramentas (tools); baixe com: ollama pull qwen3:8b
+      modelo: ${JARVIS_OLLAMA_MODEL:qwen3:14b}   # precisa ter ferramentas (tools); baixe com: ollama pull qwen3:14b
       temperatura: 0.2        # baixa: o modelo local erra menos ao escolher ferramentas
       contexto: 8192          # janela (num_ctx) em tokens; o padrão do Ollama é bem menor e corta o prompt em silêncio
       timeout-segundos: 180

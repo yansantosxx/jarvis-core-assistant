@@ -188,9 +188,9 @@ Tudo fica na pasta `tools\` do projeto (ela está no `.gitignore`).
 
 **2. Cérebro: Ollama.** Instale o [Ollama](https://ollama.com/download/windows), deixe o aplicativo aberto (ícone na bandeja) e baixe um modelo com suporte a ferramentas:
 ```powershell
-ollama pull qwen3:8b
+ollama pull qwen3:14b
 ```
-O padrão agora é o `qwen3:8b` (uns 5,2 GB, cabe na placa de 8 GB da RTX 4060 Ti; se faltar memória de vídeo, o Ollama completa com a RAM, só mais devagar). Ele erra menos ao chamar ferramentas que o `llama3.1:8b` (teste informal de blog, não medido aqui). O qwen3 "pensa" antes de responder, o que é lento demais por voz: o Jarvis acrescenta `/no_think` ao prompt quando o modelo começa com `qwen3` e remove qualquer bloco `<think>` que sobrar. Para voltar ao anterior: `JARVIS_OLLAMA_MODEL=llama3.1:8b`. Com placa de 16 GB, `qwen3:14b` é o próximo passo. O Jarvis precisa de modelos que chamem ferramentas: confira com `ollama show <modelo>` e procure `tools` em *Capabilities*.
+O padrão agora é o `qwen3:14b` (uns 9 GB: **não cabe inteiro numa placa de 8 GB**; o Ollama põe parte na placa e o resto na RAM e no processador, então fica mais lento. Se pesar demais, `JARVIS_OLLAMA_MODEL=qwen3:8b` cabe inteiro na placa). Ele erra menos ao chamar ferramentas que o `llama3.1:8b` (teste informal de blog, não medido aqui). O qwen3 "pensa" antes de responder, o que é lento demais por voz: o Jarvis acrescenta `/no_think` ao prompt quando o modelo começa com `qwen3` e remove qualquer bloco `<think>` que sobrar. Para voltar ao anterior: `JARVIS_OLLAMA_MODEL=llama3.1:8b`. Com placa de 16 GB o 14b roda inteiro na placa. O Jarvis precisa de modelos que chamem ferramentas: confira com `ollama show <modelo>` e procure `tools` em *Capabilities*.
 
 **3. Voz: Piper.** Baixe [`piper_windows_amd64.zip`](https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip) e extraia dentro de `tools\` (deve existir `tools\piper\piper.exe`). Baixe a voz em português do Brasil para `tools\piper\voices\`:
 - [`pt_BR-cadu-medium.onnx`](https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx)
@@ -241,7 +241,7 @@ Nenhum segredo fica no código: o `application.yml` lê tudo de variáveis de am
 | Variável | Uso | Padrão |
 |---|---|---|
 | `JARVIS_CEREBRO` / `JARVIS_OUVIDO` / `JARVIS_VOZ` | Lâmpada acesa ao abrir | `ollama` / `whisper-local` / `piper` |
-| `JARVIS_OLLAMA_MODEL` | Modelo do Ollama (precisa ter ferramentas) | `qwen3:8b` |
+| `JARVIS_OLLAMA_MODEL` | Modelo do Ollama (precisa ter ferramentas) | `qwen3:14b` |
 | `OLLAMA_BASE_URL` | Endereço do Ollama | `http://localhost:11434` |
 | `WHISPER_BASE_URL` | Endereço do servidor do whisper.cpp | `http://127.0.0.1:8081/v1` |
 | `PIPER_EXECUTAVEL`, `PIPER_MODELO` | Caminhos do Piper e da voz | `tools/piper/piper.exe`, `tools/piper/voices/pt_BR-cadu-medium.onnx` |
@@ -481,7 +481,7 @@ Nada que bloqueie roda na thread do JavaFX. O `MainController` envia IA, rede, m
 | Sintoma | Causa provável e o que fazer |
 |---|---|
 | Lâmpada do Ollama esmaecida: "o Ollama não está rodando" | Abra o aplicativo Ollama e clique em **Verificar de novo**. |
-| "o modelo 'llama3.1:8b' ainda não foi baixado" | `ollama pull qwen3:8b` (ou o modelo definido em `JARVIS_OLLAMA_MODEL`). |
+| "o modelo 'llama3.1:8b' ainda não foi baixado" | `ollama pull qwen3:14b` (ou o modelo definido em `JARVIS_OLLAMA_MODEL`). |
 | Resposta do Jarvis diz que não consegue usar ferramentas, ou ignora a agenda | O modelo escolhido pode não suportar ferramentas. Use um da lista com *tools* em [ollama.com/search?c=tools](https://ollama.com/search?c=tools). |
 | Lâmpada do ouvido local esmaecida | O `whisper-server` não está rodando na porta 8081. Use `scripts\iniciar.ps1` ou o comando da seção "Ouvido". |
 | Lâmpada do Piper esmaecida | Faltam `tools\piper\piper.exe` ou a voz `.onnx` (e o `.onnx.json` ao lado). Rode `scripts\instalar-local.ps1`. |
