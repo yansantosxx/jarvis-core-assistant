@@ -89,24 +89,36 @@ public class ProvedoresConfiguration {
     // --- Ouvido -------------------------------------------------------------------------
 
     @Bean
-    SeletorDeProvedor<SpeechToText> seletorOuvido(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades) {
+    SeletorDeProvedor<SpeechToText> seletorOuvido(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades,
+                                                  org.springframework.beans.factory.ObjectProvider<com.jarvis.domain.pessoa.PessoaService> pessoas) {
         JarvisProperties.Ouvido o = propriedades.ouvido();
+        // os nomes das pessoas da vida do dono vão como dica ao Whisper e corrigem grafias quase certas; lidos a cada fala
+        java.util.function.Supplier<List<String>> nomes = () -> {
+            List<String> termos = new java.util.ArrayList<>(o.vocabulario());
+            com.jarvis.domain.pessoa.PessoaService servico = pessoas.getIfAvailable();
+            if (servico != null) {
+                servico.listar().forEach(p -> termos.add(p.nome()));
+            }
+            return termos;
+        };
+        java.util.function.Supplier<com.jarvis.domain.voice.VocabularioDeFala> vocabulario =
+                () -> new com.jarvis.domain.voice.VocabularioDeFala(o.dica(), nomes, o.correcoes());
         String raizLocal = Sondas.raizDe(o.whisperLocal().baseUrl());
 
         Opcao<SpeechToText> local = new Opcao<>("whisper-local", "Whisper local", "whisper.cpp", true,
                 () -> new WhisperSpeechToText(http, mapper, "", o.whisperLocal().baseUrl(), "whisper-1",
-                        o.idioma(), false, "").comDica(o.dica()),
+                        o.idioma(), false, "").comVocabulario(vocabulario.get()),
                 () -> Sondas.servidorNoAr(http, "o servidor do whisper.cpp", raizLocal,
                         "inicie o whisper-server, veja 'Como instalar' no README"));
 
         Opcao<SpeechToText> groq = new Opcao<>("groq", "Groq Whisper", o.groq().modelo(), false,
                 () -> new WhisperSpeechToText(http, mapper, o.groq().apiKey(), o.groq().baseUrl(),
-                        o.groq().modelo(), o.idioma(), true, "GROQ_API_KEY").comDica(o.dica()),
+                        o.groq().modelo(), o.idioma(), true, "GROQ_API_KEY").comVocabulario(vocabulario.get()),
                 () -> Sondas.chave(o.groq().apiKey(), "GROQ_API_KEY"));
 
         Opcao<SpeechToText> openai = new Opcao<>("openai", "OpenAI Whisper", o.openai().modelo(), false,
                 () -> new WhisperSpeechToText(http, mapper, o.openai().apiKey(), o.openai().baseUrl(),
-                        o.openai().modelo(), o.idioma(), true, "OPENAI_API_KEY").comDica(o.dica()),
+                        o.openai().modelo(), o.idioma(), true, "OPENAI_API_KEY").comVocabulario(vocabulario.get()),
                 () -> Sondas.chave(o.openai().apiKey(), "OPENAI_API_KEY"));
 
         return new SeletorDeProvedor<>(Peca.OUVIDO, List.of(local, groq, openai), o.ativo());

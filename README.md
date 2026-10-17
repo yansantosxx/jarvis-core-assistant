@@ -63,7 +63,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 13 | Pontes MCP | Concluída, **a mais incerta**: usa a biblioteca MCP por reflexão e nunca falou com um servidor MCP real |
 | 14 | Finanças | Concluída (código e testes; nunca rodou de verdade) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **474 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **494 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -366,8 +366,17 @@ O Jarvis pesquisa na internet quando você pede ("pesquisa no google...", "quant
 - **Sem chave:** usa o DuckDuckGo e, se ele falhar, a Wikipédia em português.
 - **Google (opcional):** crie um mecanismo no [Programmable Search Engine](https://programmablesearchengine.google.com) e defina `GOOGLE_API_KEY` e `GOOGLE_CSE_ID` (100 buscas grátis por dia). Com elas, o Google vem primeiro.
 - **A frase é a sua.** Quando você pede para pesquisar, o próprio Jarvis extrai a frase de busca com as suas palavras ("como perder gordura para secar" é buscado assim, sem trocar por sinônimos), faz a busca e entrega os resultados ao modelo; o modelo pequeno só resume.
+- **Persistência:** o `PesquisadorPersistente` não devolve o primeiro link. Ele busca, abre até 6 páginas em paralelo, separa os trechos que respondem (datas, horários, valores) e, se não bastar, reformula a busca (com o ano e palavras como "agenda"). O modelo recebe os trechos prontos e responde o dado. Se ainda assim deixar campos vazios como `[data]`, o Jarvis pede de novo e, se falhar, diz com honestidade que não achou.
+- **Pesquisa sozinho:** perguntas sobre o que muda (próximo jogo, placar, cotação, notícias, previsão do tempo) viram pesquisa mesmo sem você dizer "pesquisa". E "pesquisa isso" usa a sua pergunta anterior.
+- **Fala natural:** o que é falado nunca tem endereço de internet, lista de links, marcadores ou emojis (`TextoParaFala`); no chat aparece só uma linha "Fontes: ..." com os nomes dos sites.
 - **Privacidade:** só a frase da busca sai do computador (frases com senhas, chaves ou cartões são recusadas). Páginas da rede interna, `localhost` e `file://` nunca são abertas. O que vem da web é tratado como dado, não como ordem. Para desligar: `jarvis.web.ativa: false`.
 - **Limites:** o DuckDuckGo é lido pela página pública, que pode mudar ou bloquear; nesse caso cai para a Wikipédia, e se nada funcionar o Jarvis diz o motivo. Páginas que dependem de JavaScript ou login não são lidas. Nunca testado contra a internet real no ambiente de desenvolvimento (só com respostas simuladas).
+
+## Reconhecimento de palavras
+
+- **Modelo maior:** o instalador agora baixa o `ggml-large-v3-turbo-q5_0.bin` (574 MB), bem mais preciso em português que o `small`, e o whisper.cpp **com CUDA** (placa NVIDIA; cerca de 670 MB) para continuar rápido. Sem placa NVIDIA ou se a versão CUDA não abrir: `scripts\instalar-local.ps1 -OuvidoNaCpu`. O `iniciar.ps1` usa o melhor modelo instalado.
+- **Vocabulário seu:** os nomes das pessoas cadastradas e a lista `jarvis.ouvido.vocabulario` (times, lugares, gírias) vão como dica ao Whisper, e grafias quase certas ("Natalia", "Natalie") voltam ao nome certo ("Natália"). Correções fixas em `jarvis.ouvido.correcoes`, no formato `"errado=>certo"`.
+- **Limite:** não foi medido com a sua voz; palavras raras ou ditas com ruído ainda podem errar.
 
 ## Finanças (Tenente Finanças)
 

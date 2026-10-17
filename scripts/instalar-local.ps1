@@ -18,9 +18,10 @@
 #>
 param(
     [switch]$InstalarFerramentas,
+    [switch]$OuvidoNaCpu,    # usa o whisper.cpp so de processador (menor, mais lento); sem isso usa a placa de video NVIDIA (CUDA)
     [switch]$SoACadu,        # baixa so a voz padrao (cadu); sem isso baixa tambem faber, jeff e edresson para escolher no menu (cerca de 60 MB cada)
     [string]$ModeloOllama = 'llama3.1:8b',
-    [string]$ModeloWhisper = 'ggml-small.bin',
+    [string]$ModeloWhisper = 'ggml-large-v3-turbo-q5_0.bin',   # 574 MB; entende muito melhor o portugues que o small
     [string]$ModeloEmbedding = 'nomic-embed-text'
 )
 
@@ -34,6 +35,7 @@ $tools = Join-Path $raiz 'tools'
 $piperZip = 'https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip'
 $vozBase = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/cadu/medium'
 $whisperZip = 'https://github.com/ggml-org/whisper.cpp/releases/download/b4938/whisper-bin-x64.zip'
+$whisperZipCuda = 'https://github.com/ggml-org/whisper.cpp/releases/download/b4938/whisper-cublas-12.4.0-bin-x64.zip'   # cerca de 670 MB, ja traz as bibliotecas CUDA
 $whisperModeloUrl = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$ModeloWhisper"
 
 function Passo($texto) { Write-Host "`n==> $texto" -ForegroundColor Cyan }
@@ -120,15 +122,33 @@ if (-not $SoACadu) {
 # --- 3. whisper.cpp (ouvido) --------------------------------------------------------------
 Passo 'whisper.cpp (ouvido local)'
 $whisperPasta = Join-Path $tools 'whisper'
+$tipoDesejado = if ($OuvidoNaCpu) { 'cpu' } else { 'cuda' }
+$marca = Join-Path $whisperPasta 'tipo.txt'
+$tipoAtual = if (Test-Path $marca) { (Get-Content $marca -Raw).Trim() } else { 'cpu' }   # instalacao antiga, sem marca, era so de processador
 $servidor = Get-ChildItem -Path $whisperPasta -Recurse -Filter 'whisper-server.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-if ($servidor) {
-    Write-Host '    ja instalado'
+if ($servidor -and $tipoAtual -eq $tipoDesejado) {
+    Write-Host "    ja instalado ($tipoAtual)"
 } else {
     New-Item -ItemType Directory -Force -Path $whisperPasta | Out-Null
+    if ($servidor) {
+        # troca o programa e guarda os modelos ja baixados
+        Get-ChildItem -Path $whisperPasta | Where-Object { $_.Name -ne 'models' } | Remove-Item -Recurse -Force
+    }
     $zip = Join-Path $tools 'whisper.zip'
-    Baixar $whisperZip $zip
+    $tipoInstalado = $tipoDesejado
+    if ($tipoDesejado -eq 'cuda') {
+        try { Baixar $whisperZipCuda $zip }
+        catch {
+            Write-Host '    nao consegui baixar a versao para placa de video; usando a de processador.' -ForegroundColor Yellow
+            $tipoInstalado = 'cpu'
+            Baixar $whisperZip $zip
+        }
+    } else {
+        Baixar $whisperZip $zip
+    }
     Expand-Archive -Path $zip -DestinationPath $whisperPasta -Force
     Remove-Item $zip
+    Set-Content -Path $marca -Value $tipoInstalado
     $servidor = Get-ChildItem -Path $whisperPasta -Recurse -Filter 'whisper-server.exe' | Select-Object -First 1
     if (-not $servidor) {
         throw 'whisper-server.exe nao esta no zip baixado. Veja o README (secao "whisper.cpp") para baixar outra versao ou compilar.'

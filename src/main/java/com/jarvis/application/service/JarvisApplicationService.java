@@ -15,15 +15,10 @@ import com.jarvis.domain.general.RoteadorDeIntencao;
 import com.jarvis.domain.memoria.MemoriaService;
 import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.AtenuadorDeVolume;
-import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.CatalogoDeVozes;
-import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.AudioPlayer;
-import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.MicrophoneRecorder;
-import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.SpeechToText;
-import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.TextToSpeech;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -67,6 +62,9 @@ public class JarvisApplicationService {
     private final HabitosDeUso habitos;
     private final FonteDeAvisos avisos;
     private final com.jarvis.infrastructure.web.ServicoDeWeb web;
+    private final com.jarvis.infrastructure.web.PesquisadorPersistente pesquisador;
+    /** A última pergunta de assunto próprio: "pesquisa isso" depois dela pesquisa essa pergunta. */
+    private volatile String perguntaAnterior = "";
 
     public JarvisApplicationService(FabricaDeGenerais generais, RoteadorDeIntencao roteador, MontadorDePrompt montador,
                                     MemoriaService memoria,
@@ -79,6 +77,7 @@ public class JarvisApplicationService {
                                     HabitosDeUso habitos, FonteDeAvisos avisos,
                                     com.jarvis.infrastructure.web.ServicoDeWeb web) {
         this.web = web;
+        this.pesquisador = new com.jarvis.infrastructure.web.PesquisadorPersistente(web);
         this.habitos = habitos;
         this.avisos = avisos;
         this.impedimentos = impedimentos;
@@ -141,7 +140,8 @@ public class JarvisApplicationService {
             }
         }
         String anotado = anotarAutomaticamente(pergunta, quem);
-        String paraOModelo = pergunta + notaParaOModelo(quem, nomeConhecido, anotado) + pesquisaPrevia(pergunta);
+        Previa previa = pesquisaPrevia(pergunta);
+        String paraOModelo = pergunta + notaParaOModelo(quem, nomeConhecido, anotado) + previa.instrucao();
         com.jarvis.domain.general.TurnoDeConversa.reiniciar();
         try {
             // 1) quais Tenentes esta mensagem pede (sem modelo); 2) só o contexto que eles usam; 3) um General equipado só com eles
@@ -170,6 +170,9 @@ public class JarvisApplicationService {
                     return "Não consegui fazer isso sozinho: " + motivo + ". " + passo;
                 }
             }
+            if (previa.ativa()) {
+                texto = finalizarRespostaDaWeb(texto, previa, paraOModelo, grupos, sistema);
+            }
             if (pareceChamadaDeFerramentaEscritaComoTexto(texto)) {
                 // modelo pequeno às vezes ESCREVE a chamada ({"name": ...}) em vez de executá-la: nada foi feito, e dizer isso é o honesto
                 log.warn("O modelo escreveu uma chamada de ferramenta como texto: {}", texto);
@@ -178,6 +181,7 @@ public class JarvisApplicationService {
                 impedimentos.registrar("cérebro", pergunta, motivo, passo);
                 return "Não consegui fazer isso: " + motivo + ", então nada foi feito. " + passo;
             }
+            lembrarPergunta(pergunta);
             diario.registrarMensagemDoUsuario(pergunta); // palavras-chave em disco; nunca falha
             registrarHabito(grupos);
             return texto;
@@ -218,24 +222,79 @@ public class JarvisApplicationService {
         }
     }
 
+    /** O que a pesquisa trouxe para o modelo, e de onde. */
+    private record Previa(String instrucao, List<String> sites, boolean respondeAPergunta, String consulta) {
+        static final Previa NENHUMA = new Previa("", List.of(), false, "");
+
+        boolean ativa() {
+            return !sites.isEmpty() || !consulta.isEmpty();
+        }
+    }
+
+    private static final String COMO_RESPONDER =
+            "Responda DIRETAMENTE a pergunta com o dado concreto (datas, horários, valores, nomes) tirado dos trechos, "
+                    + "como numa conversa: em 1 a 3 frases curtas, em português. Nunca escreva endereços de internet nem listas de links; "
+                    + "diga só o nome do site em uma frase (por exemplo: \"segundo o Globo Esporte\"). Nunca escreva campos vazios entre colchetes "
+                    + "como [data]. Se os trechos não trazem a resposta, diga com sinceridade o que encontrou e o que faltou. "
+                    + "Se o usuário também pediu algo para fazer (como adicionar na agenda ou no calendário) e você achou o dado, "
+                    + "faça com a ferramenta de agenda (um jogo de futebol dura 2 horas); não chame ferramentas de pesquisa.";
+
     /**
-     * Quando o usuário pede para pesquisar, a busca é feita aqui, com as palavras dele, e os resultados vão junto da pergunta:
-     * o modelo pequeno reformulava a frase por sinônimos (e a busca saía errada) ou só anunciava a ferramenta.
+     * Quando o usuário pede para pesquisar (ou pergunta algo que muda com o tempo, como o próximo jogo), a busca é feita aqui,
+     * com as palavras dele: o pesquisador abre várias páginas, separa os trechos que respondem e os entrega ao modelo.
+     * O modelo pequeno reformulava a frase por sinônimos, devolvia só o primeiro link ou só anunciava a ferramenta.
      */
-    private String pesquisaPrevia(String pergunta) {
-        Optional<String> consulta = PedidosPorTexto.consultaDaWeb(pergunta);
+    private Previa pesquisaPrevia(String pergunta) {
+        Optional<String> consulta = PedidosPorTexto.buscaPedida(pergunta, perguntaAnterior);
         if (consulta.isEmpty()) {
-            return "";
+            return Previa.NENHUMA;
         }
         try {
-            String resultados = web.pesquisar(consulta.get());
-            log.info("Pesquisa na web feita com a frase do usuário: {}", consulta.get());
-            return "\n(O Jarvis já pesquisou na web por \"" + consulta.get() + "\". Responda a pergunta usando só estes resultados, "
-                    + "diga de que site veio e não chame ferramentas.)\n" + resultados;
+            com.jarvis.infrastructure.web.PesquisadorPersistente.Achado achado = pesquisador.investigar(consulta.get());
+            log.info("Pesquisa na web com persistência: \"{}\" -> {} (responde: {})", consulta.get(), achado.sites(), achado.respondeAPergunta());
+            if (achado.dossie().isBlank()) {
+                return new Previa("\n(O Jarvis pesquisou na web por \"" + consulta.get() + "\" mas as páginas não trouxeram texto útil. "
+                        + "Diga isso com clareza e sugira reformular; não invente.)", List.of(), false, consulta.get());
+            }
+            return new Previa("\n(O Jarvis pesquisou na web por \"" + consulta.get() + "\", abriu as páginas e separou estes trechos"
+                    + (achado.respondeAPergunta() ? "" : " (atenção: nenhum trecho trouxe a resposta com clareza)") + ". "
+                    + COMO_RESPONDER + ")\n" + achado.dossie(), achado.sites(), achado.respondeAPergunta(), consulta.get());
         } catch (RuntimeException e) {
             log.warn("A pesquisa na web falhou: {}", e.getMessage());
-            return "\n(O Jarvis tentou pesquisar na web por \"" + consulta.get() + "\" e não conseguiu: " + e.getMessage()
-                    + " Explique isso ao usuário com clareza; não invente resultados.)";
+            return new Previa("\n(O Jarvis tentou pesquisar na web por \"" + consulta.get() + "\" e não conseguiu: " + e.getMessage()
+                    + " Explique isso ao usuário com clareza; não invente resultados.)", List.of(), false, consulta.get());
+        }
+    }
+
+    /** Resposta que veio de pesquisa: sem endereços, sem campos vazios entre colchetes e com as fontes no fim. */
+    private String finalizarRespostaDaWeb(String texto, Previa previa, String pedido, Set<Grupo> grupos, String sistema) {
+        String t = texto;
+        if (RespostaDaWeb.temCampoVazio(t)) {
+            log.warn("O modelo deixou campos vazios na resposta da pesquisa: {}", t);
+            com.jarvis.domain.general.TurnoDeConversa.reiniciar();
+            t = generais.para(grupos).conversar(pedido
+                    + "\n(Sua resposta anterior tinha campos vazios entre colchetes. Reescreva usando SÓ os dados dos trechos acima; "
+                    + "se o dado não está neles, diga que não encontrou e conte o que achou.)", sistema);
+        }
+        if (RespostaDaWeb.temCampoVazio(t)) {
+            String o = previa.sites().isEmpty() ? "os sites" : String.join(", ", previa.sites());
+            return "Pesquisei \"" + previa.consulta() + "\" e li " + o + ", mas não achei a informação exata nos textos. "
+                    + "Quer que eu tente de outro jeito, com outras palavras?";
+        }
+        t = RespostaDaWeb.semEnderecos(t);
+        if (!previa.sites().isEmpty() && previa.respondeAPergunta()) {
+            t = t + "\n\nFontes: " + String.join(", ", previa.sites());
+        }
+        return t;
+    }
+
+    /** Guarda a pergunta de assunto próprio para o "pesquisa isso" seguinte. */
+    private void lembrarPergunta(String pergunta) {
+        if (PedidosPorTexto.usaAPerguntaAnterior(pergunta)) {
+            return;   // era só "pesquisa isso": a pergunta anterior continua valendo
+        }
+        if (pergunta.split("\\s+").length >= 4) {
+            perguntaAnterior = pergunta;
         }
     }
 

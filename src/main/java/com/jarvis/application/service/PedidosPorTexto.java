@@ -12,7 +12,7 @@ final class PedidosPorTexto {
 
     private static final String INICIO_CHAMADA = "(?iu)^\\s*(?:(?:ei|oi|olá|ola)[\\s,]+)?jarvis[\\s,.!?:;-]*";
     private static final Pattern GATILHO = Pattern.compile(
-            "(?iu)(?<![\\p{L}])(pesquis\\p{L}*|busqu\\p{L}*|buscar|busca|procur\\p{L}*|googl\\p{L}*|d[êe]\\s+uma\\s+(?:olhada|pesquisada))(?![\\p{L}])");
+            "(?iu)(?<![\\p{L}])(pesquis\\p{L}*|busqu\\p{L}*|buscar|busca|procur\\p{L}*|descobr\\p{L}*|googl\\p{L}*|d[êe]\\s+uma\\s+(?:olhada|pesquisada))(?![\\p{L}])");
     private static final Pattern LUGAR = Pattern.compile(
             "(?iu)(?<![\\p{L}])(?:(?:na|no|pela|pelo|em|via|com\\s+o|usando\\s+o)\\s+)?(internet|net|web|google|duckduckgo|bing|online)(?![\\p{L}])");
     private static final Pattern ENFEITE = Pattern.compile(
@@ -24,11 +24,56 @@ final class PedidosPorTexto {
     private static final Pattern VOZ_DE = Pattern.compile(
             "(?iu)(?:(?:essa|esta)\\s+(?:é\\s+)?(?:a\\s+)?voz\\s+(?:é\\s+)?|(?:aprend[ae]|guard[ae]|memoriz[ae]|grav[ae])\\s+(?:a\\s+)?voz\\s+)(?:da|do|de)\\s+((?-i:\\p{Lu}\\p{L}{2,}))");
 
+    private static final Pattern CAUDA = Pattern.compile(
+            "(?iu)[\\s,;]*(?:e\\s+)?(?:tamb[ée]m|depois|al[ée]m\\s+disso)(?![\\p{L}]).*$");
+    private static final Pattern CAUDA_DE_ACAO = Pattern.compile(
+            "(?iu)[\\s,;]+e\\s+(?:me\\s+)?(?:respond\\p{L}*|diz\\p{L}*|fal\\p{L}*|cont\\p{L}*|mostr\\p{L}*|avis\\p{L}*|traz\\p{L}*"
+                    + "|adicion\\p{L}*|marc\\p{L}*|agend\\p{L}*|anot\\p{L}*|coloc\\p{L}*|salv\\p{L}*|cri\\p{L}*)(?![\\p{L}]).*$");
+    private static final Pattern ABERTURA_DE_PEDIDO = Pattern.compile(
+            "(?iu)^[\\s,.:;-]*(?:(?:me\\s+)?(?:fala|fale|diz|diga|conta|conte|ensina|explica|mostra)|voc[êe]\\s+sabe|sabe|quero\\s+saber|gostaria\\s+de\\s+saber|"
+                    + "queria\\s+saber|preciso\\s+saber|eu\\s+quero\\s+saber)(?![\\p{L}])[\\s,.:;-]*(?:me\\s+)?(?:o\\s+que\\s+)?(?:se\\s+)?");
+    private static final java.util.Set<String> SO_REFERENCIA = java.util.Set.of(
+            "descobre", "descobrir", "descubra", "isso", "isto", "aquilo", "ai", "aí", "e", "me", "responda", "responde", "diga", "diz",
+            "fala", "fale", "por", "favor", "pf", "faca", "faça", "fazer", "uma", "um", "o", "a", "pra", "para", "mim", "que", "voce",
+            "você", "quero", "eu", "pesquisa", "pesquisar", "pesquise", "na", "internet", "tudo", "assunto", "esse", "essa", "mesmo",
+            "mesma", "coisa", "la", "lá", "agora", "rapidinho");
+    /** Pedidos sobre o que muda no mundo (esporte, cotação, tempo, notícia): o modelo não sabe de cabeça, então se pesquisa mesmo sem o usuário pedir. */
+    private static final Pattern FATO_ATUAL = Pattern.compile(
+            "(?iu)(?<![\\p{L}])(?:(?:pr[óo]xim[oa]s?|[úu]ltim[oa]s?)\\s+(?:jogos?|partidas?|rodadas?)|placar|resultado\\s+d[oa]s?\\s+(?:jogo|partida|rodada)|"
+                    + "campeonato|brasileir[ãa]o|libertadores|copa\\s+do\\s+(?:mundo|brasil)|champions|cota[çc][ãa]o|previs[ãa]o\\s+do\\s+tempo|"
+                    + "d[óo]lar|bitcoin|selic|not[íi]cias?|quem\\s+ganhou|em\\s+que\\s+(?:lugar|posi[çc][ãa]o)\\s+est[áa]|tabela\\s+d[oa])(?![\\p{L}])");
+
     private PedidosPorTexto() {
     }
 
     /** A frase de busca, exatamente com as palavras do usuário, se ele pediu para pesquisar na web. */
     static Optional<String> consultaDaWeb(String pergunta) {
+        return consultaDaWeb(pergunta, null);
+    }
+
+    /**
+     * A frase da pesquisa pedida ou, quando ele só disse "pesquisa isso", a pergunta anterior;
+     * e, mesmo sem ele pedir, perguntas sobre fatos que mudam (próximo jogo, cotação, notícias).
+     */
+    static Optional<String> buscaPedida(String pergunta, String anterior) {
+        Optional<String> explicita = consultaDaWeb(pergunta, anterior);
+        return explicita.isPresent() ? explicita : consultaImplicita(pergunta);
+    }
+
+    /** True se o pedido só diz "pesquisa isso" e a frase de busca vem da pergunta anterior. */
+    static boolean usaAPerguntaAnterior(String pergunta) {
+        if (pergunta == null) {
+            return false;
+        }
+        String texto = pergunta.replaceFirst(INICIO_CHAMADA, "").strip();
+        Matcher g = GATILHO.matcher(texto);
+        if (!g.find()) {
+            return false;
+        }
+        return soReferencia(limpar(cortarCauda(texto.substring(g.end()))));
+    }
+
+    static Optional<String> consultaDaWeb(String pergunta, String anterior) {
         if (pergunta == null) {
             return Optional.empty();
         }
@@ -44,18 +89,61 @@ final class PedidosPorTexto {
             // "pesquisa na internet como perder gordura" -> tira o gatilho; "como perder gordura, pesquisa isso" -> usa o que veio antes
             String depois = texto.substring(g.end());
             String antes = texto.substring(0, g.start());
-            String depoisLimpo = limpar(depois);
-            resto = depoisLimpo.length() >= 3 ? depoisLimpo : limpar(antes);
+            String depoisLimpo = limpar(cortarCauda(depois));
+            resto = depoisLimpo.length() >= 3 && !soReferencia(depoisLimpo) ? depoisLimpo : limpar(cortarCauda(antes));
+            if (soReferencia(resto) && anterior != null && !anterior.isBlank()) {
+                resto = limparPergunta(anterior);   // "descobre isso": isso = o que ele perguntou antes
+            }
         } else {
-            resto = limpar(texto);
+            resto = limpar(cortarCauda(texto));
         }
-        if (resto.length() < 3) {
+        if (resto.length() < 3 || soReferencia(resto)) {
             return Optional.empty();
         }
         if (!temGatilho && !pareceUmaPergunta(resto)) {
             return Optional.empty();   // só falou "na internet" no meio de outra frase
         }
         return Optional.of(resto.length() > 200 ? resto.substring(0, 200) : resto);
+    }
+
+    /** Perguntas sobre o que muda com o tempo viram pesquisa sozinhas: "me fala quando é o próximo jogo do Santos". */
+    static Optional<String> consultaImplicita(String pergunta) {
+        if (pergunta == null) {
+            return Optional.empty();
+        }
+        String texto = pergunta.replaceFirst(INICIO_CHAMADA, "").strip();
+        if (!FATO_ATUAL.matcher(texto).find()) {
+            return Optional.empty();
+        }
+        String q = limparPergunta(texto);
+        return q.length() < 4 ? Optional.empty() : Optional.of(q.length() > 200 ? q.substring(0, 200) : q);
+    }
+
+    /** A pergunta sem chamada, sem "me fala" e sem a segunda tarefa ("e também adicione no calendário"). */
+    private static String limparPergunta(String s) {
+        String t = cortarCauda(s.replaceFirst(INICIO_CHAMADA, "").strip());
+        for (int i = 0; i < 2; i++) {
+            t = ABERTURA_DE_PEDIDO.matcher(t).replaceFirst("").strip();
+        }
+        return limpar(t).replaceAll("[?!.,;\\s]+$", "").strip();
+    }
+
+    private static String cortarCauda(String s) {
+        String t = CAUDA.matcher(s).replaceFirst("");
+        return CAUDA_DE_ACAO.matcher(t).replaceFirst("").strip();
+    }
+
+    /** "descobre isso e me responda": não sobrou assunto nenhum, só ordens. */
+    static boolean soReferencia(String s) {
+        if (s == null || s.isBlank()) {
+            return true;
+        }
+        for (String palavra : s.toLowerCase(java.util.Locale.ROOT).split("[^\\p{L}]+")) {
+            if (!palavra.isEmpty() && !SO_REFERENCIA.contains(palavra)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String limpar(String s) {

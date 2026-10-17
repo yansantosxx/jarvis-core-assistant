@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jarvis.domain.voice.CorretorDoNomeNaFala;
 import com.jarvis.domain.voice.FalhaDeVozException;
 import com.jarvis.domain.voice.SpeechToText;
+import com.jarvis.domain.voice.VocabularioDeFala;
 import com.jarvis.infrastructure.voice.ErroHttp;
 
 import java.io.IOException;
@@ -35,6 +36,7 @@ public class WhisperSpeechToText implements SpeechToText {
     private final boolean exigeChave;
     private final String nomeDaVariavel;
     private String dica = "";
+    private VocabularioDeFala vocabulario;
 
     /** Versão para a API da OpenAI: exige {@code OPENAI_API_KEY}. */
     public WhisperSpeechToText(HttpClient http, ObjectMapper mapper, String chaveDaApi,
@@ -65,6 +67,12 @@ public class WhisperSpeechToText implements SpeechToText {
         return this;
     }
 
+    /** Vocabulário do dono: a dica passa a incluir os nomes e termos dele, e o texto sai com eles corrigidos. */
+    public WhisperSpeechToText comVocabulario(VocabularioDeFala vocabulario) {
+        this.vocabulario = vocabulario;
+        return this;
+    }
+
     @Override
     public String transcrever(Path arquivoWav) {
         if (exigeChave && chaveDaApi.isEmpty()) {
@@ -74,12 +82,14 @@ public class WhisperSpeechToText implements SpeechToText {
         try {
             MultipartFormData formulario = new MultipartFormData()
                     .campo("model", modelo)
-                    .campo("response_format", "json");
+                    .campo("response_format", "json")
+                    .campo("temperature", "0");   // sem sorteio: a mesma fala dá sempre o mesmo texto
             if (!idioma.isEmpty()) {
                 formulario.campo("language", idioma);
             }
-            if (!dica.isEmpty()) {
-                formulario.campo("prompt", dica);
+            String apoio = vocabulario != null ? vocabulario.dica() : dica;
+            if (!apoio.isEmpty()) {
+                formulario.campo("prompt", apoio);
             }
             formulario.arquivo("file", arquivoWav.getFileName().toString(), "audio/wav",
                     Files.readAllBytes(arquivoWav));
@@ -99,7 +109,8 @@ public class WhisperSpeechToText implements SpeechToText {
                 throw new FalhaDeVozException("Falha na transcrição - "
                         + ErroHttp.descrever(mapper, resposta.statusCode(), resposta.body()));
             }
-            return CorretorDoNomeNaFala.corrigir(mapper.readTree(resposta.body()).path("text").asText("").trim());
+            String texto = mapper.readTree(resposta.body()).path("text").asText("").trim();
+            return vocabulario != null ? vocabulario.corrigir(texto) : CorretorDoNomeNaFala.corrigir(texto);
         } catch (IOException e) {
             throw new FalhaDeVozException("Erro de comunicação com o Whisper: " + e.getMessage(), e);
         } catch (InterruptedException e) {

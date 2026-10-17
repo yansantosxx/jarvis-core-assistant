@@ -137,6 +137,15 @@ jarvis:
     ativo: ${JARVIS_OUVIDO:whisper-local}
     idioma: pt
     dica: "Conversa em português do Brasil com o assistente Jarvis."   # ajuda o Whisper a escrever 'Jarvis' (e nomes que você quiser)
+    # Palavras que o Whisper erra: os nomes das pessoas cadastradas e das vozes conhecidas entram sozinhos; ponha aqui o resto
+    # (times, lugares, gírias, termos do trabalho). Eles viram dica para o Whisper e corrigem grafias quase certas.
+    vocabulario:
+      - Jarvis
+      - Santos
+      - Campeonato Brasileiro
+      - calendário
+    # Correções fixas, uma por linha no formato "como o Whisper escreve=>como deve ficar"
+    correcoes: []
     whisper-local:
       base-url: ${WHISPER_BASE_URL:http://127.0.0.1:8081/v1}   # whisper-server do whisper.cpp
     groq:

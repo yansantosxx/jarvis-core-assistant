@@ -97,7 +97,30 @@ public class ServicoDeWeb {
 
     // --- Pesquisa --------------------------------------------------------------------------
 
+    /** Um resultado de busca. */
+    public record Resultado(String titulo, String link, String resumo) {
+    }
+
+    /** O que uma busca devolveu e de qual mecanismo veio. */
+    public record Busca(String fonte, String consulta, List<Resultado> resultados) {
+    }
+
     public String pesquisar(String consulta) {
+        Busca busca = buscar(consulta);
+        StringBuilder sb = new StringBuilder(cabecalho(busca.fonte(), busca.consulta()));
+        int n = 0;
+        for (Resultado r : busca.resultados()) {
+            sb.append(++n).append(". ").append(r.titulo()).append(" — ").append(r.link());
+            if (!r.resumo().isEmpty()) {
+                sb.append("\n   ").append(r.resumo());
+            }
+            sb.append('\n');
+        }
+        return sb.toString();
+    }
+
+    /** A busca estruturada (títulos, endereços e resumos), com a mesma ordem de mecanismos de {@link #pesquisar}. */
+    public Busca buscar(String consulta) {
         verificarAtiva();
         String q = consulta == null ? "" : consulta.strip();
         if (q.length() < 2) {
@@ -112,9 +135,9 @@ public class ServicoDeWeb {
         List<String> falhas = new ArrayList<>();
         if (!googleKey.isEmpty() && !googleCx.isEmpty()) {
             try {
-                String r = viaGoogle(q);
-                if (r != null) {
-                    return r;
+                List<Resultado> r = viaGoogle(q);
+                if (!r.isEmpty()) {
+                    return new Busca("Google", q, r);
                 }
                 falhas.add("Google: nenhum resultado");
             } catch (IOException | RuntimeException e) {
@@ -122,18 +145,18 @@ public class ServicoDeWeb {
             }
         }
         try {
-            String r = viaDuckDuckGo(q);
-            if (r != null) {
-                return r;
+            List<Resultado> r = viaDuckDuckGo(q);
+            if (!r.isEmpty()) {
+                return new Busca("DuckDuckGo", q, r);
             }
             falhas.add("DuckDuckGo: nenhum resultado");
         } catch (IOException | RuntimeException e) {
             falhas.add("DuckDuckGo: " + e.getMessage());
         }
         try {
-            String r = viaWikipedia(q);
-            if (r != null) {
-                return r;
+            List<Resultado> r = viaWikipedia(q);
+            if (!r.isEmpty()) {
+                return new Busca("Wikipédia (pt)", q, r);
             }
             falhas.add("Wikipédia: nenhum resultado");
         } catch (IOException | RuntimeException e) {
@@ -143,53 +166,42 @@ public class ServicoDeWeb {
                 + "). Confira a internet do computador ou tente reformular a busca.");
     }
 
-    private String viaGoogle(String q) throws IOException {
+    private List<Resultado> viaGoogle(String q) throws IOException {
         URI uri = URI.create("https://www.googleapis.com/customsearch/v1?key=" + codificar(googleKey) + "&cx=" + codificar(googleCx)
                 + "&num=" + RESULTADOS + "&hl=pt-BR&q=" + codificar(q));
-        JsonNode itens = json.readTree(baixador.baixar(uri)).path("items");
-        StringBuilder sb = new StringBuilder();
-        int n = 0;
-        for (JsonNode item : itens) {
-            sb.append(++n).append(". ").append(item.path("title").asText()).append(" — ").append(item.path("link").asText())
-                    .append("\n   ").append(limpar(item.path("snippet").asText())).append('\n');
+        List<Resultado> saida = new ArrayList<>();
+        for (JsonNode item : json.readTree(baixador.baixar(uri)).path("items")) {
+            saida.add(new Resultado(item.path("title").asText(), item.path("link").asText(), limpar(item.path("snippet").asText())));
         }
-        return n == 0 ? null : cabecalho("Google", q) + sb;
+        return saida;
     }
 
-    private String viaDuckDuckGo(String q) throws IOException {
+    private List<Resultado> viaDuckDuckGo(String q) throws IOException {
         String html = baixador.baixar(URI.create("https://html.duckduckgo.com/html/?kl=br-pt&q=" + codificar(q)));
         Matcher m = RESULTADO_DDG.matcher(html);
-        StringBuilder sb = new StringBuilder();
-        int n = 0;
-        while (m.find() && n < RESULTADOS) {
+        List<Resultado> saida = new ArrayList<>();
+        while (m.find() && saida.size() < RESULTADOS) {
             String link = desembrulharLink(m.group(1));
             String titulo = limpar(m.group(2));
             Matcher s = SNIPPET_DDG.matcher(m.group(3));
             String resumo = s.find() ? limpar(s.group(1)) : "";
-            if (link.isEmpty() || titulo.isEmpty()) {
-                continue;
+            if (!link.isEmpty() && !titulo.isEmpty()) {
+                saida.add(new Resultado(titulo, link, resumo));
             }
-            sb.append(++n).append(". ").append(titulo).append(" — ").append(link);
-            if (!resumo.isEmpty()) {
-                sb.append("\n   ").append(resumo);
-            }
-            sb.append('\n');
         }
-        return n == 0 ? null : cabecalho("DuckDuckGo", q) + sb;
+        return saida;
     }
 
-    private String viaWikipedia(String q) throws IOException {
+    private List<Resultado> viaWikipedia(String q) throws IOException {
         URI uri = URI.create("https://pt.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=" + RESULTADOS
                 + "&srsearch=" + codificar(q));
-        JsonNode itens = json.readTree(baixador.baixar(uri)).path("query").path("search");
-        StringBuilder sb = new StringBuilder();
-        int n = 0;
-        for (JsonNode item : itens) {
+        List<Resultado> saida = new ArrayList<>();
+        for (JsonNode item : json.readTree(baixador.baixar(uri)).path("query").path("search")) {
             String titulo = item.path("title").asText();
-            sb.append(++n).append(". ").append(titulo).append(" — https://pt.wikipedia.org/wiki/")
-                    .append(codificar(titulo.replace(' ', '_'))).append("\n   ").append(limpar(item.path("snippet").asText())).append('\n');
+            saida.add(new Resultado(titulo, "https://pt.wikipedia.org/wiki/" + codificar(titulo.replace(' ', '_')),
+                    limpar(item.path("snippet").asText())));
         }
-        return n == 0 ? null : cabecalho("Wikipédia (pt)", q) + sb;
+        return saida;
     }
 
     private static String cabecalho(String fonte, String q) {
@@ -210,6 +222,18 @@ public class ServicoDeWeb {
     }
 
     // --- Ler uma página ---------------------------------------------------------------------
+
+    /** O texto limpo da página (sem corte), para quem precisa procurar um trecho nele; só sites públicos. */
+    public String textoDaPagina(String endereco) {
+        verificarAtiva();
+        try {
+            URI uri = URI.create(endereco == null ? "" : endereco.strip());
+            exigirEnderecoPublico(uri);
+            return textoDe(baixador.baixar(uri));
+        } catch (IOException | IllegalArgumentException e) {
+            throw new RegraDeNegocioException("Não consegui abrir " + endereco + ": " + e.getMessage());
+        }
+    }
 
     public String lerPagina(String endereco) {
         verificarAtiva();

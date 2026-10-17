@@ -50,7 +50,7 @@ public class RoteadorDeIntencao {
 
     static {
         sinais(Grupo.AGENDA,
-                mapa("agenda", 3, "reuniao", 2, "reunioes", 2, "evento", 2, "eventos", 2, "hoje", 1, "amanha", 1, "semana", 1,
+                mapa("agenda", 3, "calendario", 3, "reuniao", 2, "reunioes", 2, "evento", 2, "eventos", 2, "hoje", 1, "amanha", 1, "semana", 1,
                         "horas", 1, "agd", 3),
                 mapa("compromiss", 3, "agend", 3, "marc", 1, "desmarc", 2, "remarc", 2));
         sinais(Grupo.DEMANDAS,

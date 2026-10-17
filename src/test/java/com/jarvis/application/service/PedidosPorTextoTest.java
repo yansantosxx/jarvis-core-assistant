@@ -50,4 +50,30 @@ class PedidosPorTextoTest {
         assertEquals(Optional.of("Natalia"), PedidosPorTexto.essaVozEDe("guarda a voz da Natalia"));
         assertTrue(PedidosPorTexto.essaVozEDe("a voz da casa é boa").isEmpty());
     }
+
+    @Test
+    void ignoraASegundaTarefaDoPedido() {
+        assertEquals(Optional.of("quando que é o próximo jogo do Santos Football Club no Campeonato Brasileiro"),
+                PedidosPorTexto.consultaImplicita(
+                        "Me fala quando que é o próximo jogo do Santos Football Club no Campeonato Brasileiro e também adicionar o calendário."));
+    }
+
+    @Test
+    void perguntaSobreFatoQueMudaViraPesquisaSemOUsuarioPedir() {
+        assertTrue(PedidosPorTexto.buscaPedida("Jarvis, qual a cotação do dólar hoje?", "").isPresent());
+        assertTrue(PedidosPorTexto.buscaPedida("quem ganhou o jogo do Santos ontem", "").isPresent());
+        assertTrue(PedidosPorTexto.buscaPedida("o que eu tenho na agenda amanhã?", "").isEmpty());
+        assertTrue(PedidosPorTexto.buscaPedida("tudo bem com você?", "").isEmpty());
+    }
+
+    @Test
+    void pesquisaIssoUsaAPerguntaAnterior() {
+        String anterior = "Me fala quando que é o próximo jogo do Santos Football Club no Campeonato Brasileiro e também adicionar o calendário.";
+        String pedido = "Eu quero que você faça uma pesquisa na internet, descobre isso e me responda, por favor.";
+
+        assertTrue(PedidosPorTexto.usaAPerguntaAnterior(pedido));
+        assertEquals(Optional.of("quando que é o próximo jogo do Santos Football Club no Campeonato Brasileiro"),
+                PedidosPorTexto.buscaPedida(pedido, anterior));
+        assertTrue(PedidosPorTexto.buscaPedida(pedido, "").isEmpty());
+    }
 }

@@ -9,17 +9,28 @@ $raiz = Split-Path -Parent $PSScriptRoot
 Set-Location $raiz
 
 $porta = 8081
-$modelo = Join-Path $raiz 'tools\whisper\models\ggml-small.bin'
+# usa o melhor modelo instalado: large-v3-turbo (muito mais preciso em portugues) ou, se faltar, o small
+$modelo = @('ggml-large-v3-turbo-q5_0.bin', 'ggml-large-v3-turbo.bin', 'ggml-medium.bin', 'ggml-small.bin') |
+    ForEach-Object { Join-Path $raiz "tools\whisper\models\$_" } | Where-Object { Test-Path $_ } | Select-Object -First 1
 $servidor = Get-ChildItem -Path (Join-Path $raiz 'tools\whisper') -Recurse -Filter 'whisper-server.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
 
 $noAr = Test-NetConnection -ComputerName 127.0.0.1 -Port $porta -InformationLevel Quiet -WarningAction SilentlyContinue
 if ($noAr) {
     Write-Host "Ouvido local ja esta no ar na porta $porta."
-} elseif ($servidor -and (Test-Path $modelo)) {
+} elseif ($servidor -and $modelo) {
     Write-Host 'Iniciando o ouvido local (whisper.cpp)...'
     $argumentos = @('-m', $modelo, '--host', '127.0.0.1', '--port', "$porta", '--inference-path', '/v1/audio/transcriptions', '-l', 'pt')
     Start-Process -FilePath $servidor.FullName -ArgumentList $argumentos -WindowStyle Minimized | Out-Null
-    Start-Sleep -Seconds 3
+    $subiu = $false
+    for ($i = 0; $i -lt 30 -and -not $subiu; $i++) {
+        Start-Sleep -Seconds 1
+        $subiu = Test-NetConnection -ComputerName 127.0.0.1 -Port $porta -InformationLevel Quiet -WarningAction SilentlyContinue
+    }
+    if ($subiu) {
+        Write-Host "Ouvido local no ar ($([System.IO.Path]::GetFileName($modelo)))."
+    } else {
+        Write-Host 'O ouvido local nao subiu em 30 segundos. Se a versao para placa de video nao abre neste PC, rode: powershell -ExecutionPolicy Bypass -File scripts\instalar-local.ps1 -OuvidoNaCpu' -ForegroundColor Yellow
+    }
 } else {
     Write-Host 'Ouvido local nao instalado: rode scripts\instalar-local.ps1 (ou acenda outra lampada de ouvido na interface).' -ForegroundColor Yellow
 }
