@@ -123,5 +123,16 @@ class LembreteServiceTest {
             throw new IllegalStateException("falhou");
         }).verificar(); // sem exceção
     }
-}
 
+    @Test
+    void lembreteRelativoDisparaNoSegundoCertoENaoNoInicioDoMinuto(@TempDir Path pasta) {
+        RelogioMutavel relogio = new RelogioMutavel(INICIO.plusSeconds(45)); // 10:00:45
+        LembreteService s = servico(pasta, relogio);
+        s.criar("Beber água", s.agora().plusMinutes(1), Recorrencia.NENHUMA); // 10:01:45
+
+        relogio.avancar(Duration.ofSeconds(30)); // 10:01:15: ainda não
+        assertTrue(s.vencidos().isEmpty());
+        relogio.avancar(Duration.ofSeconds(31)); // 10:01:46
+        assertEquals(1, s.vencidos().size());
+    }
+}

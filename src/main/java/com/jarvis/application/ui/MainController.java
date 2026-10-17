@@ -108,14 +108,30 @@ public class MainController {
         servico.aoLembrar(this::mostrarLembrete); // chamado de outra thread
     }
 
-    /** Mostra o aviso de um lembrete na conversa e, se o Jarvis estiver livre, fala. */
+    /** Avisos que chegaram enquanto o Jarvis estava ocupado; saem na fala assim que ele ficar livre. */
+    private final java.util.List<String> avisosParaFalar = new java.util.ArrayList<>();
+
+    /** Mostra o aviso de um lembrete na conversa agora; a voz sai agora se o Jarvis estiver livre, ou logo depois da fala atual. */
     private void mostrarLembrete(String texto) {
         javafx.application.Platform.runLater(() -> {
             adicionar(MensagemChatDto.jarvis("🔔 " + texto));
+            avisosParaFalar.add(texto);
             if (estado == Estado.OCIOSO) {
-                falar(texto);
+                falarAvisosPendentes(false);
             }
         });
+    }
+
+    /** Fala os avisos que esperavam, emendados ("Inclusive, ..."). Só chamado com o Jarvis livre. */
+    private void falarAvisosPendentes(boolean emendar) {
+        if (avisosParaFalar.isEmpty()) {
+            return;
+        }
+        String juntos = String.join(". E também, ", avisosParaFalar.stream()
+                .map(a -> Character.toLowerCase(a.charAt(0)) + a.substring(1)).toList());
+        String fala = emendar ? "Inclusive, " + juntos : juntos;
+        avisosParaFalar.clear();
+        falar(fala);
     }
 
     private void carregarVozes() {
@@ -385,6 +401,7 @@ public class MainController {
     }
 
     private void aplicarEstado(Estado novoEstado, String status) {
+        boolean acabouDeFalar = this.estado == Estado.FALANDO;
         this.estado = novoEstado;
         statusLabel.setText(status);
 
@@ -398,6 +415,9 @@ public class MainController {
         atualizarButton.setDisable(!ocioso);
         ambienteButton.setDisable(!ocioso);
         vozCombo.setDisable(!ocioso);
+        if (ocioso && !avisosParaFalar.isEmpty()) {
+            javafx.application.Platform.runLater(() -> falarAvisosPendentes(acabouDeFalar)); // depois que este estado terminar de ser aplicado
+        }
         lampadasBox.setDisable(!ocioso);
         plasma.setModo(novoEstado.modoDoPlasma);
 

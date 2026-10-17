@@ -65,7 +65,7 @@ public class LembreteService {
         if (todos.size() >= QUANTIDADE_MAXIMA) {
             throw new RegraDeNegocioException("Há lembretes demais (" + QUANTIDADE_MAXIMA + "). Cancele alguns.");
         }
-        Lembrete novo = new Lembrete(proximoId(todos), limpo, quando.withSecond(0).withNano(0), recorrencia);
+        Lembrete novo = new Lembrete(proximoId(todos), limpo, quando.withNano(0), recorrencia);
         todos.add(novo);
         repository.salvar(todos);
         return novo;
@@ -89,7 +89,7 @@ public class LembreteService {
         }
         List<Lembrete> todos = new ArrayList<>(repository.listar());
         Lembrete achado = buscar(todos, id);
-        Lembrete novo = achado.em(agora().plusMinutes(minutos).withSecond(0).withNano(0));
+        Lembrete novo = achado.em(agora().plusMinutes(minutos).withNano(0));
         todos.set(todos.indexOf(achado), novo);
         repository.salvar(todos);
         return novo;
