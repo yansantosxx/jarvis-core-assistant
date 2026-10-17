@@ -132,6 +132,13 @@ if ($servidor -and $tipoAtual -eq $tipoDesejado) {
     New-Item -ItemType Directory -Force -Path $whisperPasta | Out-Null
     if ($servidor) {
         # troca o programa e guarda os modelos ja baixados
+        # o whisper-server aberto (pelo iniciar.ps1) trava as .dll: fecha antes de trocar
+        $abertos = Get-Process -Name 'whisper-server' -ErrorAction SilentlyContinue
+        if ($abertos) {
+            Write-Host '    fechando o whisper-server que esta aberto (o Jarvis precisa ser aberto de novo depois)' -ForegroundColor Yellow
+            $abertos | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+        }
         Get-ChildItem -Path $whisperPasta | Where-Object { $_.Name -ne 'models' } | Remove-Item -Recurse -Force
     }
     $zip = Join-Path $tools 'whisper.zip'
