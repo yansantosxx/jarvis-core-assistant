@@ -58,9 +58,6 @@ public final class PlasmaVivo {
     private static final float[] INTENSIDADE = {0.92f, 1.00f, 1.10f, 1.18f};
     private static final float[] GAMA = {1.30f, 1.05f, 0.95f, 0.85f};
 
-    // Buraco negro por modo: raio do horizonte (fração da altura da tela)
-    private static final float[] HORIZONTE = {0.125f, 0.145f, 0.185f, 0.140f};
-
     // Paletas: sombra, médio, claro, brilho (RGB 0..255). A cor de cada modo é a mesma; só a intensidade e o gradiente variam.
     private static final float[][][] PALETAS = {
             {{1, 3, 12}, {8, 62, 175}, {40, 185, 255}, {215, 246, 255}},      // OCIOSO: azul profundo e ciano
@@ -84,7 +81,6 @@ public final class PlasmaVivo {
     private float agitacaoAtual = AGITACAO[0];
     private float intensidadeAtual = INTENSIDADE[0];
     private float gamaAtual = GAMA[0];
-    private float horizonteAtual = HORIZONTE[0];
     private float cursorAlvoX;
     private float cursorAlvoY;
     private float cursorX;
@@ -187,40 +183,6 @@ public final class PlasmaVivo {
         return 0.14f * cos(fase * 0.23f) + 0.08f * sen(fase * 0.41f) + 0.10f * cursorY * presenca;
     }
 
-    /** Posição do buraco negro: gira devagar em volta do coração da massa e às vezes passa por cima dela. */
-    private float buracoX() {
-        return coracaoX() + aspecto() * 0.34f * cos(fase * 0.058f + 0.4f);
-    }
-
-    private float buracoY() {
-        return coracaoY() + 0.30f * sen(fase * 0.075f + 1.1f);
-    }
-
-    /** Centro do buraco negro, em pixels do quadro (para testes e para quem quiser desenhar algo em volta). */
-    public int[] pixelDoBuraco() {
-        float px = (buracoX() / aspecto() + 1f) / 2f * largura;
-        float py = (buracoY() + 1f) / 2f * altura;
-        return new int[]{Math.round(px), Math.round(py)};
-    }
-
-    /**
-     * Onde desenhar o buraco negro em vetores, sobre a imagem: centro (x, y) como fração da largura e da altura da tela
-     * e raio como fração da altura. A tela real o desenha nítido, sem a suavização da imagem de baixa resolução.
-     */
-    public float[] buracoNaTela() {
-        return new float[]{(buracoX() / aspecto() + 1f) / 2f, (buracoY() + 1f) / 2f, raioDoHorizonte() / 2f};
-    }
-
-    /** Cor do brilho do estado atual (a mesma do plasma), RGB 0 a 255, para o anel do buraco negro. */
-    public int[] corDoBrilho() {
-        return new int[]{Math.round(paletaAtual[3][0]), Math.round(paletaAtual[3][1]), Math.round(paletaAtual[3][2])};
-    }
-
-    /** Raio do horizonte de eventos (em unidades de tela, -1 a 1 na altura); cresce um pouco com a voz. */
-    public float raioDoHorizonte() {
-        return horizonteAtual * (1f + 0.06f * nivel);
-    }
-
     public void avancar(double dtSegundos) {
         float dt = (float) Math.max(0, Math.min(0.25, dtSegundos));
         tempo += dt;
@@ -236,7 +198,6 @@ public final class PlasmaVivo {
         agitacaoAtual += (AGITACAO[m] - agitacaoAtual) * suave;
         intensidadeAtual += (INTENSIDADE[m] - intensidadeAtual) * suave;
         gamaAtual += (GAMA[m] - gamaAtual) * suave;
-        horizonteAtual += (HORIZONTE[m] - horizonteAtual) * suave;
         fase += dt * (velocidadeAtual + 0.4f * nivel);
 
         float segue = Math.min(1f, dt * 6f);
@@ -299,9 +260,6 @@ public final class PlasmaVivo {
         final float pres = presenca;
         final float respiracao = 1f + 0.10f * sen(f * 1.1f) + 0.06f * niv;
         final float quarta = 1.4f * sen(f * 0.21f) + 0.8f * sen(f * 0.13f + 2f);   // a "quarta coordenada" da fatia
-        final float bx = buracoX();
-        final float by = buracoY();
-        final float horiz = raioDoHorizonte();
         final int nResp = respingos;
         final float[] rx = rX.clone();
         final float[] ry = rY.clone();
@@ -324,10 +282,6 @@ public final class PlasmaVivo {
             final int linha = py * w;
             for (int px = 0; px < w; px++) {
                 final float wx = ((px + 0.5f) / w * 2f - 1f) * asp;
-                // Buraco negro: só mede a distância; o espaço em volta NÃO é deformado (a imagem fica limpa)
-                float bxo = wx - bx;
-                float byo = wy - by;
-                float rb = (float) Math.sqrt(bxo * bxo + byo * byo + 1e-6f);
                 final float fl = f;
 
                 float x = wx * 1.15f;
@@ -388,20 +342,11 @@ public final class PlasmaVivo {
                 float nevoa = 0.5f + 0.5f * soma;
                 float padrao = 0.30f * nevoa + 0.70f * veia;
 
-                // Densidade: a massa, um núcleo mais denso que respira, as ondas de voz e uma sombra tênue ao redor
+                // Densidade: a massa, um núcleo mais denso que respira, as ondas de voz
                 float nucleo = (float) Math.exp(-(rho * rho) * 3.2f / respiracao);
                 float d = envelope * (0.22f + 0.95f * padrao) + 0.40f * nucleo * (0.5f + 0.5f * padrao)
                         + 0.30f * brilhoDeRespingo * (0.4f + envelope) + 0.05f * veia * (1f - envelope) * (1f - envelope);
 
-                // Sombra suave em volta do buraco, um anel fino de luz e o horizonte: preto absoluto
-                float aproxima = (rb - horiz) / (horiz * 2.2f);
-                aproxima = aproxima < 0f ? 0f : (aproxima > 1f ? 1f : aproxima);
-                d *= 0.50f + 0.50f * aproxima * aproxima * (3f - 2f * aproxima);
-                float foton = (float) Math.exp(-Math.abs(rb - horiz * 1.10f) * (130f / (horiz * 8f)));
-                d += 0.45f * foton;
-                float borda = (rb - horiz * 0.97f) / (horiz * 0.06f);
-                borda = borda < 0f ? 0f : (borda > 1f ? 1f : borda);
-                d *= borda * borda * (3f - 2f * borda);
                 campoLocal[linha + px] = d;
             }
         });

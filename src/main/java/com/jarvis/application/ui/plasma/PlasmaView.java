@@ -8,10 +8,6 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.paint.Color;
-import javafx.scene.paint.CycleMethod;
-import javafx.scene.paint.RadialGradient;
-import javafx.scene.paint.Stop;
 import javafx.scene.layout.Pane;
 
 import java.util.function.DoubleSupplier;
@@ -91,41 +87,6 @@ public class PlasmaView extends Pane {
         g.clearRect(0, 0, tela.getWidth(), tela.getHeight());
         g.setImageSmoothing(true);
         g.drawImage(imagem, 0, 0, tela.getWidth(), tela.getHeight());
-        desenharBuraco(g);
-    }
-
-    /** O buraco negro em vetores, por cima da imagem: disco preto de borda limpa, anel fino de luz e um halo suave. */
-    private void desenharBuraco(GraphicsContext g) {
-        double w = tela.getWidth();
-        double h = tela.getHeight();
-        float[] b = motor.buracoNaTela();
-        double cx = b[0] * w;
-        double cy = b[1] * h;
-        double r = b[2] * h;
-        if (r < 2) {
-            return;
-        }
-        int[] c = motor.corDoBrilho();
-        Color brilho = Color.rgb(clamp(c[0]), clamp(c[1]), clamp(c[2]));
-        double raioDoHalo = r * 2.6;
-        g.setFill(new RadialGradient(0, 0, cx, cy, raioDoHalo, false, CycleMethod.NO_CYCLE,
-                new Stop(r / raioDoHalo, brilho.deriveColor(0, 1, 1, 0.26)),
-                new Stop(1, brilho.deriveColor(0, 1, 1, 0))));
-        g.fillOval(cx - raioDoHalo, cy - raioDoHalo, raioDoHalo * 2, raioDoHalo * 2);
-        g.setFill(Color.BLACK);
-        g.fillOval(cx - r, cy - r, r * 2, r * 2);
-        double anel = r * 1.05;
-        g.setStroke(brilho.deriveColor(0, 0.55, 1.0, 0.95));
-        g.setLineWidth(Math.max(1.6, r * 0.05));
-        g.strokeOval(cx - anel, cy - anel, anel * 2, anel * 2);
-        double externo = r * 1.32;
-        g.setStroke(brilho.deriveColor(0, 1, 1, 0.30));
-        g.setLineWidth(Math.max(1.0, r * 0.02));
-        g.strokeOval(cx - externo, cy - externo, externo * 2, externo * 2);
-    }
-
-    private static int clamp(int v) {
-        return Math.max(0, Math.min(255, v));
     }
 
     /** Acompanha a proporção da janela para o plasma ocupar a tela toda sem deformar. */
