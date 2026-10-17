@@ -176,6 +176,7 @@ public record JarvisProperties(
     public record Ouvido(
             @DefaultValue("whisper-local") String ativo,
             @DefaultValue("pt") String idioma,
+            @DefaultValue("Conversa em português do Brasil com o assistente Jarvis.") String dica,
             @DefaultValue WhisperLocal whisperLocal,
             @DefaultValue Groq groq,
             @DefaultValue OpenAi openai) {

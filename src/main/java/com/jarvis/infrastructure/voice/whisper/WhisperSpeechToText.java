@@ -1,6 +1,7 @@
 package com.jarvis.infrastructure.voice.whisper;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jarvis.domain.voice.CorretorDoNomeNaFala;
 import com.jarvis.domain.voice.FalhaDeVozException;
 import com.jarvis.domain.voice.SpeechToText;
 import com.jarvis.infrastructure.voice.ErroHttp;
@@ -33,6 +34,7 @@ public class WhisperSpeechToText implements SpeechToText {
     private final String idioma;
     private final boolean exigeChave;
     private final String nomeDaVariavel;
+    private String dica = "";
 
     /** Versão para a API da OpenAI: exige {@code OPENAI_API_KEY}. */
     public WhisperSpeechToText(HttpClient http, ObjectMapper mapper, String chaveDaApi,
@@ -57,6 +59,12 @@ public class WhisperSpeechToText implements SpeechToText {
         this.idioma = idioma == null ? "" : idioma.trim();
     }
 
+    /** Texto de apoio enviado ao Whisper (campo {@code prompt}): ajuda a acertar nomes como "Jarvis". */
+    public WhisperSpeechToText comDica(String texto) {
+        this.dica = texto == null ? "" : texto.trim();
+        return this;
+    }
+
     @Override
     public String transcrever(Path arquivoWav) {
         if (exigeChave && chaveDaApi.isEmpty()) {
@@ -69,6 +77,9 @@ public class WhisperSpeechToText implements SpeechToText {
                     .campo("response_format", "json");
             if (!idioma.isEmpty()) {
                 formulario.campo("language", idioma);
+            }
+            if (!dica.isEmpty()) {
+                formulario.campo("prompt", dica);
             }
             formulario.arquivo("file", arquivoWav.getFileName().toString(), "audio/wav",
                     Files.readAllBytes(arquivoWav));
@@ -88,7 +99,7 @@ public class WhisperSpeechToText implements SpeechToText {
                 throw new FalhaDeVozException("Falha na transcrição - "
                         + ErroHttp.descrever(mapper, resposta.statusCode(), resposta.body()));
             }
-            return mapper.readTree(resposta.body()).path("text").asText("").trim();
+            return CorretorDoNomeNaFala.corrigir(mapper.readTree(resposta.body()).path("text").asText("").trim());
         } catch (IOException e) {
             throw new FalhaDeVozException("Erro de comunicação com o Whisper: " + e.getMessage(), e);
         } catch (InterruptedException e) {

@@ -95,18 +95,18 @@ public class ProvedoresConfiguration {
 
         Opcao<SpeechToText> local = new Opcao<>("whisper-local", "Whisper local", "whisper.cpp", true,
                 () -> new WhisperSpeechToText(http, mapper, "", o.whisperLocal().baseUrl(), "whisper-1",
-                        o.idioma(), false, ""),
+                        o.idioma(), false, "").comDica(o.dica()),
                 () -> Sondas.servidorNoAr(http, "o servidor do whisper.cpp", raizLocal,
                         "inicie o whisper-server, veja 'Como instalar' no README"));
 
         Opcao<SpeechToText> groq = new Opcao<>("groq", "Groq Whisper", o.groq().modelo(), false,
                 () -> new WhisperSpeechToText(http, mapper, o.groq().apiKey(), o.groq().baseUrl(),
-                        o.groq().modelo(), o.idioma(), true, "GROQ_API_KEY"),
+                        o.groq().modelo(), o.idioma(), true, "GROQ_API_KEY").comDica(o.dica()),
                 () -> Sondas.chave(o.groq().apiKey(), "GROQ_API_KEY"));
 
         Opcao<SpeechToText> openai = new Opcao<>("openai", "OpenAI Whisper", o.openai().modelo(), false,
                 () -> new WhisperSpeechToText(http, mapper, o.openai().apiKey(), o.openai().baseUrl(),
-                        o.openai().modelo(), o.idioma(), true, "OPENAI_API_KEY"),
+                        o.openai().modelo(), o.idioma(), true, "OPENAI_API_KEY").comDica(o.dica()),
                 () -> Sondas.chave(o.openai().apiKey(), "OPENAI_API_KEY"));
 
         return new SeletorDeProvedor<>(Peca.OUVIDO, List.of(local, groq, openai), o.ativo());
