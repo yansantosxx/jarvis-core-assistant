@@ -20,7 +20,7 @@ final class PedidosPorTexto {
                     + "(?:(?:aí|ai)[\\s,.:;-]*)?(?:(?:que|sobre|a\\s+respeito\\s+de|acerca\\s+de|por|para|pra)\\s+)?");
 
     private static final Pattern MINHA_VOZ = Pattern.compile(
-            "(?iu)(?:(?:essa|esta|é\\s+a|é)\\s+(?:é\\s+)?a\\s+minha\\s+voz|minha\\s+voz\\s+é\\s+(?:essa|esta)|(?:aprend[ae]|guard[ae]|memoriz[ae]|grav[ae])\\s+(?:a\\s+)?minha\\s+voz)");
+            "(?iu)(?:(?:essa|esta|é\\s+a|é)\\s+(?:é\\s+)?(?:a\\s+)?minha\\s+voz|minha\\s+voz\\s+é\\s+(?:essa|esta)|(?:aprend[ae]|guard[ae]|memoriz[ae]|grav[ae])\\s+(?:a\\s+)?minha\\s+voz)");
     private static final Pattern VOZ_DE = Pattern.compile(
             "(?iu)(?:(?:essa|esta)\\s+(?:é\\s+)?(?:a\\s+)?voz\\s+(?:é\\s+)?|(?:aprend[ae]|guard[ae]|memoriz[ae]|grav[ae])\\s+(?:a\\s+)?voz\\s+)(?:da|do|de)\\s+((?-i:\\p{Lu}\\p{L}{2,}))");
 
@@ -41,7 +41,8 @@ final class PedidosPorTexto {
     private static final Pattern FATO_ATUAL = Pattern.compile(
             "(?iu)(?<![\\p{L}])(?:(?:pr[óo]xim[oa]s?|[úu]ltim[oa]s?)\\s+(?:jogos?|partidas?|rodadas?)|placar|resultado\\s+d[oa]s?\\s+(?:jogo|partida|rodada)|"
                     + "campeonato|brasileir[ãa]o|libertadores|copa\\s+do\\s+(?:mundo|brasil)|champions|cota[çc][ãa]o|previs[ãa]o\\s+do\\s+tempo|"
-                    + "d[óo]lar|bitcoin|selic|not[íi]cias?|quem\\s+ganhou|em\\s+que\\s+(?:lugar|posi[çc][ãa]o)\\s+est[áa]|tabela\\s+d[oa])(?![\\p{L}])");
+                    + "d[óo]lar|bitcoin|selic|not[íi]cias?|quem\\s+ganhou|em\\s+que\\s+(?:lugar|posi[çc][ãa]o)\\s+est[áa]|tabela\\s+d[oa]"
+                    + "|20(?:2[5-9]|3\\d)|mais\\s+vendid\\p{L}*|tend[êe]ncias?|em\\s+alta|lan[çc]amentos?|quanto\\s+custa|pre[çc]o\\s+d[oea]s?)(?![\\p{L}])");
 
     private PedidosPorTexto() {
     }
@@ -114,6 +115,13 @@ final class PedidosPorTexto {
         String texto = pergunta.replaceFirst(INICIO_CHAMADA, "").strip();
         if (!FATO_ATUAL.matcher(texto).find()) {
             return Optional.empty();
+        }
+        // numa fala com várias frases ("sou o Ian, ... preciso dos melhores produtos de 2026"), a pesquisa é só a frase do assunto
+        for (String frase : texto.split("(?<=[.!?])\\s+")) {
+            if (FATO_ATUAL.matcher(frase).find()) {
+                texto = frase;
+                break;
+            }
         }
         String q = limparPergunta(texto);
         return q.length() < 4 ? Optional.empty() : Optional.of(q.length() > 200 ? q.substring(0, 200) : q);

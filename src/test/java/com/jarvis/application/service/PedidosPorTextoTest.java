@@ -49,6 +49,19 @@ class PedidosPorTextoTest {
         assertEquals(Optional.of("Natalia"), PedidosPorTexto.essaVozEDe("Jarvis, essa voz é da Natalia"));
         assertEquals(Optional.of("Natalia"), PedidosPorTexto.essaVozEDe("guarda a voz da Natalia"));
         assertTrue(PedidosPorTexto.essaVozEDe("a voz da casa é boa").isEmpty());
+        assertTrue(PedidosPorTexto.essaEMinhaVoz("Olá Jarvis, essa é minha voz, eu sou o Ian"));
+    }
+
+    @Test
+    void pedidoDeMercadoComAnoViraPesquisaSoComAFraseDoAssunto() {
+        Optional<String> q = PedidosPorTexto.consultaImplicita(
+                "Olá Jarvis, essa é minha voz, eu sou o Ian, seu fundador, dono. Eu preciso que Você me ajude a listar as 5 melhores produtos de 2026 para se vender no mercado digital.");
+
+        assertTrue(q.isPresent());
+        assertTrue(q.get().contains("2026") && q.get().contains("mercado digital"), q.get());
+        assertFalse(q.get().contains("fundador"), q.get());
+        assertTrue(PedidosPorTexto.consultaImplicita("Quais são as tendências de decoração?").isPresent());
+        assertTrue(PedidosPorTexto.consultaImplicita("Me explica o que é uma lista encadeada").isEmpty());
     }
 
     @Test

@@ -121,12 +121,15 @@ public class JarvisApplicationService {
                 escutaAmbiente.consumirQuemChamou(java.time.Duration.ofSeconds(30));
         if (quem.isPresent()) {
             try {
+                boolean juntoComUmPedido = pergunta.split("\\s+").length > 12;   // "essa é a minha voz, ... me ajude a listar...": ensina e também responde
                 if (PedidosPorTexto.essaEMinhaVoz(pergunta)) {
-                    return escutaAmbiente.ensinarMinhaVoz(quem.get());
+                    String confirmacao = escutaAmbiente.ensinarMinhaVoz(quem.get());
+                    return juntoComUmPedido ? confirmacao + "\n\n" + conversar(pergunta) : confirmacao;
                 }
                 Optional<String> deQuem = PedidosPorTexto.essaVozEDe(pergunta);
                 if (deQuem.isPresent()) {
-                    return escutaAmbiente.ensinarVozDe(quem.get(), deQuem.get());
+                    String confirmacao = escutaAmbiente.ensinarVozDe(quem.get(), deQuem.get());
+                    return juntoComUmPedido ? confirmacao + "\n\n" + conversar(pergunta) : confirmacao;
                 }
             } catch (com.jarvis.domain.RegraDeNegocioException e) {
                 return e.getMessage();
