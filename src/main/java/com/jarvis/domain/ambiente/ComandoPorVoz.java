@@ -39,6 +39,9 @@ public class ComandoPorVoz {
     private static final Pattern CHAMADA = Pattern.compile(
             "(?iu)^\\s*(?:(?:ei|oi|olá|ola|e\\s+aí|e\\s+ai)[\\s,]+)?jarvis(?![\\p{L}])[\\s,.!?:;\\-–]*");
     private static final Duration ESPERA_SE_NADA_FOI_DITO = Duration.ofSeconds(8);
+    /** Mesmo com barulho ou conversa ao fundo, o pedido sai no máximo depois disto. */
+    private static final Duration MAXIMO_DA_JANELA = Duration.ofSeconds(25);
+    private static final Pattern SEM_FALA = Pattern.compile("\\[[^\\]]*]|\\([^)]*\\)|[♪♫*]+");
     private static final Duration FOLGA_MINIMA = Duration.ofMillis(300);
     private static final Duration REVERIFICAR = Duration.ofMillis(100);
 
@@ -51,6 +54,7 @@ public class ComandoPorVoz {
     private final StringBuilder pedido = new StringBuilder();
     private ScheduledFuture<?> prazo;
     private Instant fimDaUltimaFala = Instant.EPOCH;
+    private Instant abertaEm = Instant.EPOCH;
     private int transcricoesEmAndamento;
 
     public ComandoPorVoz(ScheduledExecutorService agendador, Clock clock, Duration silencio) {
@@ -85,6 +89,11 @@ public class ComandoPorVoz {
         if (texto == null || texto.isBlank()) {
             return false;
         }
+        // o Whisper escreve ruído como "[Som de futebol]" ou "(música)": isso não é fala e não estende o pedido
+        texto = SEM_FALA.matcher(texto).replaceAll(" ").replaceAll("\\s+", " ").strip();
+        if (texto.length() < 2 || !texto.matches(".*\\p{L}.*")) {
+            return false;
+        }
         Matcher chamada = CHAMADA.matcher(texto);
         boolean chamou = chamada.find();
         if (!aberta && !chamou) {
@@ -93,6 +102,7 @@ public class ComandoPorVoz {
         String conteudo = chamou ? texto.substring(chamada.end()).strip() : texto.strip();
         if (!aberta) {
             aberta = true;
+            abertaEm = Instant.now(clock);
             pedido.setLength(0);
             avisar(Ouvinte::janelaAberta);
         }
@@ -120,6 +130,10 @@ public class ComandoPorVoz {
         }
         Duration espera = pedido.length() == 0 ? ESPERA_SE_NADA_FOI_DITO : silencio;
         Instant vence = fimDaUltimaFala.plus(espera);
+        Instant limite = abertaEm.plus(MAXIMO_DA_JANELA);
+        if (vence.isAfter(limite)) {
+            vence = limite;
+        }
         Duration falta = Duration.between(Instant.now(clock), vence);
         if (falta.compareTo(FOLGA_MINIMA) < 0) {
             falta = FOLGA_MINIMA;
@@ -139,7 +153,8 @@ public class ComandoPorVoz {
             if (!aberta) {
                 return;
             }
-            if (transcricoesEmAndamento > 0 || Instant.now(clock).isBefore(fimDaUltimaFala.plus(pedido.length() == 0 ? ESPERA_SE_NADA_FOI_DITO : silencio))) {
+            boolean estourou = !Instant.now(clock).isBefore(abertaEm.plus(MAXIMO_DA_JANELA));
+            if (!estourou && (transcricoesEmAndamento > 0 || Instant.now(clock).isBefore(fimDaUltimaFala.plus(pedido.length() == 0 ? ESPERA_SE_NADA_FOI_DITO : silencio)))) {
                 // ainda tem fala sendo transcrita (ou o relógio ainda não chegou): olha de novo daqui a pouco
                 try {
                     prazo = agendador.schedule(this::vencer, REVERIFICAR.toMillis(), TimeUnit.MILLISECONDS);

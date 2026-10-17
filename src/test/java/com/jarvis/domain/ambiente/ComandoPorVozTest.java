@@ -62,6 +62,28 @@ class ComandoPorVozTest {
     }
 
     @Test
+    void ruidoEscritoPeloWhisperNaoEstendeNemEntraNoPedido() throws Exception {
+        ComandoPorVoz c = comando(Duration.ofMillis(400));
+
+        assertTrue(c.aoTexto("Jarvis, quem ganhou o jogo?", Instant.now()));
+        assertFalse(c.aoTexto("[Som de futebol]", Instant.now()));
+        assertFalse(c.aoTexto("(música) ♪", Instant.now()));
+        esperar(900);
+
+        assertEquals(List.of("aberta", "enviar:quem ganhou o jogo?"), eventos);
+    }
+
+    @Test
+    void marcacaoDeSomJuntoComFalaSaiDoPedido() throws Exception {
+        ComandoPorVoz c = comando(Duration.ofMillis(300));
+
+        assertTrue(c.aoTexto("Jarvis, [Som de futebol] que horas são?", Instant.now()));
+        esperar(700);
+
+        assertEquals(List.of("aberta", "enviar:que horas são?"), eventos);
+    }
+
+    @Test
     void chamarENoSilencioEnviaOPedidoSemONome() throws Exception {
         ComandoPorVoz c = comando(Duration.ofMillis(400));
 

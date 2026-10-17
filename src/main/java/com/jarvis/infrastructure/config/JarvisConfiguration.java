@@ -145,7 +145,11 @@ public class JarvisConfiguration {
     @Bean
     MontadorDePrompt montadorDePrompt(JarvisProperties propriedades, Clock clock) {
         int orcamento = (int) (propriedades.cerebro().ollama().contexto() * 1.7);
-        return new MontadorDePrompt(LeitorDePrompts::ler, clock, orcamento);
+        // qwen3 "pensa" antes de responder (lento demais para conversa por voz): o interruptor /no_think desliga isso
+        boolean semPensar = propriedades.cerebro().ollama().modelo().toLowerCase(java.util.Locale.ROOT).startsWith("qwen3");
+        return new MontadorDePrompt(semPensar
+                ? nome -> "base".equals(nome) ? LeitorDePrompts.ler(nome).strip() + "\n\n/no_think" : LeitorDePrompts.ler(nome)
+                : LeitorDePrompts::ler, clock, orcamento);
     }
 
     @Bean

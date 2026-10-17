@@ -68,7 +68,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 14 | Finanças | Concluída (código e testes; nunca rodou de verdade) |
 | 15 | Pesquisa persistente na web, fala natural e vocabulário do dono no reconhecimento | Concluída (testada com respostas simuladas) |
 | 16 | Interface sem prompt (clique para falar), buraco negro, orientação mínima na tela | Concluída (nunca aberta no JavaFX real) |
-| 17 | Agentes nativos (Pesquisa, Casa e Agenda, Memória e Pessoas) com Coordenador | Concluída (nunca rodou com o llama3.1:8b real) |
+| 17 | Agentes nativos (Pesquisa, Casa e Agenda, Memória e Pessoas) com Coordenador | Concluída (nunca rodou com o modelo real) |
 | 18 | Identificação de quem fala (dono, pessoas apresentadas, desconhecidos) também no botão Falar | Concluída (só com vozes sintéticas) |
 
 **O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **507 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
@@ -188,9 +188,9 @@ Tudo fica na pasta `tools\` do projeto (ela está no `.gitignore`).
 
 **2. Cérebro: Ollama.** Instale o [Ollama](https://ollama.com/download/windows), deixe o aplicativo aberto (ícone na bandeja) e baixe um modelo com suporte a ferramentas:
 ```powershell
-ollama pull llama3.1:8b
+ollama pull qwen3:8b
 ```
-O `llama3.1:8b` ocupa uns 5 GB e cabe na GPU da RTX 4060 Ti; se faltar memória de vídeo, o Ollama completa com a RAM e continua funcionando, só mais devagar. Para usar outro modelo com ferramentas (por exemplo `qwen3:8b`), baixe-o e defina `JARVIS_OLLAMA_MODEL`. O Jarvis precisa de modelos que chamem ferramentas: confira com `ollama show <modelo>` e procure `tools` em *Capabilities*. Observação: modelos com "modo de raciocínio" (como o `qwen3`) podem se comportar de forma diferente com ferramentas; o padrão `llama3.1:8b` foi escolhido por ser o mais simples, mas isso ainda não foi testado de ponta a ponta.
+O padrão agora é o `qwen3:8b` (uns 5,2 GB, cabe na placa de 8 GB da RTX 4060 Ti; se faltar memória de vídeo, o Ollama completa com a RAM, só mais devagar). Ele erra menos ao chamar ferramentas que o `llama3.1:8b` (teste informal de blog, não medido aqui). O qwen3 "pensa" antes de responder, o que é lento demais por voz: o Jarvis acrescenta `/no_think` ao prompt quando o modelo começa com `qwen3` e remove qualquer bloco `<think>` que sobrar. Para voltar ao anterior: `JARVIS_OLLAMA_MODEL=llama3.1:8b`. Com placa de 16 GB, `qwen3:14b` é o próximo passo. O Jarvis precisa de modelos que chamem ferramentas: confira com `ollama show <modelo>` e procure `tools` em *Capabilities*.
 
 **3. Voz: Piper.** Baixe [`piper_windows_amd64.zip`](https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip) e extraia dentro de `tools\` (deve existir `tools\piper\piper.exe`). Baixe a voz em português do Brasil para `tools\piper\voices\`:
 - [`pt_BR-cadu-medium.onnx`](https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx)
@@ -241,7 +241,7 @@ Nenhum segredo fica no código: o `application.yml` lê tudo de variáveis de am
 | Variável | Uso | Padrão |
 |---|---|---|
 | `JARVIS_CEREBRO` / `JARVIS_OUVIDO` / `JARVIS_VOZ` | Lâmpada acesa ao abrir | `ollama` / `whisper-local` / `piper` |
-| `JARVIS_OLLAMA_MODEL` | Modelo do Ollama (precisa ter ferramentas) | `llama3.1:8b` |
+| `JARVIS_OLLAMA_MODEL` | Modelo do Ollama (precisa ter ferramentas) | `qwen3:8b` |
 | `OLLAMA_BASE_URL` | Endereço do Ollama | `http://localhost:11434` |
 | `WHISPER_BASE_URL` | Endereço do servidor do whisper.cpp | `http://127.0.0.1:8081/v1` |
 | `PIPER_EXECUTAVEL`, `PIPER_MODELO` | Caminhos do Piper e da voz | `tools/piper/piper.exe`, `tools/piper/voices/pt_BR-cadu-medium.onnx` |
@@ -349,7 +349,7 @@ Além do General com Tenentes (um modelo com grupos de ferramentas), pedidos que
 
 **Como acrescentar um agente:** (1) uma entrada nova em `Agente` com nome, o conjunto de `Grupo` de ferramentas dele e a frase do papel; (2) se precisar de ferramentas novas, um Tenente novo e um `Grupo` correspondente (o `JarvisConfiguration` cria a fábrica de cada agente sozinho a partir do enum); (3) se ele depende do resultado de outro, ajustar a ordem no `Coordenador`; (4) um teste no `CoordenadorTest`.
 
-**Limites:** com um Ollama local numa só placa, as chamadas simultâneas ao modelo costumam ser enfileiradas (para rodar de verdade em paralelo, defina `OLLAMA_NUM_PARALLEL=2` e tenha VRAM para isso); multiagente faz mais chamadas ao modelo, então é mais lento que uma resposta direta. A agenda hoje é de exemplo (marcar um jogo não grava um compromisso real). Nunca rodou com o llama3.1:8b real.
+**Limites:** com um Ollama local numa só placa, as chamadas simultâneas ao modelo costumam ser enfileiradas (para rodar de verdade em paralelo, defina `OLLAMA_NUM_PARALLEL=2` e tenha VRAM para isso); multiagente faz mais chamadas ao modelo, então é mais lento que uma resposta direta. A agenda hoje é de exemplo (marcar um jogo não grava um compromisso real). Nunca rodou com o modelo real.
 
 ## Falar com o Jarvis
 
@@ -357,6 +357,7 @@ Além do General com Tenentes (um modelo com grupos de ferramentas), pedidos que
 - **Escuta ambiente ligada**: o microfone já está aberto, então o botão Falar fica desligado (os dois brigavam pelo microfone e davam erro). O jeito é chamar por voz: diga **"Jarvis, ..."**, continue falando o pedido (pausas curtas são aceitas) e fique 1 segundo em silêncio. O Jarvis responde por voz.
 - Para ouvir o chamado, o Jarvis transcreve, **só no seu computador**, as falas que são suas ou que ele não consegue distinguir; o texto não é guardado, só é usado se começar com "Jarvis". Falas de outras pessoas seguem a regra de sempre (só palavras-chave).
 - O reconhecimento às vezes escreve o nome errado ("já avisou", "Jarves"). Há uma dica ao Whisper (`jarvis.ouvido.dica`) e um corretor que troca essas variantes por "Jarvis".
+- Marcações que o Whisper escreve para ruído ("[Som de futebol]", "(música)") não contam como fala: não estendem o pedido nem entram nele. Mesmo com barulho ao fundo, o pedido sai no máximo 25 s depois do chamado. Se o envio demora, veja antes se o Whisper está na CPU: o log do `whisper-server` mostra `CUDA` quando usa a placa; sem isso, rode `scripts\instalar-local.ps1` de novo (troca para a versão CUDA).
 - **Ainda não verificado de verdade**: a detecção de silêncio e o chamado por voz foram testados com sons sintéticos e relógios de teste, não com o seu microfone.
 
 ## Lembretes e hábitos (Tenente Lembretes)
@@ -480,7 +481,7 @@ Nada que bloqueie roda na thread do JavaFX. O `MainController` envia IA, rede, m
 | Sintoma | Causa provável e o que fazer |
 |---|---|
 | Lâmpada do Ollama esmaecida: "o Ollama não está rodando" | Abra o aplicativo Ollama e clique em **Verificar de novo**. |
-| "o modelo 'llama3.1:8b' ainda não foi baixado" | `ollama pull llama3.1:8b` (ou o modelo definido em `JARVIS_OLLAMA_MODEL`). |
+| "o modelo 'llama3.1:8b' ainda não foi baixado" | `ollama pull qwen3:8b` (ou o modelo definido em `JARVIS_OLLAMA_MODEL`). |
 | Resposta do Jarvis diz que não consegue usar ferramentas, ou ignora a agenda | O modelo escolhido pode não suportar ferramentas. Use um da lista com *tools* em [ollama.com/search?c=tools](https://ollama.com/search?c=tools). |
 | Lâmpada do ouvido local esmaecida | O `whisper-server` não está rodando na porta 8081. Use `scripts\iniciar.ps1` ou o comando da seção "Ouvido". |
 | Lâmpada do Piper esmaecida | Faltam `tools\piper\piper.exe` ou a voz `.onnx` (e o `.onnx.json` ao lado). Rode `scripts\instalar-local.ps1`. |

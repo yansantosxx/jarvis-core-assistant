@@ -167,7 +167,7 @@ public record JarvisProperties(
 
         public record Ollama(
                 @DefaultValue("http://localhost:11434") String baseUrl,
-                @DefaultValue("llama3.1:8b") String modelo,
+                @DefaultValue("qwen3:8b") String modelo,
                 @DefaultValue("0.2") double temperatura,
                 @DefaultValue("8192") int contexto,
                 @DefaultValue("180") int timeoutSegundos) {

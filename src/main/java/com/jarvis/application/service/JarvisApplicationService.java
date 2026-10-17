@@ -176,6 +176,7 @@ public class JarvisApplicationService {
             } else {
                 texto = generais.para(grupos).conversar(paraOModelo, sistema);
             }
+            texto = semPensamento(texto);
             if (pareceNarracaoDeFerramenta(texto)) {
                 // o modelo pequeno anunciou a ferramenta ("posso chamar a função...") em vez de usá-la: manda executar, uma vez só
                 log.warn("O modelo narrou a ferramenta em vez de executar: {}", texto);
@@ -345,6 +346,15 @@ public class JarvisApplicationService {
             nota.append("\n(O Jarvis já anotou isso na memória automaticamente; apenas confirme em uma frase, sem chamar ferramenta de memória.)");
         }
         return nota.toString();
+    }
+
+    /** Tira o bloco {@code <think>...</think>} que modelos com raciocínio (qwen3) às vezes deixam no texto. */
+    static String semPensamento(String texto) {
+        if (texto == null) {
+            return "";
+        }
+        String t = texto.replaceAll("(?s)<think>.*?</think>", "").replaceAll("(?s)^.*?</think>", "").replace("<think>", "");
+        return t.strip();
     }
 
     /** Resposta que é só um JSON de chamada de ferramenta, como {"name": "x", "parameters": {...}}. */
