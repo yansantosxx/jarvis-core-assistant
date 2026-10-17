@@ -93,7 +93,7 @@ public class RoteadorDeIntencao {
         sinais(Grupo.WEB,
                 mapa("google", 4, "internet", 3, "web", 3, "site", 2, "sites", 2, "noticia", 3, "noticias", 3, "wikipedia", 4,
                         "calorias", 3, "caloria", 3, "cotacao", 1, "dolar", 1, "clima", 1, "previsao", 1, "net", 1, "online", 2,
-                        "duckduckgo", 4, "bing", 3, "youtube", 2, "receita", 2),
+                        "duckduckgo", 4, "bing", 3, "youtube", 2, "receita", 2, "googla", 4, "googlar", 4, "olhada", 1),
                 mapa("pesquis", 4, "busque", 3, "procure", 2, "procura", 2, "pesquisa", 4));
         sinais(Grupo.AMBIENTE,
                 mapa("escuta", 4, "vozes", 3, "voz", 2, "ciclos", 3, "ciclo", 2, "rotina", 2, "rotinas", 2, "microfone", 1,

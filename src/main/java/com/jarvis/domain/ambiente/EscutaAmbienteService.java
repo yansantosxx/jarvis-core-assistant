@@ -252,28 +252,34 @@ public class EscutaAmbienteService {
             return;
         }
         Falante falante = ClassificadorDeFalante.classificar(c.get(), perfil);
-        ciclos.registrar(trecho.inicio(), falante, trecho.segundos());
+        // Alguém que o usuário já apresentou (a namorada, por exemplo) pode ter voz parecida com a dele: vale a mais parecida
+        VozesConhecidas conhecidas = vozesConhecidas;
+        Optional<VozesConhecidas.Parecido> pessoa = conhecidas == null ? Optional.empty() : conhecidas.parecido(c.get());
+        boolean ehPessoaConhecida = false;
+        if (pessoa.isPresent()) {
+            ehPessoaConhecida = falante != Falante.USUARIO
+                    || pessoa.get().distancia() < ClassificadorDeFalante.distancia(c.get(), perfil) / ClassificadorDeFalante.LIMITE_USUARIO;
+        }
+        ciclos.registrar(trecho.inicio(), ehPessoaConhecida ? Falante.OUTRO : falante, trecho.segundos());
         ciclosRepository.salvar(ciclos.exportar());
-        if (falante != Falante.OUTRO) {
+        if (!ehPessoaConhecida && falante != Falante.OUTRO) {
             // sua voz (ou a que não deu para distinguir): vê se é o chamado "Jarvis, ..."; o texto não é guardado
-            if (ouvirChamado(trecho, falante, null) && perfil.aprender(c.get())) {
-                perfilRepository.salvar(perfil.exportar()); // cada chamado seu afina o reconhecimento da sua voz
+            boolean chamou = ouvirChamado(trecho, falante, null, c.get());
+            if (chamou && falante == Falante.USUARIO && perfil.aprender(c.get())) {
+                perfilRepository.salvar(perfil.exportar()); // só um chamado com a SUA voz (com certeza) afina o seu perfil
             }
             return;
         }
         String rotulo = agrupador.rotuloPara(c.get());
-        VozesConhecidas conhecidas = vozesConhecidas;
-        if (conhecidas != null) {
-            Optional<String> pessoa = conhecidas.reconhecer(c.get());
-            if (pessoa.isPresent()) {
-                synchronized (this) {
-                    if (!nomesPorRotulo.containsKey(rotulo)) {
-                        nomesPorRotulo.put(rotulo, pessoa.get()); // "voz a" é a Natalia: as conversas dela entram sozinhas
-                        log.info("Reconheci {} pela voz ({}).", pessoa.get(), rotulo);
-                    }
+        if (ehPessoaConhecida) {
+            String nome = pessoa.get().nome();
+            synchronized (this) {
+                if (!nome.equals(nomesPorRotulo.get(rotulo))) {
+                    nomesPorRotulo.put(rotulo, nome); // "voz a" é a Natalia: as conversas dela entram sozinhas
+                    log.info("Reconheci {} pela voz ({}).", nome, rotulo);
                 }
-                conhecidas.memorizar(pessoa.get(), c.get().f0(), c.get().zcr()); // cada fala afina a voz guardada
             }
+            conhecidas.memorizar(nome, c.get().f0(), c.get().zcr(), c.get().timbre()); // cada fala afina a voz guardada
         }
         synchronized (this) {
             rotulosVistos.add(rotulo);
@@ -296,8 +302,8 @@ public class EscutaAmbienteService {
         try {
             // mesmo que o perfil tenha errado e achado que era "outra pessoa", dizer "Jarvis, ..." é chamar o Jarvis
             if (comando != null && comando.aoTexto(texto, fim)) {
-                ultimoChamado = new QuemChamou(Falante.OUTRO, rotulo, Instant.now(clock));
-                log.info("Pedido por voz de uma voz não reconhecida como a sua ({}).", rotulo);
+                ultimoChamado = new QuemChamou(Falante.OUTRO, rotulo, Instant.now(clock), c.get());
+                log.info("Pedido por voz de uma voz que não é a sua ({}).", rotulo);
                 return;
             }
         } finally {
@@ -308,8 +314,49 @@ public class EscutaAmbienteService {
         guardarPalavras(rotulo, trecho.inicio(), fim, trecho.segundos(), texto);
     }
 
+    /** "Jarvis, essa é a minha voz": a fala do último chamado ensina o seu perfil, com peso de várias falas. */
+    public synchronized String ensinarMinhaVoz(QuemChamou quem) {
+        if (quem == null || quem.medidas() == null) {
+            throw new RegraDeNegocioException("Não tenho a sua última fala para aprender. Diga \"Jarvis, essa é a minha voz\" por voz, com a escuta ambiente ligada.");
+        }
+        boolean ensinou = false;
+        for (int i = 0; i < 3; i++) {
+            ensinou |= perfil.aprender(quem.medidas());
+        }
+        if (!ensinou) {
+            throw new RegraDeNegocioException("Aquela fala tinha pouca voz para eu aprender. Fale uma frase mais longa e peça de novo.");
+        }
+        perfilRepository.salvar(perfil.exportar());
+        return "Certo, aprendi o tom da sua voz (" + perfil.amostras() + " falas guardadas).";
+    }
+
+    /** "Jarvis, essa voz é da Natalia": a fala do último chamado vira a voz dessa pessoa, mesmo que antes fosse confundida com a sua. */
+    public synchronized String ensinarVozDe(QuemChamou quem, String nome) {
+        VozesConhecidas conhecidas = vozesConhecidas;
+        if (quem == null || quem.medidas() == null || conhecidas == null) {
+            throw new RegraDeNegocioException("Não tenho a última fala para aprender a voz de " + nome + ".");
+        }
+        String limpo = nome == null ? "" : nome.strip();
+        if (limpo.isEmpty()) {
+            throw new RegraDeNegocioException("De quem é a voz? Diga o nome.");
+        }
+        Caracteristicas m = quem.medidas();
+        for (int i = 0; i < 3; i++) {
+            conhecidas.memorizar(limpo, m.f0(), m.zcr(), m.timbre());
+        }
+        if (quem.rotulo() != null) {
+            nomesPorRotulo.put(rotuloNormalizado(quem.rotulo()), limpo);
+        }
+        try {
+            pessoas.registrar(limpo, null, null, null, null);
+        } catch (RegraDeNegocioException e) {
+            log.debug("Não cadastrei {} como pessoa: {}", limpo, e.getMessage());
+        }
+        return "Certo, essa é a voz de " + limpo + ". Vou reconhecê-la daqui para frente.";
+    }
+
     /** Quem fez o último chamado "Jarvis, ..." (voz reconhecida como a do usuário ou uma voz desconhecida). */
-    public record QuemChamou(Falante falante, String rotulo, Instant quando) {
+    public record QuemChamou(Falante falante, String rotulo, Instant quando, Caracteristicas medidas) {
     }
 
     /** Devolve (uma vez só) quem fez o último chamado por voz, se foi há menos de {@code validade}. */
@@ -322,7 +369,7 @@ public class EscutaAmbienteService {
         return Optional.of(q);
     }
 
-    private boolean ouvirChamado(Trecho trecho, Falante falante, String rotulo) {
+    private boolean ouvirChamado(Trecho trecho, Falante falante, String rotulo, Caracteristicas medidas) {
         ComandoPorVoz comando = comandoPorVoz;
         if (comando == null) {
             return false;
@@ -332,7 +379,7 @@ public class EscutaAmbienteService {
             String texto = transcritor.transcrever(trecho);
             Instant fim = trecho.inicio().plusMillis((long) (trecho.segundos() * 1000));
             if (comando.aoTexto(texto, fim)) {
-                ultimoChamado = new QuemChamou(falante, rotulo, Instant.now(clock));
+                ultimoChamado = new QuemChamou(falante, rotulo, Instant.now(clock), medidas);
                 log.info("Pedido por voz: janela de fala aberta ou ampliada.");
                 return true;
             }
@@ -399,7 +446,7 @@ public class EscutaAmbienteService {
         nomesPorRotulo.put(chave, limpo);
         VozesConhecidas conhecidas = vozesConhecidas;
         if (conhecidas != null) {
-            agrupador.medidasDe(chave).ifPresent(m -> conhecidas.memorizar(limpo, m[0], m[1])); // fica gravada em disco
+            agrupador.medidasDe(chave).ifPresent(m -> conhecidas.memorizar(limpo, m.f0(), m.zcr(), m.timbre())); // fica gravada em disco
         }
         for (Conversa c : conversas) {
             if (c.rotulo.equals(chave) && !c.registrada) {

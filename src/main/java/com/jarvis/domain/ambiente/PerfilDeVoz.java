@@ -8,8 +8,20 @@ package com.jarvis.domain.ambiente;
 public final class PerfilDeVoz {
 
     /** Estado persistível. */
-    public record Estado(int amostras, double mediaF0, double variacaoF0, double mediaZcr, double variacaoZcr) {
+    public record Estado(int amostras, double mediaF0, double variacaoF0, double mediaZcr, double variacaoZcr,
+                         double[] timbre, int amostrasTimbre, double variacaoTimbre) {
+
+        public Estado(int amostras, double mediaF0, double variacaoF0, double mediaZcr, double variacaoZcr) {
+            this(amostras, mediaF0, variacaoF0, mediaZcr, variacaoZcr, null, 0, 0);
+        }
     }
+
+    private static final double DESVIO_MINIMO_TIMBRE = 0.30; // o mesmo falante varia conforme as palavras ditas
+    private static final int AMOSTRAS_MINIMAS_DE_TIMBRE = 3;
+
+    private double[] timbre;
+    private int nTimbre;
+    private double m2Timbre;
 
     public static final int AMOSTRAS_PARA_CALIBRAR = 5;
     private static final int JANELA_MAXIMA = 200;
@@ -32,6 +44,11 @@ public final class PerfilDeVoz {
         this.m2F0 = estado.variacaoF0() * n;
         this.mediaZcr = estado.mediaZcr();
         this.m2Zcr = estado.variacaoZcr() * n;
+        if (estado.timbre() != null && estado.amostrasTimbre() > 0) {
+            this.timbre = estado.timbre().clone();
+            this.nTimbre = estado.amostrasTimbre();
+            this.m2Timbre = estado.variacaoTimbre() * nTimbre;
+        }
     }
 
     /** Soma uma fala do usuário ao perfil. Falas com pouca voz de verdade são ignoradas. */
@@ -39,6 +56,7 @@ public final class PerfilDeVoz {
         if (c.fracaoVozeada() < VOZEADA_MINIMA || c.f0() <= 0) {
             return false;
         }
+        aprenderTimbre(c.timbre());
         if (n < JANELA_MAXIMA) {
             n++;
             double dF0 = c.f0() - mediaF0;
@@ -57,6 +75,37 @@ public final class PerfilDeVoz {
             m2Zcr = (1 - alfa) * (m2Zcr + alfa * dZ * dZ * n);
         }
         return true;
+    }
+
+    private void aprenderTimbre(double[] t) {
+        if (t == null || t.length == 0) {
+            return;
+        }
+        if (timbre == null || timbre.length != t.length) {
+            timbre = t.clone();
+            nTimbre = 1;
+            m2Timbre = 0;
+            return;
+        }
+        double d = Caracteristicas.distanciaDeTimbre(timbre, t);
+        boolean cheio = nTimbre >= JANELA_MAXIMA;
+        nTimbre = Math.min(nTimbre + 1, JANELA_MAXIMA);
+        for (int i = 0; i < timbre.length; i++) {
+            timbre[i] += (t[i] - timbre[i]) / nTimbre;
+        }
+        m2Timbre = cheio ? m2Timbre * (1.0 - 1.0 / JANELA_MAXIMA) + d * d : m2Timbre + d * d;
+    }
+
+    /** Distância do timbre dado ao seu timbre médio; negativa se ainda não há timbre suficiente. */
+    public synchronized double distanciaTimbre(double[] t) {
+        if (timbre == null || nTimbre < AMOSTRAS_MINIMAS_DE_TIMBRE || t == null) {
+            return -1;
+        }
+        return Caracteristicas.distanciaDeTimbre(timbre, t);
+    }
+
+    public synchronized double desvioTimbre() {
+        return Math.max(nTimbre > 1 ? Math.sqrt(m2Timbre / nTimbre) : 0, DESVIO_MINIMO_TIMBRE);
     }
 
     public synchronized boolean calibrado() {
@@ -84,6 +133,7 @@ public final class PerfilDeVoz {
     }
 
     public synchronized Estado exportar() {
-        return new Estado(n, mediaF0, n == 0 ? 0 : m2F0 / n, mediaZcr, n == 0 ? 0 : m2Zcr / n);
+        return new Estado(n, mediaF0, n == 0 ? 0 : m2F0 / n, mediaZcr, n == 0 ? 0 : m2Zcr / n,
+                timbre == null ? null : timbre.clone(), nTimbre, nTimbre == 0 ? 0 : m2Timbre / nTimbre);
     }
 }

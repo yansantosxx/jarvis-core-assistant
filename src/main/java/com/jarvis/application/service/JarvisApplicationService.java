@@ -66,6 +66,7 @@ public class JarvisApplicationService {
     private final AtenuadorDeVolume atenuador;
     private final HabitosDeUso habitos;
     private final FonteDeAvisos avisos;
+    private final com.jarvis.infrastructure.web.ServicoDeWeb web;
 
     public JarvisApplicationService(FabricaDeGenerais generais, RoteadorDeIntencao roteador, MontadorDePrompt montador,
                                     MemoriaService memoria,
@@ -75,7 +76,9 @@ public class JarvisApplicationService {
                                     TextToSpeech sintetizador, AudioPlayer reprodutor,
                                     AtenuadorDeVolume atenuador, DiarioDeConversas diario, ControleDeBackup backup,
                                     RegistroDeImpedimentos impedimentos, CatalogoDeVozes vozes,
-                                    HabitosDeUso habitos, FonteDeAvisos avisos) {
+                                    HabitosDeUso habitos, FonteDeAvisos avisos,
+                                    com.jarvis.infrastructure.web.ServicoDeWeb web) {
+        this.web = web;
         this.habitos = habitos;
         this.avisos = avisos;
         this.impedimentos = impedimentos;
@@ -112,21 +115,33 @@ public class JarvisApplicationService {
         // quem fez o chamado por voz (se foi por voz): o dono, ou uma voz desconhecida que pode se apresentar
         Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem =
                 escutaAmbiente.consumirQuemChamou(java.time.Duration.ofSeconds(30));
+        if (quem.isPresent()) {
+            try {
+                if (PedidosPorTexto.essaEMinhaVoz(pergunta)) {
+                    return escutaAmbiente.ensinarMinhaVoz(quem.get());
+                }
+                Optional<String> deQuem = PedidosPorTexto.essaVozEDe(pergunta);
+                if (deQuem.isPresent()) {
+                    return escutaAmbiente.ensinarVozDe(quem.get(), deQuem.get());
+                }
+            } catch (com.jarvis.domain.RegraDeNegocioException e) {
+                return e.getMessage();
+            }
+        }
         Optional<String> nomeConhecido = quem.flatMap(q -> escutaAmbiente.nomeDaVoz(q.rotulo()));
-        if (quem.isPresent() && quem.get().falante() == com.jarvis.domain.ambiente.Falante.OUTRO && quem.get().rotulo() != null
-                && nomeConhecido.isEmpty()) {
+        if (quem.isPresent() && quem.get().falante() != com.jarvis.domain.ambiente.Falante.USUARIO && nomeConhecido.isEmpty()) {
             Optional<String> apresentacao = ApresentacaoPorVoz.nomeDe(pergunta);
             if (apresentacao.isPresent()) {
                 try {
-                    escutaAmbiente.identificarVoz(quem.get().rotulo(), apresentacao.get());
-                    return "Prazer, " + apresentacao.get() + "! Vou reconhecer a sua voz enquanto o Jarvis estiver aberto. Em que posso ajudar?";
+                    escutaAmbiente.ensinarVozDe(quem.get(), apresentacao.get());
+                    return "Prazer, " + apresentacao.get() + "! Guardei a sua voz e vou reconhecer você sempre, inclusive depois de reabrir o Jarvis. Em que posso ajudar?";
                 } catch (RuntimeException e) {
                     log.warn("Não consegui registrar a voz apresentada: {}", e.getMessage());
                 }
             }
         }
         String anotado = anotarAutomaticamente(pergunta, quem);
-        String paraOModelo = pergunta + notaParaOModelo(quem, nomeConhecido, anotado);
+        String paraOModelo = pergunta + notaParaOModelo(quem, nomeConhecido, anotado) + pesquisaPrevia(pergunta);
         com.jarvis.domain.general.TurnoDeConversa.reiniciar();
         try {
             // 1) quais Tenentes esta mensagem pede (sem modelo); 2) só o contexto que eles usam; 3) um General equipado só com eles
@@ -188,7 +203,7 @@ public class JarvisApplicationService {
 
     /** Guarda sozinho, na memória, o que o dono diz sobre si ("eu sou...", "meu nome é..."); sem depender do modelo. */
     private String anotarAutomaticamente(String pergunta, Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem) {
-        boolean doDono = quem.isEmpty() || quem.get().falante() != com.jarvis.domain.ambiente.Falante.OUTRO;
+        boolean doDono = quem.isEmpty() || quem.get().falante() == com.jarvis.domain.ambiente.Falante.USUARIO;
         if (!doDono || !ApresentacaoPorVoz.falaDeSiMesmo(pergunta)) {
             return null;
         }
@@ -203,12 +218,35 @@ public class JarvisApplicationService {
         }
     }
 
+    /**
+     * Quando o usuário pede para pesquisar, a busca é feita aqui, com as palavras dele, e os resultados vão junto da pergunta:
+     * o modelo pequeno reformulava a frase por sinônimos (e a busca saía errada) ou só anunciava a ferramenta.
+     */
+    private String pesquisaPrevia(String pergunta) {
+        Optional<String> consulta = PedidosPorTexto.consultaDaWeb(pergunta);
+        if (consulta.isEmpty()) {
+            return "";
+        }
+        try {
+            String resultados = web.pesquisar(consulta.get());
+            log.info("Pesquisa na web feita com a frase do usuário: {}", consulta.get());
+            return "\n(O Jarvis já pesquisou na web por \"" + consulta.get() + "\". Responda a pergunta usando só estes resultados, "
+                    + "diga de que site veio e não chame ferramentas.)\n" + resultados;
+        } catch (RuntimeException e) {
+            log.warn("A pesquisa na web falhou: {}", e.getMessage());
+            return "\n(O Jarvis tentou pesquisar na web por \"" + consulta.get() + "\" e não conseguiu: " + e.getMessage()
+                    + " Explique isso ao usuário com clareza; não invente resultados.)";
+        }
+    }
+
     private static String notaParaOModelo(Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem,
                                           Optional<String> nomeConhecido, String anotado) {
         StringBuilder nota = new StringBuilder();
         if (quem.isPresent()) {
             nota.append(nomeConhecido.isPresent()
                     ? "\n(Quem falou: " + nomeConhecido.get() + ", uma pessoa que você já conhece pela voz; trate-a pelo nome.)"
+                    : quem.get().falante() == com.jarvis.domain.ambiente.Falante.INDETERMINADO
+                    ? "\n(Quem falou: não tenho certeza pela voz. Se for importante saber, pergunte o nome da pessoa; ela pode dizer \"essa voz é da Fulana\" ou \"essa é a minha voz\" para eu aprender.)"
                     : quem.get().falante() == com.jarvis.domain.ambiente.Falante.OUTRO
                     ? "\n(Quem falou: uma voz que não reconheço como a do dono; se disser o nome, o Jarvis registra a voz sozinho.)"
                     : "\n(Quem falou: o dono, voz reconhecida.)");

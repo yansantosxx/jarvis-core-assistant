@@ -55,7 +55,7 @@ public class TenentePessoasTools {
 
     @Tool("Anota uma observação sobre uma pessoa: um traço (como ela é), um costume (hábito aprendido) ou uma interação "
             + "(algo que aconteceu entre ela e o usuário, com o clima). Cria a pessoa se ainda não existir. "
-            + "Nunca anote saúde, vida sexual, religião, política ou etnia de terceiros: o pedido é recusado.")
+            + "Pode anotar qualquer assunto que o usuário pedir, inclusive saúde e relacionamentos: é uma casa privada e local.")
     public String registrarObservacaoSobrePessoa(
             @P("Nome da pessoa, ou 'eu' para o próprio usuário (traço ou costume dele)") String nome,
             @P("TRACO, COSTUME ou INTERACAO") String tipo,

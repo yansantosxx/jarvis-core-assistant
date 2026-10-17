@@ -12,7 +12,15 @@ import java.util.Optional;
 public class VozesConhecidas {
 
     /** Estado persistível de uma pessoa. */
-    public record Voz(double f0, double zcr, int amostras) {
+    public record Voz(double f0, double zcr, int amostras, double[] timbre) {
+
+        public Voz(double f0, double zcr, int amostras) {
+            this(f0, zcr, amostras, null);
+        }
+    }
+
+    /** Uma voz parecida: {@code distancia} até 1 = dentro da tolerância (menor = mais parecida). */
+    public record Parecido(String nome, double distancia) {
     }
 
     /** Onde as vozes ficam guardadas. */
@@ -24,6 +32,7 @@ public class VozesConhecidas {
 
     static final double TOLERANCIA_F0 = 0.10;
     static final double TOLERANCIA_ZCR = 0.035;
+    static final double TOLERANCIA_TIMBRE = 0.60;   // frases curtas variam bastante, então a tolerância é larga
     private static final int PESO_MAXIMO = 60;
     private static final int MAXIMO_DE_PESSOAS = 30;
 
@@ -39,25 +48,36 @@ public class VozesConhecidas {
     }
 
     /** Quem tem a voz mais parecida com estas medidas, se alguém estiver dentro da tolerância. */
-    public synchronized Optional<String> reconhecer(Caracteristicas c) {
+    public Optional<String> reconhecer(Caracteristicas c) {
+        return parecido(c).map(Parecido::nome);
+    }
+
+    public synchronized Optional<Parecido> parecido(Caracteristicas c) {
         if (c.fracaoVozeada() < 0.3 || c.f0() <= 0) {
             return Optional.empty();
         }
-        String melhor = null;
-        double menor = Double.MAX_VALUE;
+        Parecido melhor = null;
         for (Map.Entry<String, Voz> e : vozes.entrySet()) {
-            double df0 = Math.abs(c.f0() - e.getValue().f0()) / e.getValue().f0();
-            double dz = Math.abs(c.zcr() - e.getValue().zcr());
-            if (df0 <= TOLERANCIA_F0 && dz <= TOLERANCIA_ZCR && df0 + dz < menor) {
-                menor = df0 + dz;
-                melhor = e.getKey();
+            double df0 = Math.abs(c.f0() - e.getValue().f0()) / e.getValue().f0() / TOLERANCIA_F0;
+            double dz = Math.abs(c.zcr() - e.getValue().zcr()) / TOLERANCIA_ZCR;
+            double dt = Caracteristicas.distanciaDeTimbre(c.timbre(), e.getValue().timbre());
+            double distancia = Math.max(df0, dz);
+            if (dt >= 0) {
+                distancia = Math.max(distancia, dt / TOLERANCIA_TIMBRE);
+            }
+            if (distancia <= 1 && (melhor == null || distancia < melhor.distancia())) {
+                melhor = new Parecido(e.getKey(), distancia);
             }
         }
         return Optional.ofNullable(melhor);
     }
 
     /** Guarda (ou afina) a voz de uma pessoa e grava em disco. */
-    public synchronized void memorizar(String nome, double f0, double zcr) {
+    public void memorizar(String nome, double f0, double zcr) {
+        memorizar(nome, f0, zcr, null);
+    }
+
+    public synchronized void memorizar(String nome, double f0, double zcr, double[] timbre) {
         if (nome == null || nome.isBlank() || f0 <= 0) {
             return;
         }
@@ -67,10 +87,21 @@ public class VozesConhecidas {
             if (vozes.size() >= MAXIMO_DE_PESSOAS) {
                 return;
             }
-            vozes.put(chave, new Voz(f0, zcr, 1));
+            vozes.put(chave, new Voz(f0, zcr, 1, timbre == null ? null : timbre.clone()));
         } else {
             int n = Math.min(atual.amostras() + 1, PESO_MAXIMO);
-            vozes.put(chave, new Voz(atual.f0() + (f0 - atual.f0()) / n, atual.zcr() + (zcr - atual.zcr()) / n, n));
+            double[] t = atual.timbre();
+            if (timbre != null) {
+                if (t == null || t.length != timbre.length) {
+                    t = timbre.clone();
+                } else {
+                    t = t.clone();
+                    for (int i = 0; i < t.length; i++) {
+                        t[i] += (timbre[i] - t[i]) / n;
+                    }
+                }
+            }
+            vozes.put(chave, new Voz(atual.f0() + (f0 - atual.f0()) / n, atual.zcr() + (zcr - atual.zcr()) / n, n, t));
         }
         repositorio.salvar(new LinkedHashMap<>(vozes));
     }

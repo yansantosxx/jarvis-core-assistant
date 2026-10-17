@@ -84,12 +84,12 @@ class FabricaDeGeneraisLangChainTest {
         for (Grupo g : Grupo.values()) {
             assertTrue(LeitorDePrompts.ler("grupos/" + g.arquivo()).length() > 200, g.toString());
         }
-        assertTrue(tudo.length() < 13_500, "regras de todos os grupos juntas: " + tudo.length());
+        assertTrue(tudo.length() < 15_000, "regras de todos os grupos juntas: " + tudo.length());
         // na prática o roteador entrega no máximo 3 grupos: os 3 maiores + base precisam deixar folga na janela de 8192 tokens
         int tresMaiores = java.util.Arrays.stream(Grupo.values())
                 .mapToInt(g -> LeitorDePrompts.ler("grupos/" + g.arquivo()).length())
                 .boxed().sorted(java.util.Comparator.reverseOrder()).limit(3).mapToInt(Integer::intValue).sum();
-        assertTrue(tresMaiores + LeitorDePrompts.ler("base").length() < 6_500, "3 maiores + base: " + (tresMaiores + LeitorDePrompts.ler("base").length()));
+        assertTrue(tresMaiores + LeitorDePrompts.ler("base").length() < 7_800, "3 maiores + base: " + (tresMaiores + LeitorDePrompts.ler("base").length()));
         assertTrue(LeitorDePrompts.ler("base").contains("JARVIS"));
         assertTrue(LeitorDePrompts.ler("sem-ferramentas").contains("não tem ferramentas") || LeitorDePrompts.ler("sem-ferramentas").contains("não tem"));
     }

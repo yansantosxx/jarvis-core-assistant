@@ -18,12 +18,14 @@ public class AgrupadorDeVozes {
         final String rotulo;
         double f0;
         double zcr;
+        double[] timbre;
         int n = 1;
 
         Grupo(String rotulo, Caracteristicas c) {
             this.rotulo = rotulo;
             this.f0 = c.f0();
             this.zcr = c.zcr();
+            this.timbre = c.timbre() == null ? null : c.timbre().clone();
         }
     }
 
@@ -34,7 +36,12 @@ public class AgrupadorDeVozes {
         double menor = Double.MAX_VALUE;
         for (Grupo g : grupos) {
             double dif = Math.abs(c.f0() - g.f0) / g.f0 + Math.abs(c.zcr() - g.zcr);
-            boolean parecido = Math.abs(c.f0() - g.f0) / g.f0 <= TOLERANCIA_F0 && Math.abs(c.zcr() - g.zcr) <= TOLERANCIA_ZCR;
+            double dt = Caracteristicas.distanciaDeTimbre(c.timbre(), g.timbre);
+            boolean parecido = Math.abs(c.f0() - g.f0) / g.f0 <= TOLERANCIA_F0 && Math.abs(c.zcr() - g.zcr) <= TOLERANCIA_ZCR
+                    && (dt < 0 || dt <= 0.70);
+            if (dt >= 0) {
+                dif += dt;
+            }
             if ((parecido || grupos.size() >= MAXIMO) && dif < menor) {
                 menor = dif;
                 melhor = g;
@@ -48,14 +55,25 @@ public class AgrupadorDeVozes {
         melhor.n++;
         melhor.f0 += (c.f0() - melhor.f0) / melhor.n;
         melhor.zcr += (c.zcr() - melhor.zcr) / melhor.n;
+        if (c.timbre() != null && melhor.timbre != null && melhor.timbre.length == c.timbre().length) {
+            for (int i = 0; i < melhor.timbre.length; i++) {
+                melhor.timbre[i] += (c.timbre()[i] - melhor.timbre[i]) / melhor.n;
+            }
+        } else if (c.timbre() != null && melhor.timbre == null) {
+            melhor.timbre = c.timbre().clone();
+        }
         return melhor.rotulo;
     }
 
-    /** Tom e brilho médios de uma voz já agrupada ({f0, zcr}), se o rótulo existir. */
-    public synchronized java.util.Optional<double[]> medidasDe(String rotulo) {
+    /** Tom, brilho e timbre médios de uma voz já agrupada. */
+    public record Medidas(double f0, double zcr, double[] timbre) {
+    }
+
+    /** As medidas médias de uma voz já agrupada, se o rótulo existir. */
+    public synchronized java.util.Optional<Medidas> medidasDe(String rotulo) {
         for (Grupo g : grupos) {
             if (g.rotulo.equals(rotulo)) {
-                return java.util.Optional.of(new double[]{g.f0, g.zcr});
+                return java.util.Optional.of(new Medidas(g.f0, g.zcr, g.timbre == null ? null : g.timbre.clone()));
             }
         }
         return java.util.Optional.empty();

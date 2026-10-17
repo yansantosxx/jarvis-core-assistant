@@ -551,4 +551,97 @@ class EscutaAmbienteServiceTest {
 
         assertTrue(s.nomeDaVoz("voz a").isEmpty());
     }
+
+    // --- ensinar vozes por comando ---------------------------------------------------------
+
+    private ComandoPorVoz comandoSimples(java.util.concurrent.ScheduledExecutorService agendador) {
+        ComandoPorVoz comando = new ComandoPorVoz(agendador, java.time.Clock.systemUTC(), Duration.ofMillis(100));
+        comando.ouvir(new ComandoPorVoz.Ouvinte() {
+            public void janelaAberta() {
+            }
+
+            public void janelaFechadaSemPedido() {
+            }
+
+            public void enviar(String pedido) {
+            }
+        });
+        return comando;
+    }
+
+    @Test
+    void essaEAMinhaVozEnsinaOPerfilComPesoDeVariasFalas() throws Exception {
+        calibrar();
+        java.util.concurrent.ScheduledExecutorService agendador = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        try {
+            EscutaAmbienteService s = servico(true);
+            s.usarComandoPorVoz(comandoSimples(agendador));
+            s.ligar();
+            transcritor.resposta = t -> "Jarvis, essa é a minha voz";
+            s.processar(trecho(F0_DO_USUARIO, 2));
+            EscutaAmbienteService.QuemChamou quem = s.consumirQuemChamou(Duration.ofSeconds(30)).orElseThrow();
+            int antes = perfil.amostras();
+
+            String resposta = s.ensinarMinhaVoz(quem);
+
+            assertTrue(perfil.amostras() >= antes + 3, resposta);
+            assertTrue(perfilRepo.salvo != null);
+        } finally {
+            agendador.shutdownNow();
+        }
+    }
+
+    @Test
+    void essaVozEDaNataliaGravaAVozMesmoSemApresentacaoAntes() throws Exception {
+        calibrar();
+        java.util.concurrent.ScheduledExecutorService agendador = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        try {
+            java.util.Map<String, VozesConhecidas.Voz> disco = new java.util.HashMap<>();
+            EscutaAmbienteService s = servico(true);
+            s.usarVozesConhecidas(new VozesConhecidas(new VozesConhecidas.Repositorio() {
+                public java.util.Map<String, VozesConhecidas.Voz> carregar() {
+                    return new java.util.HashMap<>(disco);
+                }
+
+                public void salvar(java.util.Map<String, VozesConhecidas.Voz> v) {
+                    disco.clear();
+                    disco.putAll(v);
+                }
+            }));
+            s.usarComandoPorVoz(comandoSimples(agendador));
+            s.ligar();
+            transcritor.resposta = t -> "Jarvis, essa voz é da Natalia";
+            s.processar(trecho(F0_DE_OUTRA_PESSOA, 2));
+            EscutaAmbienteService.QuemChamou quem = s.consumirQuemChamou(Duration.ofSeconds(30)).orElseThrow();
+
+            s.ensinarVozDe(quem, "Natalia");
+
+            assertTrue(disco.containsKey("Natalia"));
+            assertEquals(3, disco.get("Natalia").amostras());
+            assertTrue(disco.get("Natalia").timbre() != null && disco.get("Natalia").timbre().length == 8);
+            assertThrows(RegraDeNegocioException.class, () -> s.ensinarVozDe(null, "Ana"));
+            assertThrows(RegraDeNegocioException.class, () -> s.ensinarMinhaVoz(null));
+        } finally {
+            agendador.shutdownNow();
+        }
+    }
+
+    @Test
+    void chamadoDeVozIndeterminadaNaoEnsinaOPerfilDoUsuario() throws Exception {
+        calibrar();
+        java.util.concurrent.ScheduledExecutorService agendador = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        try {
+            EscutaAmbienteService s = servico(true);
+            s.usarComandoPorVoz(comandoSimples(agendador));
+            s.ligar();
+            transcritor.resposta = t -> "Jarvis, que horas são?";
+            int antes = perfil.amostras();
+
+            s.processar(trecho(F0_DO_USUARIO + 25, 2));   // entre a sua voz e a de outra pessoa
+
+            assertEquals(antes, perfil.amostras());
+        } finally {
+            agendador.shutdownNow();
+        }
+    }
 }

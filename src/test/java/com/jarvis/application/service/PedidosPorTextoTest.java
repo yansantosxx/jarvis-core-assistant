@@ -1,0 +1,53 @@
+package com.jarvis.application.service;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PedidosPorTextoTest {
+
+    @Test
+    void aFraseDeBuscaFicaComAsPalavrasDoUsuario() {
+        assertEquals(Optional.of("como perder gordura para secar"),
+                PedidosPorTexto.consultaDaWeb("Jarvis, pesquisa na internet como perder gordura para secar"));
+        assertEquals(Optional.of("como perder gordura para secar"),
+                PedidosPorTexto.consultaDaWeb("pesquise no google como perder gordura para secar"));
+        assertEquals(Optional.of("quantas calorias tem um pão de queijo?"),
+                PedidosPorTexto.consultaDaWeb("busque sobre quantas calorias tem um pão de queijo?"));
+        assertEquals(Optional.of("previsão do tempo em Campinas"),
+                PedidosPorTexto.consultaDaWeb("pesquisa aí pra mim previsão do tempo em Campinas na internet"));
+    }
+
+    @Test
+    void entendeAFraseComOGatilhoNoFim() {
+        assertEquals(Optional.of("como funciona um motor elétrico"),
+                PedidosPorTexto.consultaDaWeb("como funciona um motor elétrico, pesquisa isso"));
+    }
+
+    @Test
+    void perguntaComLugarMasSemVerboTambemPesquisa() {
+        assertEquals(Optional.of("como secar barriga rápido?"), PedidosPorTexto.consultaDaWeb("como secar barriga rápido na internet?"));
+    }
+
+    @Test
+    void conversaComumNaoViraPesquisa() {
+        assertTrue(PedidosPorTexto.consultaDaWeb("oi, tudo bem?").isEmpty());
+        assertTrue(PedidosPorTexto.consultaDaWeb("a internet caiu ontem").isEmpty());
+        assertTrue(PedidosPorTexto.consultaDaWeb("pesquisa").isEmpty());
+        assertTrue(PedidosPorTexto.consultaDaWeb(null).isEmpty());
+    }
+
+    @Test
+    void reconheceOEnsinoDeVozes() {
+        assertTrue(PedidosPorTexto.essaEMinhaVoz("Jarvis, essa é a minha voz"));
+        assertTrue(PedidosPorTexto.essaEMinhaVoz("aprende a minha voz"));
+        assertFalse(PedidosPorTexto.essaEMinhaVoz("qual é a minha agenda"));
+        assertEquals(Optional.of("Natalia"), PedidosPorTexto.essaVozEDe("Jarvis, essa voz é da Natalia"));
+        assertEquals(Optional.of("Natalia"), PedidosPorTexto.essaVozEDe("guarda a voz da Natalia"));
+        assertTrue(PedidosPorTexto.essaVozEDe("a voz da casa é boa").isEmpty());
+    }
+}
