@@ -193,6 +193,14 @@ public class JarvisApplicationService {
                 texto = finalizarRespostaDaWeb(texto, previa, paraOModelo, grupos, sistema);
             }
             if (pareceChamadaDeFerramentaEscritaComoTexto(texto)) {
+                // uma segunda chance: conversa livre (pergunta de conhecimento) pede só texto; pedido de ação pede para executar de verdade
+                log.warn("O modelo escreveu uma chamada de ferramenta como texto; tentando de novo uma vez: {}", texto);
+                com.jarvis.domain.general.TurnoDeConversa.reiniciar();
+                texto = generais.para(grupos).conversar(paraOModelo + (conversaLivre
+                        ? "\n(Responda agora em português, em texto corrido e sem JSON, explicando a pergunta com o que você sabe; não chame ferramenta. Se não tiver certeza de algum ponto, diga isso.)"
+                        : "\n(Execute a ferramenta de verdade, sem escrever o comando como texto; depois responda com o resultado em português.)"), sistema);
+            }
+            if (pareceChamadaDeFerramentaEscritaComoTexto(texto)) {
                 // modelo pequeno às vezes ESCREVE a chamada ({"name": ...}) em vez de executá-la: nada foi feito, e dizer isso é o honesto
                 log.warn("O modelo escreveu uma chamada de ferramenta como texto: {}", texto);
                 String motivo = "o modelo local escreveu o comando como texto em vez de executá-lo";

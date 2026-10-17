@@ -53,8 +53,8 @@ public final class PlasmaVivo {
     }
 
     // Por modo (mesma ordem de PlasmaEngine.Modo): ritmo, agitação das dobras, intensidade e gradiente (gama < 1 = mais claro)
-    private static final float[] VELOCIDADE = {0.50f, 0.85f, 1.7f, 1.05f};
-    private static final float[] AGITACAO = {0.30f, 0.38f, 0.72f, 0.46f};
+    private static final float[] VELOCIDADE = {0.50f, 0.70f, 1.3f, 0.70f};
+    private static final float[] AGITACAO = {0.30f, 0.34f, 0.56f, 0.34f};
     private static final float[] INTENSIDADE = {0.92f, 1.00f, 1.10f, 1.18f};
     private static final float[] GAMA = {1.30f, 1.05f, 0.95f, 0.85f};
 
@@ -218,7 +218,7 @@ public final class PlasmaVivo {
 
     /** Raio do horizonte de eventos (em unidades de tela, -1 a 1 na altura); cresce um pouco com a voz. */
     public float raioDoHorizonte() {
-        return horizonteAtual * (1f + 0.22f * nivel);
+        return horizonteAtual * (1f + 0.06f * nivel);
     }
 
     public void avancar(double dtSegundos) {
@@ -226,7 +226,7 @@ public final class PlasmaVivo {
         tempo += dt;
         tempoDesdeRespingo += dt;
 
-        float taxa = nivelAlvo > nivel ? 18f : 4.5f;
+        float taxa = nivelAlvo > nivel ? 3.5f : 1.6f;   // sobe e desce devagar: a voz não faz a massa tremer
         float antes = nivel;
         nivel += (nivelAlvo - nivel) * Math.min(1f, dt * taxa);
 
@@ -237,7 +237,7 @@ public final class PlasmaVivo {
         intensidadeAtual += (INTENSIDADE[m] - intensidadeAtual) * suave;
         gamaAtual += (GAMA[m] - gamaAtual) * suave;
         horizonteAtual += (HORIZONTE[m] - horizonteAtual) * suave;
-        fase += dt * (velocidadeAtual + 1.8f * nivel);
+        fase += dt * (velocidadeAtual + 0.4f * nivel);
 
         float segue = Math.min(1f, dt * 6f);
         cursorX += (cursorAlvoX - cursorX) * segue;
@@ -245,8 +245,8 @@ public final class PlasmaVivo {
         presenca += (presencaAlvo - presenca) * Math.min(1f, dt * 4f);
 
         // Uma sílaba mais forte (o nível dá um salto) estoura um respingo no centro da massa
-        if (nivelAlvo - antes > 0.18f && nivelAlvo > 0.3f && tempoDesdeRespingo > 0.16f) {
-            novoRespingo(coracaoX(), coracaoY(), 0.55f + 0.6f * nivelAlvo);
+        if (nivelAlvo - antes > 0.30f && nivelAlvo > 0.45f && tempoDesdeRespingo > 0.6f) {
+            novoRespingo(coracaoX(), coracaoY(), 0.35f + 0.3f * nivelAlvo);
             tempoDesdeRespingo = 0f;
         }
 
@@ -293,11 +293,11 @@ public final class PlasmaVivo {
         final float cy = coracaoY();
         final float f = fase;
         final float niv = nivel;
-        final float agit = agitacaoAtual + 0.9f * niv;
+        final float agit = agitacaoAtual + 0.25f * niv;
         final float curX = cursorX * asp;
         final float curY = cursorY;
         final float pres = presenca;
-        final float respiracao = 1f + 0.12f * sen(f * 1.1f) + 0.22f * niv;
+        final float respiracao = 1f + 0.10f * sen(f * 1.1f) + 0.06f * niv;
         final float quarta = 1.4f * sen(f * 0.21f) + 0.8f * sen(f * 0.13f + 2f);   // a "quarta coordenada" da fatia
         final float bx = buracoX();
         final float by = buracoY();
@@ -348,7 +348,7 @@ public final class PlasmaVivo {
                     float d = (float) Math.sqrt(ox * ox + oy * oy) + 1e-4f;
                     float dist = d - ri[k] * 1.5f;
                     float anel = (float) Math.exp(-Math.abs(dist) * 5.5f - ri[k] * 0.9f) * rf[k];
-                    float empurrao = anel * 0.22f * sen(dist * 13f);
+                    float empurrao = anel * 0.12f * sen(dist * 13f);
                     x += ox / d * empurrao;
                     y += oy / d * empurrao;
                     brilhoDeRespingo += anel;
@@ -382,7 +382,7 @@ public final class PlasmaVivo {
 
                 // Padrão interno: fios de energia sobre uma névoa mais suave
                 float soma = (sen(x * 2.6f + fl * 0.7f) + sen(y * 3.1f - fl * 0.55f)
-                        + sen((x + y) * 2.0f + fl * 0.4f) + sen(rho * 5.0f - fl * 1.2f - 2f * niv)) * 0.25f;
+                        + sen((x + y) * 2.0f + fl * 0.4f) + sen(rho * 5.0f - fl * 1.2f - 0.6f * niv)) * 0.25f;
                 float veia = 1f - Math.abs(soma);
                 veia = veia * veia * veia;
                 float nevoa = 0.5f + 0.5f * soma;
@@ -415,8 +415,8 @@ public final class PlasmaVivo {
         final float ly = luzY / tamanhoLuz;
         final float lz = luzZ / tamanhoLuz;
         final float relevo = 3.4f * h / 252f;
-        final float intensidade = intensidadeAtual + 0.22f * niv;
-        final float gama = gamaAtual - 0.08f * niv;
+        final float intensidade = intensidadeAtual + 0.07f * niv;
+        final float gama = gamaAtual - 0.03f * niv;
         final float cBriR = paletaAtual[3][0], cBriG = paletaAtual[3][1], cBriB = paletaAtual[3][2];
         final int[] cores = tabelaDeCores;
 
@@ -446,7 +446,7 @@ public final class PlasmaVivo {
                 float b = cores[indice + 2];
 
                 // Brilho nas cristas voltadas para a luz e no excesso de densidade
-                float cristaBrilho = difusa > plano ? (difusa - plano) * d * (0.5f + 1.1f * niv) : 0f;
+                float cristaBrilho = difusa > plano ? (difusa - plano) * d * (0.5f + 0.35f * niv) : 0f;
                 float excesso = v > 1f ? v - 1f : 0f;
                 float realce = cristaBrilho * 1.2f + excesso * 0.8f;
                 r += cBriR * realce;

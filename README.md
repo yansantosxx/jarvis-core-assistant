@@ -23,7 +23,7 @@ O plasma muda conforme o estado do Jarvis:
 | Pensando (a IA trabalhando) | violeta | gira mais rápido |
 | Falando (Jarvis respondendo) | âmbar | pulsa com o volume da voz sintetizada |
 
-Em qualquer estado o plasma reage ao **cursor** (em toda a janela): o campo é puxado na direção dele, a luz e a massa se inclinam na direção dele e um clique solta um respingo. Cada sílaba mais forte da voz estoura um anel de energia a partir do coração. **F11** alterna a tela cheia; o botão de três linhas abre e fecha o menu com interruptores, voz e escuta ambiente.
+Em qualquer estado o plasma reage ao **cursor** (em toda a janela): o campo é puxado na direção dele, a luz e a massa se inclinam na direção dele e um clique solta um respingo. Quando a voz fica forte de repente, um anel suave sai do coração (no máximo um a cada 0,6 s); os movimentos ligados à voz são lentos e leves, para não cansar a vista. **F11** alterna a tela cheia; o botão de três linhas abre e fecha o menu com interruptores, voz e escuta ambiente.
 
 | Ocioso | Ouvindo |
 |---|---|
