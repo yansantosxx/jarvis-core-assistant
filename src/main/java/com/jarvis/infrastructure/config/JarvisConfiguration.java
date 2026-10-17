@@ -394,6 +394,9 @@ public class JarvisConfiguration {
         if (!conhecimento.embedding().ativo()) {
             return new EmbedderDesligado();
         }
+        if (propriedades.privacidade().somenteLocal()) {
+            SomenteLocal.exigir(propriedades.cerebro().ollama().baseUrl(), "o Ollama (OLLAMA_BASE_URL)");
+        }
         return new OllamaEmbedder(http, mapper, propriedades.cerebro().ollama().baseUrl(), conhecimento.embedding().modelo());
     }
 

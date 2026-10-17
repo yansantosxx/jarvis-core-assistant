@@ -58,10 +58,8 @@ public final class PlasmaVivo {
     private static final float[] INTENSIDADE = {0.92f, 1.00f, 1.10f, 1.18f};
     private static final float[] GAMA = {1.30f, 1.05f, 0.95f, 0.85f};
 
-    // Buraco negro por modo: raio do horizonte, atraso do tempo perto dele (em radianos de fase) e giro do espaço
+    // Buraco negro por modo: raio do horizonte (fração da altura da tela)
     private static final float[] HORIZONTE = {0.125f, 0.145f, 0.185f, 0.140f};
-    private static final float[] ATRASO = {5.0f, 6.5f, 10.0f, 6.0f};
-    private static final float[] GIRO = {1.1f, 1.5f, 2.6f, 1.7f};
 
     // Paletas: sombra, médio, claro, brilho (RGB 0..255). A cor de cada modo é a mesma; só a intensidade e o gradiente variam.
     private static final float[][][] PALETAS = {
@@ -87,8 +85,6 @@ public final class PlasmaVivo {
     private float intensidadeAtual = INTENSIDADE[0];
     private float gamaAtual = GAMA[0];
     private float horizonteAtual = HORIZONTE[0];
-    private float atrasoAtual = ATRASO[0];
-    private float giroAtual = GIRO[0];
     private float cursorAlvoX;
     private float cursorAlvoY;
     private float cursorX;
@@ -207,6 +203,19 @@ public final class PlasmaVivo {
         return new int[]{Math.round(px), Math.round(py)};
     }
 
+    /**
+     * Onde desenhar o buraco negro em vetores, sobre a imagem: centro (x, y) como fração da largura e da altura da tela
+     * e raio como fração da altura. A tela real o desenha nítido, sem a suavização da imagem de baixa resolução.
+     */
+    public float[] buracoNaTela() {
+        return new float[]{(buracoX() / aspecto() + 1f) / 2f, (buracoY() + 1f) / 2f, raioDoHorizonte() / 2f};
+    }
+
+    /** Cor do brilho do estado atual (a mesma do plasma), RGB 0 a 255, para o anel do buraco negro. */
+    public int[] corDoBrilho() {
+        return new int[]{Math.round(paletaAtual[3][0]), Math.round(paletaAtual[3][1]), Math.round(paletaAtual[3][2])};
+    }
+
     /** Raio do horizonte de eventos (em unidades de tela, -1 a 1 na altura); cresce um pouco com a voz. */
     public float raioDoHorizonte() {
         return horizonteAtual * (1f + 0.22f * nivel);
@@ -228,8 +237,6 @@ public final class PlasmaVivo {
         intensidadeAtual += (INTENSIDADE[m] - intensidadeAtual) * suave;
         gamaAtual += (GAMA[m] - gamaAtual) * suave;
         horizonteAtual += (HORIZONTE[m] - horizonteAtual) * suave;
-        atrasoAtual += (ATRASO[m] - atrasoAtual) * suave;
-        giroAtual += (GIRO[m] - giroAtual) * suave;
         fase += dt * (velocidadeAtual + 1.8f * nivel);
 
         float segue = Math.min(1f, dt * 6f);
@@ -295,9 +302,6 @@ public final class PlasmaVivo {
         final float bx = buracoX();
         final float by = buracoY();
         final float horiz = raioDoHorizonte();
-        final float horiz2 = horiz * horiz;
-        final float giro = giroAtual;
-        final float atraso = atrasoAtual + 2.2f * sen(f * 0.19f);
         final int nResp = respingos;
         final float[] rx = rX.clone();
         final float[] ry = rY.clone();
@@ -320,26 +324,14 @@ public final class PlasmaVivo {
             final int linha = py * w;
             for (int px = 0; px < w; px++) {
                 final float wx = ((px + 0.5f) / w * 2f - 1f) * asp;
-                // Buraco negro: a luz faz a curva (o ponto visto vem de mais perto do centro), o espaço gira e o tempo atrasa
+                // Buraco negro: só mede a distância; o espaço em volta NÃO é deformado (a imagem fica limpa)
                 float bxo = wx - bx;
                 float byo = wy - by;
-                float r2 = bxo * bxo + byo * byo + 1e-5f;
-                float rb = (float) Math.sqrt(r2);
-                float lente = 1f - horiz2 / (r2 + 0.004f);
-                lente = lente < -0.6f ? -0.6f : lente;
-                float proximo = horiz / (rb + 0.05f);                      // 1 no horizonte, tende a 0 longe
-                float torcao = giro * (float) Math.pow(proximo, 1.25f) * (1f + 0.6f * sen(f * 0.37f)) + 0.35f * proximo * sen(f * 0.21f);
-                float ct = cos(torcao);
-                float st = sen(torcao);
-                float lx0 = (bxo * ct - byo * st) * lente;
-                float ly0 = (bxo * st + byo * ct) * lente;
-                float sx = bx + lx0;                                   // onde esse pixel realmente olha, depois de curvar
-                float sy = by + ly0;
-                float dilatacao = proximo > 1f ? 1f : proximo;
-                float fl = f - atraso * dilatacao * dilatacao;         // tempo atrasado: perto do horizonte vê-se o passado
+                float rb = (float) Math.sqrt(bxo * bxo + byo * byo + 1e-6f);
+                final float fl = f;
 
-                float x = sx * 1.15f;
-                float y = sy * 1.15f;
+                float x = wx * 1.15f;
+                float y = wy * 1.15f;
 
                 // O cursor puxa o campo para perto dele
                 float gx = curX - wx;
@@ -372,8 +364,8 @@ public final class PlasmaVivo {
                     a *= 0.72f;
                 }
 
-                float dx = sx - cx;
-                float dy = sy - cy;
+                float dx = wx - cx;
+                float dy = wy - cy;
 
                 // Contorno irregular que se deforma sozinho: a massa não tem formato definido
                 float ang = angulo(dy, dx);
@@ -401,14 +393,13 @@ public final class PlasmaVivo {
                 float d = envelope * (0.22f + 0.95f * padrao) + 0.40f * nucleo * (0.5f + 0.5f * padrao)
                         + 0.30f * brilhoDeRespingo * (0.4f + envelope) + 0.05f * veia * (1f - envelope) * (1f - envelope);
 
-                // Anel de fótons (a luz que dá a volta), disco de acreção girando (mais claro de um lado) e o horizonte: preto absoluto
-                float angB = angulo(byo, bxo);
-                float foton = (float) Math.exp(-Math.abs(rb - horiz * 1.22f) * (95f / (horiz * 8f)));
-                float disco = (float) Math.exp(-((rb - horiz * 2.1f) * (rb - horiz * 2.1f)) / (horiz2 * 0.9f))
-                        * (0.45f + 0.55f * sen(3f * angB - f * 2.4f + 5f * proximo))
-                        * (0.70f + 0.30f * cos(angB - 0.7f));
-                d += 0.95f * foton + 0.55f * disco * (0.5f + padrao);
-                float borda = (rb - horiz * 0.97f) / (horiz * 0.10f);
+                // Sombra suave em volta do buraco, um anel fino de luz e o horizonte: preto absoluto
+                float aproxima = (rb - horiz) / (horiz * 2.2f);
+                aproxima = aproxima < 0f ? 0f : (aproxima > 1f ? 1f : aproxima);
+                d *= 0.50f + 0.50f * aproxima * aproxima * (3f - 2f * aproxima);
+                float foton = (float) Math.exp(-Math.abs(rb - horiz * 1.10f) * (130f / (horiz * 8f)));
+                d += 0.45f * foton;
+                float borda = (rb - horiz * 0.97f) / (horiz * 0.06f);
                 borda = borda < 0f ? 0f : (borda > 1f ? 1f : borda);
                 d *= borda * borda * (3f - 2f * borda);
                 campoLocal[linha + px] = d;

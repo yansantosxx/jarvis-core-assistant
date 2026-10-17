@@ -112,6 +112,12 @@ jarvis:
     trechos-no-prompt: 3
     limite-do-contexto: 2500
 
+  # --- PRIVACIDADE ------------------------------------------------------------
+  # true (padrao): NENHUM modelo externo (Claude, Groq, OpenAI, ElevenLabs) pode ser usado, mesmo com chave. Ollama e whisper.cpp
+  # so abrem se estiverem neste computador. Suas informacoes pessoais nunca saem daqui. As opcoes seguem no codigo, bloqueadas.
+  privacidade:
+    somente-local: true
+
   # --- CEREBRO (modelo de linguagem): ollama | claude | groq -----------------
   cerebro:
     ativo: ${JARVIS_CEREBRO:ollama}

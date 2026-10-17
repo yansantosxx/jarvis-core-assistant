@@ -84,6 +84,8 @@ public class MainController {
     @FXML
     private Label avisoLabel;
     @FXML
+    private Label estadoLabel;
+    @FXML
     private Button textoButton;
     @FXML
     private PlasmaView plasma;
@@ -113,6 +115,8 @@ public class MainController {
     /** Falso (padrão): sem campo de texto nem conversa na tela; clica-se na tela para falar. Verdadeiro: o prompt de antes. */
     private boolean modoTexto;
     private javafx.animation.SequentialTransition avisoAtual;
+    /** O passo que o serviço informou ("Pesquisando na web..."); vale só enquanto o Jarvis está processando. */
+    private String progressoAtual;
     private static final String PREFERENCIA_MODO_TEXTO = "modoTexto";
 
     public MainController(JarvisApplicationService servico, LampadasService lampadas,
@@ -127,6 +131,13 @@ public class MainController {
         plasma.setFonteDeNivel(servico::nivelDeAudio);
         modoTexto = lerPreferenciaDoModoTexto();
         raiz.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_CLICKED, this::aoClicarNaTela);
+        servico.aoProgresso(passo -> javafx.application.Platform.runLater(() -> {
+            progressoAtual = passo;
+            if (estado == Estado.PROCESSANDO) {
+                statusLabel.setText(passo);
+                atualizarOrientacao();
+            }
+        }));
         menuPanel.setVisible(false);
         menuPanel.setManaged(false);
         chatBox.heightProperty().addListener((observavel, antes, depois) -> chatScroll.setVvalue(1.0));
@@ -478,6 +489,9 @@ public class MainController {
     private void aplicarEstado(Estado novoEstado, String status) {
         boolean acabouDeFalar = this.estado == Estado.FALANDO;
         this.estado = novoEstado;
+        if (novoEstado != Estado.PROCESSANDO) {
+            progressoAtual = null;
+        }
         statusLabel.setText(status);
 
         boolean ocioso = novoEstado == Estado.OCIOSO;
@@ -495,6 +509,7 @@ public class MainController {
         }
         lampadasBox.setDisable(!ocioso);
         plasma.setModo(novoEstado.modoDoPlasma);
+        atualizarOrientacao();
 
         if (gravando) {
             if (!talkButton.getStyleClass().contains("gravando")) {
@@ -552,6 +567,7 @@ public class MainController {
         tituloBox.setManaged(modoTexto);
         resumoLabel.setVisible(modoTexto);
         resumoLabel.setManaged(modoTexto);
+        atualizarOrientacao();
         textoButton.setText(modoTexto ? "Prompt e conversa: LIGADO" : "Prompt e conversa: desligado");
         textoButton.getStyleClass().remove("gravando");
         if (modoTexto) {
@@ -559,6 +575,21 @@ public class MainController {
             avisoLabel.setVisible(false);
             inputField.requestFocus();
         }
+    }
+
+    /** A orientação mínima do modo sem escrita: uma frase pequena e discreta com o que o Jarvis está fazendo e o que o usuário pode fazer. */
+    private void atualizarOrientacao() {
+        estadoLabel.setVisible(!modoTexto);
+        estadoLabel.setManaged(!modoTexto);
+        if (modoTexto) {
+            return;
+        }
+        estadoLabel.setText(switch (estado) {
+            case OCIOSO -> "clique na tela para falar";
+            case GRAVANDO -> "ouvindo... clique para enviar";
+            case PROCESSANDO -> progressoAtual != null ? progressoAtual.toLowerCase() : "pensando...";
+            case FALANDO -> "respondendo... clique para interromper";
+        });
     }
 
     /** Um aviso curto no pé da tela que some sozinho (só no modo sem escrita). */

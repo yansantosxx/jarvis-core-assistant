@@ -238,17 +238,21 @@ class PlasmaVivoTest {
     }
 
     @Test
-    void oTempoPertoDoBuracoNegroEntortaOCampoMasOQuadroSeguePreenchido() {
+    void oBuracoNegroNaoDeformaAMassaEFicaNaTela() {
         PlasmaVivo plasma = new PlasmaVivo(160, 90);
         plasma.definirModo(PlasmaEngine.Modo.PENSANDO);
         for (int i = 0; i < 400; i++) {
             plasma.avancar(1 / 30.0);
+            float[] b = plasma.buracoNaTela();
+            assertTrue(b[0] > 0.0f && b[0] < 1.0f && b[1] > 0.0f && b[1] < 1.0f, "o buraco devia ficar dentro da tela: " + b[0] + "," + b[1]);
+            assertTrue(b[2] > 0.04f && b[2] < 0.12f, "raio fora do esperado: " + b[2]);
         }
-        int[] pixels = quadro(plasma);
         Set<Integer> cores = new HashSet<>();
-        for (int p : pixels) {
+        for (int p : quadro(plasma)) {
             cores.add(p);
         }
-        assertTrue(cores.size() > 400, "o campo devia seguir rico mesmo depois de muito tempo, cores=" + cores.size());
+        assertTrue(cores.size() > 400, "o campo devia seguir rico, cores=" + cores.size());
+        int[] brilho = plasma.corDoBrilho();
+        assertTrue(brilho[0] > 150 && brilho[1] > 100, "cor do anel do estado pensando (violeta claro)");
     }
 }

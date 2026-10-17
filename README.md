@@ -8,7 +8,9 @@ O padrão é **100% gratuito e local**: cérebro no Ollama, ouvido no whisper.cp
 
 ## Como a interface funciona
 
-Um **buraco negro** orbita a massa e entorta o espaço e o tempo à sua volta: a luz faz a curva e a massa se enrola no horizonte, o tempo atrasa perto dele (o que se vê ali é o passado da massa), um anel de luz marca a borda e o horizonte é preto absoluto. Ele cresce quando o Jarvis fala e fica mais fundo quando pensa.
+Um **buraco negro** nítido e limpo orbita a massa, sem distorcer nada: um disco preto, um anel fino de luz na borda e um halo suave, desenhados em vetor. Ele cresce quando o Jarvis fala e fica mais fundo quando pensa. Sem prompt na tela, uma frase discreta no pé orienta: "clique na tela para falar", "ouvindo…", "pesquisando na web…", "agentes trabalhando…", "respondendo…".
+
+**Privacidade:** `jarvis.privacidade.somente-local` (padrão `true`) bloqueia qualquer modelo externo (Claude, Groq, OpenAI, ElevenLabs). As opções continuam no código, mas aparecem como indisponíveis e nada sai da sua máquina.
 
 O plasma muda conforme o estado do Jarvis:
 
@@ -65,7 +67,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 13 | Pontes MCP | Concluída, **a mais incerta**: usa a biblioteca MCP por reflexão e nunca falou com um servidor MCP real |
 | 14 | Finanças | Concluída (código e testes; nunca rodou de verdade) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **501 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **504 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 

@@ -45,6 +45,11 @@ public class ProvedoresConfiguration {
     @Bean
     SeletorDeProvedor<ChatModel> seletorCerebro(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades) {
         JarvisProperties.Cerebro c = propriedades.cerebro();
+        boolean privado = propriedades.privacidade().somenteLocal();
+        if (privado) {
+            SomenteLocal.exigir(c.ollama().baseUrl(), "o Ollama (OLLAMA_BASE_URL)");
+            SomenteLocal.exigirOpcaoLocal(c.ativo(), "ollama", "o cérebro (JARVIS_CEREBRO)");
+        }
 
         Opcao<ChatModel> ollama = new Opcao<>("ollama", "Ollama", c.ollama().modelo(), true,
                 () -> OllamaChatModel.builder()
@@ -65,7 +70,7 @@ public class ProvedoresConfiguration {
                         .timeout(Duration.ofSeconds(60))
                         .maxRetries(2)
                         .build(),
-                () -> Sondas.chave(c.claude().apiKey(), "ANTHROPIC_API_KEY"));
+                () -> bloqueioExterno(privado, () -> Sondas.chave(c.claude().apiKey(), "ANTHROPIC_API_KEY")));
 
         Opcao<ChatModel> groq = new Opcao<>("groq", "Groq", c.groq().modelo(), false,
                 () -> OpenAiChatModel.builder()
@@ -76,7 +81,7 @@ public class ProvedoresConfiguration {
                         .timeout(Duration.ofSeconds(60))
                         .maxRetries(2)
                         .build(),
-                () -> Sondas.chave(c.groq().apiKey(), "GROQ_API_KEY"));
+                () -> bloqueioExterno(privado, () -> Sondas.chave(c.groq().apiKey(), "GROQ_API_KEY")));
 
         return new SeletorDeProvedor<>(Peca.CEREBRO, List.of(ollama, claude, groq), c.ativo());
     }
@@ -92,6 +97,11 @@ public class ProvedoresConfiguration {
     SeletorDeProvedor<SpeechToText> seletorOuvido(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades,
                                                   org.springframework.beans.factory.ObjectProvider<com.jarvis.domain.pessoa.PessoaService> pessoas) {
         JarvisProperties.Ouvido o = propriedades.ouvido();
+        boolean privado = propriedades.privacidade().somenteLocal();
+        if (privado) {
+            SomenteLocal.exigir(o.whisperLocal().baseUrl(), "o whisper.cpp (WHISPER_BASE_URL)");
+            SomenteLocal.exigirOpcaoLocal(o.ativo(), "whisper-local", "o ouvido (JARVIS_OUVIDO)");
+        }
         // os nomes das pessoas da vida do dono vão como dica ao Whisper e corrigem grafias quase certas; lidos a cada fala
         java.util.function.Supplier<List<String>> nomes = () -> {
             List<String> termos = new java.util.ArrayList<>(o.vocabulario());
@@ -114,12 +124,12 @@ public class ProvedoresConfiguration {
         Opcao<SpeechToText> groq = new Opcao<>("groq", "Groq Whisper", o.groq().modelo(), false,
                 () -> new WhisperSpeechToText(http, mapper, o.groq().apiKey(), o.groq().baseUrl(),
                         o.groq().modelo(), o.idioma(), true, "GROQ_API_KEY").comVocabulario(vocabulario.get()),
-                () -> Sondas.chave(o.groq().apiKey(), "GROQ_API_KEY"));
+                () -> bloqueioExterno(privado, () -> Sondas.chave(o.groq().apiKey(), "GROQ_API_KEY")));
 
         Opcao<SpeechToText> openai = new Opcao<>("openai", "OpenAI Whisper", o.openai().modelo(), false,
                 () -> new WhisperSpeechToText(http, mapper, o.openai().apiKey(), o.openai().baseUrl(),
                         o.openai().modelo(), o.idioma(), true, "OPENAI_API_KEY").comVocabulario(vocabulario.get()),
-                () -> Sondas.chave(o.openai().apiKey(), "OPENAI_API_KEY"));
+                () -> bloqueioExterno(privado, () -> Sondas.chave(o.openai().apiKey(), "OPENAI_API_KEY")));
 
         return new SeletorDeProvedor<>(Peca.OUVIDO, List.of(local, groq, openai), o.ativo());
     }
@@ -161,6 +171,10 @@ public class ProvedoresConfiguration {
                                                com.jarvis.infrastructure.voice.CatalogoCombinado combinado,
                                                com.jarvis.infrastructure.voice.windows.VozesDoWindows windows) {
         JarvisProperties.Voz v = propriedades.voz();
+        boolean privado = propriedades.privacidade().somenteLocal();
+        if (privado) {
+            SomenteLocal.exigirOpcaoLocal(v.ativo(), "piper", "a voz (JARVIS_VOZ)");
+        }
         Path executavel = Path.of(v.piper().executavel());
 
         Opcao<TextToSpeech> piper = new Opcao<>("piper", "Piper", "voz local (escolha a voz abaixo)", true,
@@ -172,7 +186,7 @@ public class ProvedoresConfiguration {
         Opcao<TextToSpeech> eleven = new Opcao<>("elevenlabs", "ElevenLabs", e.modelId(), false,
                 () -> new ElevenLabsTextToSpeech(http, mapper, e.apiKey(), e.baseUrl(), e.voiceId(),
                         e.modelId(), e.outputFormat()),
-                () -> Sondas.chaveEVoz(e.apiKey(), e.voiceId()));
+                () -> bloqueioExterno(privado, () -> Sondas.chaveEVoz(e.apiKey(), e.voiceId())));
 
         return new SeletorDeProvedor<>(Peca.VOZ, List.of(piper, eleven), v.ativo());
     }
@@ -180,5 +194,14 @@ public class ProvedoresConfiguration {
     @Bean
     TextToSpeech textToSpeech(SeletorDeProvedor<TextToSpeech> seletorVoz) {
         return new TextToSpeechSelecionavel(seletorVoz);
+    }
+
+    /** No modo privado, as opções externas ficam apagadas na lâmpada, com o motivo, mesmo que haja chave. */
+    private static com.jarvis.domain.provedor.Disponibilidade bloqueioExterno(boolean privado,
+            java.util.function.Supplier<com.jarvis.domain.provedor.Disponibilidade> normal) {
+        return privado
+                ? com.jarvis.domain.provedor.Disponibilidade.indisponivel(
+                        "modo privado: modelos externos desligados para proteger seus dados (jarvis.privacidade.somente-local)")
+                : normal.get();
     }
 }

@@ -66,6 +66,8 @@ public class JarvisApplicationService {
     private final com.jarvis.domain.agente.Coordenador coordenador;
     /** A última pergunta de assunto próprio: "pesquisa isso" depois dela pesquisa essa pergunta. */
     private volatile String perguntaAnterior = "";
+    /** Quem quer saber em que passo o Jarvis está (a interface mostra "pesquisando na web..."). */
+    private volatile java.util.function.Consumer<String> ouvinteDeProgresso = m -> { };
 
     public JarvisApplicationService(FabricaDeGenerais generais, RoteadorDeIntencao roteador, MontadorDePrompt montador,
                                     MemoriaService memoria,
@@ -161,8 +163,10 @@ public class JarvisApplicationService {
             String sistema = montador.montar(grupos, contextoDoPrompt);
             log.debug("Grupos de ferramentas: {}; instruções: {} caracteres", grupos, sistema.length());
             String texto;
+            progresso("Pensando...");
             if (coordenador != null && com.jarvis.domain.agente.Coordenador.precisaDeVarios(grupos, previa.ativa() && !previa.dossie().isBlank())) {
                 // o pedido toca em mais de um assunto (ex.: achar o jogo na web e marcar na agenda): agentes especialistas, coordenados
+                progresso("Agentes trabalhando...");
                 com.jarvis.domain.agente.Coordenador.Resultado r = coordenador.coordenar(pergunta, grupos,
                         previa.dossie().isBlank() ? null : previa.dossie(),
                         g -> montador.montar(g, contextoDoPrompt));
@@ -264,6 +268,7 @@ public class JarvisApplicationService {
             return Previa.NENHUMA;
         }
         try {
+            progresso("Pesquisando na web...");
             com.jarvis.infrastructure.web.PesquisadorPersistente.Achado achado = pesquisador.investigar(consulta.get());
             log.info("Pesquisa na web com persistência: \"{}\" -> {} (responde: {})", consulta.get(), achado.sites(), achado.respondeAPergunta());
             if (achado.dossie().isBlank()) {
@@ -345,6 +350,19 @@ public class JarvisApplicationService {
             habitos.registrar(grupos);
         } catch (RuntimeException e) {
             log.warn("Não consegui registrar o hábito: {}", e.getMessage());
+        }
+    }
+
+    /** Recebe o passo em que o Jarvis está durante uma conversa ("Pesquisando na web...", "Agentes trabalhando..."); chamado de outra thread. */
+    public void aoProgresso(java.util.function.Consumer<String> ouvinte) {
+        this.ouvinteDeProgresso = ouvinte == null ? m -> { } : ouvinte;
+    }
+
+    private void progresso(String passo) {
+        try {
+            ouvinteDeProgresso.accept(passo);
+        } catch (RuntimeException e) {
+            log.debug("Ouvinte de progresso falhou: {}", e.getMessage());
         }
     }
 

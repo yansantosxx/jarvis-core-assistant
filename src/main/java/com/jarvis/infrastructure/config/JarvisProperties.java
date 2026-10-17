@@ -32,7 +32,15 @@ public record JarvisProperties(
         @DefaultValue Arquivos arquivos,
         @DefaultValue Financas financas,
         @DefaultValue Web web,
-        @DefaultValue Mcp mcp) {
+        @DefaultValue Mcp mcp,
+        @DefaultValue Privacidade privacidade) {
+
+    /**
+     * Modo privado: com {@code somenteLocal=true} (padrão) nenhum modelo externo (Claude, Groq, OpenAI, ElevenLabs) pode ser aceso
+     * nem usado, e o Ollama e o whisper.cpp só abrem se estiverem no próprio computador. As opções continuam no código, bloqueadas.
+     */
+    public record Privacidade(@DefaultValue("true") boolean somenteLocal) {
+    }
 
     /** Lembretes com hora marcada. */
     public record Lembretes(@DefaultValue("data/privado/lembretes.json") String arquivo) {

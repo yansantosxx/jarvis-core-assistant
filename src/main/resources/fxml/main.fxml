@@ -59,6 +59,13 @@
         </bottom>
     </BorderPane>
 
+    <!-- Orientação mínima (modo sem escrita): o que o Jarvis está fazendo agora -->
+    <Label fx:id="estadoLabel" styleClass="estado" mouseTransparent="true" StackPane.alignment="BOTTOM_CENTER">
+        <StackPane.margin>
+            <Insets bottom="18"/>
+        </StackPane.margin>
+    </Label>
+
     <!-- Aviso passageiro (modo sem escrita): some sozinho -->
     <Label fx:id="avisoLabel" styleClass="aviso" wrapText="true" maxWidth="620" mouseTransparent="true"
            StackPane.alignment="BOTTOM_CENTER" visible="false">
