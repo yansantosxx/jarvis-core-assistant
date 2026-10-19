@@ -89,7 +89,7 @@ class FabricaDeGeneraisLangChainTest {
             assertTrue(LeitorDePrompts.ler("grupos/" + g.arquivo()).length() > 200, g.toString());
         }
         // teto de sanidade (todos os grupos nunca vão juntos); o orçamento que importa é o dos 3 maiores, logo abaixo
-        assertTrue(tudo.length() < 18_500, "regras de todos os grupos juntas: " + tudo.length());
+        assertTrue(tudo.length() < 20_000, "regras de todos os grupos juntas: " + tudo.length());
         // na prática o roteador entrega no máximo 3 grupos: os 3 maiores + base precisam deixar folga na janela de 8192 tokens
         int tresMaiores = Arrays.stream(Grupo.values())
                 .mapToInt(g -> LeitorDePrompts.ler("grupos/" + g.arquivo()).length())

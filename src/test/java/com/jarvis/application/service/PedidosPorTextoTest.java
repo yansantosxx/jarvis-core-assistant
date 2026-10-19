@@ -74,6 +74,11 @@ class PedidosPorTextoTest {
                 PedidosPorTexto.respostaCertaDitada("Jarvis, a resposta certa seria: O próximo jogo é no domingo às 16h."));
         assertEquals(Optional.of("Anotado e confirmado em uma frase."), PedidosPorTexto.respostaCertaDitada("o certo era: Anotado e confirmado em uma frase."));
         assertTrue(PedidosPorTexto.respostaCertaDitada("o certo é estudar").isEmpty());
+        assertEquals(Optional.of("391"), PedidosPorTexto.respostaCertaDitada("Errado, o certo é 391"));
+        assertEquals(Optional.of("Brasília."), PedidosPorTexto.respostaCertaDitada("Jarvis, você errou. A resposta certa é Brasília."));
+        assertEquals(Optional.of("orrohcac"), PedidosPorTexto.respostaCertaDitada("tá errado, o correto seria: orrohcac"));
+        assertTrue(PedidosPorTexto.respostaCertaDitada("não, é melhor amanhã").isEmpty(), "\"não, é\" sozinho não é correção");
+        assertTrue(PedidosPorTexto.respostaCertaDitada("o certo é que eu vou viajar amanhã").isEmpty());
     }
 
     @Test
@@ -188,5 +193,25 @@ class PedidosPorTextoTest {
         }
         assertFalse(PedidosPorTexto.pedidoDeCapacidades("o que você acha do Santos?"));
         assertFalse(PedidosPorTexto.pedidoDeCapacidades("Eu tenho um apartamento em Caldas Novas que pertence a minha avó e quero saber o que posso fazer"));
+    }
+
+    @Test
+    void reconhecePedidoDePensarComCalma() {
+        assertTrue(PedidosPorTexto.pedePensarComCalma("Jarvis, pensa com calma: vale mais a pena alugar ou financiar?"));
+        assertTrue(PedidosPorTexto.pedePensarComCalma("analisa isso a fundo pra mim"));
+        assertTrue(PedidosPorTexto.pedePensarComCalma("modo profundo: qual a melhor estratégia?"));
+        assertTrue(PedidosPorTexto.pedePensarComCalma("Pense bem devagar antes de responder"));
+        assertFalse(PedidosPorTexto.pedePensarComCalma("eu penso que vai chover"));
+        assertFalse(PedidosPorTexto.pedePensarComCalma("calma, estou chegando"));
+        assertFalse(PedidosPorTexto.pedePensarComCalma(null));
+    }
+
+    @Test
+    void reconhecePedidoDeResumoDoDia() {
+        assertTrue(PedidosPorTexto.pedeResumoDoDia("Jarvis, resumo do dia"));
+        assertTrue(PedidosPorTexto.pedeResumoDoDia("como está meu dia?"));
+        assertTrue(PedidosPorTexto.pedeResumoDoDia("me dá o resumo da manhã"));
+        assertFalse(PedidosPorTexto.pedeResumoDoDia("faz um resumo desse texto"));
+        assertFalse(PedidosPorTexto.pedeResumoDoDia("meu dia foi ótimo"));
     }
 }

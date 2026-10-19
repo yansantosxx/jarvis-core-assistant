@@ -31,6 +31,61 @@ final class BolhasDeChat {
     private BolhasDeChat() {
     }
 
+    /**
+     * Balão de resposta do Jarvis com "✓ boa" e "✎ corrigir" embaixo. Cada link roda uma vez: depois de usado
+     * vira só um rótulo ("guardada"), para não gravar o mesmo exemplo duas vezes.
+     */
+    static HBox criar(MensagemChatDto mensagem, Runnable aoAprovar, Runnable aoCorrigir) {
+        HBox linha = criar(mensagem);
+        VBox bolha = (VBox) linha.getChildren().get(0);
+        Label boa = acao("✓ boa");
+        Label corrigir = acao("✎ corrigir");
+        boa.setOnMouseClicked(e -> {
+            e.consume();
+            if (!usada(boa, corrigir)) {
+                marcar(boa, "✓ guardada como exemplo", corrigir);
+                aoAprovar.run();
+            }
+        });
+        corrigir.setOnMouseClicked(e -> {
+            e.consume();
+            if (!usada(boa, corrigir)) {
+                aoCorrigir.run();
+            }
+        });
+        HBox acoes = new HBox(10, boa, corrigir);
+        acoes.setAlignment(Pos.CENTER_LEFT);
+        bolha.getChildren().add(acoes);
+        return linha;
+    }
+
+    /** Depois de corrigida, a resposta mostra que virou exemplo. */
+    static void marcarCorrigida(HBox linha) {
+        VBox bolha = (VBox) linha.getChildren().get(0);
+        Node ultimo = bolha.getChildren().get(bolha.getChildren().size() - 1);
+        if (ultimo instanceof HBox acoes && acoes.getChildren().size() == 2
+                && acoes.getChildren().get(0) instanceof Label boa && acoes.getChildren().get(1) instanceof Label corrigir) {
+            marcar(corrigir, "✎ correção guardada como exemplo", boa);
+        }
+    }
+
+    private static Label acao(String texto) {
+        Label l = new Label(texto);
+        l.getStyleClass().add("bolha-acao");
+        return l;
+    }
+
+    private static boolean usada(Label a, Label b) {
+        return a.getStyleClass().contains("bolha-acao-feita") || b.getStyleClass().contains("bolha-acao-feita");
+    }
+
+    private static void marcar(Label feita, String texto, Label outra) {
+        feita.setText(texto);
+        feita.getStyleClass().add("bolha-acao-feita");
+        outra.setVisible(false);
+        outra.setManaged(false);
+    }
+
     static HBox criar(MensagemChatDto mensagem) {
         Node conteudo = mensagem.remetente() == MensagemChatDto.Remetente.JARVIS && TabelasDeTexto.temTabela(mensagem.texto())
                 ? painelComTabelas(mensagem.texto())

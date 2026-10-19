@@ -3,8 +3,11 @@ package com.jarvis.infrastructure.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jarvis.application.service.Avaliador;
 import com.jarvis.application.service.HistoricoDeAvaliacoes;
+import com.jarvis.application.service.JarvisApplicationService;
 import com.jarvis.application.service.LimitesDoContextoPessoal;
 import com.jarvis.application.service.LimitesDoPrompt;
+import com.jarvis.application.service.ResumoDoDia;
+import com.jarvis.application.service.TemasDePesquisa;
 import com.jarvis.domain.agenda.AgendaRepository;
 import com.jarvis.domain.agenda.AgendaService;
 import com.jarvis.domain.agente.Agente;
@@ -31,6 +34,7 @@ import com.jarvis.domain.documento.Proposta;
 import com.jarvis.domain.documento.RascunhoDoDocumento;
 import com.jarvis.domain.financa.FinancaService;
 import com.jarvis.domain.general.FabricaDeGenerais;
+import com.jarvis.domain.general.FabricaProfunda;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
 import com.jarvis.domain.general.RoteadorDeIntencao;
@@ -56,6 +60,8 @@ import com.jarvis.domain.voice.SpeechToText;
 import com.jarvis.infrastructure.ambiente.JavaSoundCapturaContinua;
 import com.jarvis.infrastructure.ambiente.LeitorDeWav;
 import com.jarvis.infrastructure.ambiente.TranscritorDeTrechoWav;
+import com.jarvis.infrastructure.arquivos.LeitorDeDocumentos;
+import com.jarvis.infrastructure.arquivos.LeitorDeImagem;
 import com.jarvis.infrastructure.arquivos.ServicoDeArquivos;
 import com.jarvis.infrastructure.backup.AgendadorDeBackup;
 import com.jarvis.infrastructure.backup.ServicoDeBackup;
@@ -86,6 +92,7 @@ import com.jarvis.infrastructure.persistence.json.JsonVozesConhecidasRepository;
 import com.jarvis.infrastructure.persistence.memory.AgendaExemplo;
 import com.jarvis.infrastructure.persistence.memory.InMemoryAgendaRepository;
 import com.jarvis.infrastructure.provedor.PoliticaDoCerebro;
+import com.jarvis.infrastructure.rotina.AgendadorDeRotinas;
 import com.jarvis.infrastructure.sandbox.ExecutorDeProcesso;
 import com.jarvis.infrastructure.sandbox.ServicoDeSandbox;
 import com.jarvis.infrastructure.seguranca.ProtecaoDeDiretorios;
@@ -116,6 +123,8 @@ import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.memory.ChatMemory;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.ollama.OllamaChatModel;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -125,15 +134,19 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalTime;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
@@ -215,6 +228,35 @@ public class JarvisConfiguration {
         return new FabricaDeGeneraisLangChain(modelo, memoria,
                 ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web, sandbox, texto, contas),
                 ponte::provedor);
+    }
+
+    /**
+     * O "pensa com calma": o mesmo Jarvis (memória e ferramentas) com o modelo profundo do Ollama e um tempo maior.
+     * Fora do Ollama não existe (a frase só liga o raciocínio no modelo de sempre).
+     */
+    @Bean
+    FabricaProfunda fabricaProfunda(JarvisProperties propriedades, ChatMemory memoria,
+                                    TenenteAgendaTools agenda, TenenteDemandasTools demandas,
+                                    TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
+                                    TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
+                                    TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
+                                    TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web,
+                                    TenenteSandboxTools sandbox, TenenteTextoTools texto, TenenteContasTools contas, PonteMcp ponte) {
+        JarvisProperties.Cerebro c = propriedades.cerebro();
+        String modelo = c.ollama().modeloProfundo();
+        if (!"ollama".equals(c.ativo()) || modelo == null || modelo.isBlank()) {
+            return new FabricaProfunda(null, "");
+        }
+        ChatModel profundo = OllamaChatModel.builder()
+                .baseUrl(c.ollama().baseUrl())
+                .modelName(modelo)
+                .temperature(c.ollama().temperatura())
+                .numCtx(c.ollama().contexto())
+                .timeout(Duration.ofSeconds(c.ollama().timeoutLongoSegundos()))
+                .build();
+        return new FabricaProfunda(new FabricaDeGeneraisLangChain(profundo, memoria,
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web, sandbox, texto, contas),
+                ponte::provedor), modelo);
     }
 
     /**
@@ -308,6 +350,62 @@ public class JarvisConfiguration {
         return new NotificadorDaInterface();
     }
 
+    /** As palavras das pesquisas na web (só neste computador), para o resumo trazer notícia do assunto que você mais pesquisa. */
+    @Bean
+    TemasDePesquisa temasDePesquisa(Clock clock) {
+        return new TemasDePesquisa(Path.of("data/privado/temas-de-pesquisa.json"), clock);
+    }
+
+    /** O resumo do dia: agenda, lembretes de hoje, gastos dos últimos 7 dias e uma manchete do seu assunto. */
+    @Bean
+    ResumoDoDia resumoDoDia(AgendaService agenda, LembreteService lembretes, FinancaService financas, TemasDePesquisa temas,
+                            ServicoDeWeb web, JarvisProperties propriedades, Clock clock) {
+        JarvisProperties.Resumo r = propriedades.resumo();
+        LocalTime horario;
+        try {
+            horario = LocalTime.parse(r.horario().strip().length() == 4 ? "0" + r.horario().strip() : r.horario().strip());
+        } catch (RuntimeException e) {
+            horario = LocalTime.of(7, 30);
+        }
+        String temaFixo = r.temaDaNoticia() == null ? "" : r.temaDaNoticia().strip();
+        return new ResumoDoDia(agenda::listarDoDia, lembretes::listar, financas::lancamentosDo,
+                () -> temaFixo.isEmpty() ? temas.maisPesquisado() : Optional.of(temaFixo),
+                tema -> manchete(web, tema), clock, horario, r.ativo(), Path.of(r.arquivo()));
+    }
+
+    /** A primeira manchete de uma busca por notícias do tema: "título (site)". */
+    private static Optional<String> manchete(ServicoDeWeb web, String tema) {
+        try {
+            return web.buscar("notícias " + tema).resultados().stream().findFirst().map(res -> {
+                String site = "";
+                try {
+                    String host = URI.create(res.link()).getHost();
+                    site = host == null ? "" : " (" + host.replaceFirst("^www\\.", "") + ")";
+                } catch (RuntimeException e) {
+                    // endereço estranho: sem o nome do site
+                }
+                return res.titulo().strip() + site;
+            });
+        } catch (RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
+    @Bean
+    AgendadorDeRotinas agendadorDeRotinas(ResumoDoDia resumo, Avaliador avaliador, NotificadorDaInterface notificador,
+                                          @Qualifier("jarvisExecutor") ExecutorService executor, ObjectProvider<JarvisApplicationService> servico,
+                                          JarvisProperties propriedades, Clock clock) {
+        JarvisProperties.Avaliacao a = propriedades.avaliacao();
+        return new AgendadorDeRotinas(resumo, avaliador, notificador, executor,
+                () -> {
+                    JarvisApplicationService s = servico.getIfAvailable();
+                    return s == null ? Instant.now(clock) : s.ultimaAtividade();
+                },
+                // só com o Ollama: o teste manda ~50 perguntas, e numa API paga isso custaria dinheiro toda semana
+                () -> a.semanal() && "ollama".equals(propriedades.cerebro().ativo()),
+                Duration.ofDays(Math.max(1, a.diasEntreRodadas())), clock);
+    }
+
     @Bean
     AvisadorDeLembretes avisadorDeLembretes(LembreteService lembretes, NotificadorDaInterface notificador) {
         return new AvisadorDeLembretes(lembretes, notificador);
@@ -353,8 +451,22 @@ public class JarvisConfiguration {
     }
 
     @Bean
-    ServicoDeArquivos servicoDeArquivos(JarvisProperties propriedades, Clock clock) {
-        return new ServicoDeArquivos(Path.of(propriedades.arquivos().pasta()), clock.getZone());
+    ServicoDeArquivos servicoDeArquivos(JarvisProperties propriedades, Clock clock, LeitorDeDocumentos leitorDeDocumentos) {
+        ServicoDeArquivos arquivos = new ServicoDeArquivos(Path.of(propriedades.arquivos().pasta()), clock.getZone());
+        arquivos.usarLeitorDeDocumentos(leitorDeDocumentos);
+        return arquivos;
+    }
+
+    /** PDF (Java puro), Word e imagens; prints e PDF escaneado vão ao modelo de visão do Ollama (no próprio computador). */
+    @Bean
+    LeitorDeDocumentos leitorDeDocumentos(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades) {
+        JarvisProperties.Cerebro.Ollama o = propriedades.cerebro().ollama();
+        if (propriedades.privacidade().somenteLocal()) {
+            SomenteLocal.exigir(o.baseUrl(), "o Ollama (OLLAMA_BASE_URL)");
+        }
+        LeitorDeImagem visao = o.modeloVisao() == null || o.modeloVisao().isBlank() ? null
+                : new LeitorDeImagem(http, mapper, o.baseUrl(), o.modeloVisao(), Duration.ofSeconds(o.timeoutLongoSegundos()));
+        return new LeitorDeDocumentos(visao);
     }
 
     @Bean(destroyMethod = "close")

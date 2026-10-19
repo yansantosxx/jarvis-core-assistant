@@ -58,8 +58,12 @@ public class ServicoDeArquivos {
 
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    static final int CARACTERES_MAXIMOS_DE_DOCUMENTO = 12_000;
+    static final long TAMANHO_MAXIMO_RECEBIDO = 40L * 1024 * 1024;
+
     private final Path raiz;
     private final ZoneId zona;
+    private LeitorDeDocumentos documentos;
 
     public ServicoDeArquivos(Path raiz, ZoneId zona) {
         this.raiz = raiz.toAbsolutePath().normalize();
@@ -68,6 +72,53 @@ public class ServicoDeArquivos {
 
     public Path raiz() {
         return raiz;
+    }
+
+    /** Liga a leitura de PDF, Word, imagens e prints (sem ela, só arquivos de texto). */
+    public void usarLeitorDeDocumentos(LeitorDeDocumentos leitor) {
+        this.documentos = leitor;
+    }
+
+    /**
+     * Copia um arquivo de fora (arrastado para a janela) para a subpasta "recebidos" da pasta do Jarvis, sem sobrescrever
+     * nada, e devolve o caminho da cópia. O original não é tocado.
+     */
+    public Path receber(Path original) {
+        if (original == null || !Files.isRegularFile(original)) {
+            throw new RegraDeNegocioException("O que foi solto não é um arquivo.");
+        }
+        try {
+            if (Files.size(original) > TAMANHO_MAXIMO_RECEBIDO) {
+                throw new RegraDeNegocioException("O arquivo é grande demais (máximo " + TAMANHO_MAXIMO_RECEBIDO / (1024 * 1024) + " MB).");
+            }
+            Path pasta = raiz.resolve("recebidos");
+            Files.createDirectories(pasta);
+            String nome = original.getFileName().toString().replaceAll("[\\\\/:*?\"<>|]", "_");
+            Path destino = pasta.resolve(nome);
+            int n = 2;
+            int ponto = nome.lastIndexOf('.');
+            while (Files.exists(destino, LinkOption.NOFOLLOW_LINKS)) {
+                destino = pasta.resolve(ponto > 0 ? nome.substring(0, ponto) + " (" + n + ")" + nome.substring(ponto) : nome + " (" + n + ")");
+                n++;
+            }
+            Files.copy(original, destino);
+            return destino;
+        } catch (IOException e) {
+            throw new RegraDeNegocioException("Não consegui copiar o arquivo para a pasta do Jarvis: " + e.getMessage());
+        }
+    }
+
+    /** O texto de um PDF, Word ou imagem (já cortado), e de onde ele saiu. */
+    public LeitorDeDocumentos.Leitura lerDocumento(Path arquivo) {
+        if (documentos == null) {
+            throw new RegraDeNegocioException("A leitura de PDF, Word e imagens não está ligada.");
+        }
+        LeitorDeDocumentos.Leitura l = documentos.ler(arquivo);
+        String t = l.texto();
+        if (t.length() > CARACTERES_MAXIMOS_DE_DOCUMENTO) {
+            t = t.substring(0, CARACTERES_MAXIMOS_DE_DOCUMENTO) + "\n[... cortado: o documento tem " + l.texto().length() + " caracteres]";
+        }
+        return new LeitorDeDocumentos.Leitura(t.isBlank() ? "(o documento não tem texto)" : t, l.como());
     }
 
     // --- Consultas ------------------------------------------------------------------------
@@ -97,9 +148,13 @@ public class ServicoDeArquivos {
             throw new RegraDeNegocioException("Não encontrei o arquivo '" + caminho + "' na pasta do Jarvis.");
         }
         String extensao = extensao(arquivo);
+        if (documentos != null && LeitorDeDocumentos.sabeLer(arquivo)) {
+            LeitorDeDocumentos.Leitura l = lerDocumento(arquivo);
+            return "(" + l.como() + ")\n" + l.texto();
+        }
         if (!TEXTO.contains(extensao)) {
-            throw new RegraDeNegocioException("Só leio arquivos de texto (txt, md, csv, json, logs, código). Arquivos ." + (extensao.isEmpty() ? "?" : extensao)
-                    + " ainda não: PDF e Word precisariam de uma biblioteca de leitura que o Jarvis ainda não tem.");
+            throw new RegraDeNegocioException("Leio texto (txt, md, csv, json, logs, código), PDF, Word (.docx) e imagens. Arquivos ."
+                    + (extensao.isEmpty() ? "?" : extensao) + " eu não sei ler.");
         }
         try {
             if (Files.size(arquivo) > TAMANHO_MAXIMO_PARA_LER) {

@@ -31,7 +31,7 @@ def ler(arquivo: Path):
         except (ValueError, KeyError, TypeError) as erro:
             print(f"linha {numero} ignorada: {erro}", file=sys.stderr)
             continue
-        if len(pergunta) < 4 or len(resposta) < 4:
+        if len(pergunta) < 4 or not resposta:   # a resposta certa pode ser curta: "391"
             continue
         exemplos.append({"pergunta": pergunta, "resposta": resposta, "origem": item.get("origem", "boa")})
     return exemplos

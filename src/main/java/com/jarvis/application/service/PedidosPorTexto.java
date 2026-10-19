@@ -63,6 +63,30 @@ final class PedidosPorTexto {
     private static final Pattern RESPOSTA_CERTA = Pattern.compile(
             "(?iu)^[\\s,.:;-]*(?:(?:a\\s+)?resposta\\s+(?:certa|correta)|o\\s+(?:certo|correto))(?:\\s+(?:seria|era|[ée]))?\\s*[:,-]\\s*(.{10,})$");
 
+    /** "Errado, o certo é 391" / "você errou, a resposta certa é Brasília": com a palavra de erro, a pontuação depois de "é" é opcional. */
+    private static final Pattern CERTO_DEPOIS_DO_ERRO = Pattern.compile(
+            "(?iu)^\\W*(?:n[ãa]o|errado|errada|errou|voc[êe]\\s+errou|est[áa]\\s+errad[oa]|t[áa]\\s+errad[oa]|resposta\\s+errada)[\\s,.!:;-]+"
+                    + "(?:(?:a\\s+)?resposta\\s+(?:certa|correta)|o\\s+(?:certo|correto))\\s+(?:seria|era|[ée])\\s*[:,-]?\\s*(.{1,})$");
+
+    private static final Pattern PENSAR_COM_CALMA = Pattern.compile(
+            "(?iu)(?<![\\p{L}])(?:(?:pens[ae]|raciocin[ae]|reflita|analis[ae]|resolv[ae])\\s+(?:isso\\s+|nisso\\s+|sobre\\s+isso\\s+)?"
+                    + "(?:com\\s+(?:calma|cuidado|aten[çc][ãa]o)|bem\\s+(?:devagar|direito)|direito|a\\s+fundo|profundamente)"
+                    + "|modo\\s+profundo|pensamento\\s+profundo|com\\s+calma\\s*,?\\s*(?:pensa|pense|analisa|analise))(?![\\p{L}])");
+
+    /** "Pensa com calma: ...", "analisa isso a fundo", "modo profundo": esta mensagem vai para o modelo maior, com raciocínio. */
+    static boolean pedePensarComCalma(String pergunta) {
+        return pergunta != null && PENSAR_COM_CALMA.matcher(pergunta).find();
+    }
+
+    private static final Pattern RESUMO_DO_DIA = Pattern.compile(
+            "(?iu)(?<![\\p{L}])(?:resumo\\s+(?:do\\s+(?:meu\\s+)?dia|da\\s+manh[ãa]|de\\s+hoje|di[áa]rio)|briefing|meu\\s+resumo"
+                    + "|como\\s+(?:est[áa]|t[áa]|vai\\s+ser|[ée])\\s+(?:o\\s+)?meu\\s+dia)(?![\\p{L}])");
+
+    /** "Resumo do dia", "como está meu dia?", "briefing": o resumo da manhã na hora, sem passar pelo modelo. */
+    static boolean pedeResumoDoDia(String pergunta) {
+        return pergunta != null && pergunta.length() < 120 && RESUMO_DO_DIA.matcher(pergunta).find();
+    }
+
     /** "Essa resposta foi boa" / "guarda essa resposta como exemplo": aprova a última resposta para o treino. */
     static boolean aprovaARespostaAnterior(String pergunta) {
         return pergunta != null && pergunta.length() < 120 && RESPOSTA_BOA.matcher(pergunta).find();
@@ -73,7 +97,12 @@ final class PedidosPorTexto {
         if (pergunta == null) {
             return Optional.empty();
         }
-        Matcher m = RESPOSTA_CERTA.matcher(pergunta.replaceFirst(INICIO_CHAMADA, "").strip());
+        String texto = pergunta.replaceFirst(INICIO_CHAMADA, "").strip();
+        Matcher m = RESPOSTA_CERTA.matcher(texto);
+        if (m.find()) {
+            return Optional.of(m.group(1).strip());
+        }
+        m = CERTO_DEPOIS_DO_ERRO.matcher(texto);
         return m.find() ? Optional.of(m.group(1).strip()) : Optional.empty();
     }
 

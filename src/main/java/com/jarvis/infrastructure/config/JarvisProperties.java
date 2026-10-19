@@ -37,6 +37,7 @@ public record JarvisProperties(
         @DefaultValue Documentos documentos,
         @DefaultValue Aprendizado aprendizado,
         @DefaultValue Avaliacao avaliacao,
+        @DefaultValue Resumo resumo,
         @DefaultValue Web web,
         @DefaultValue FontesPublicas fontesPublicas,
         @DefaultValue Mcp mcp,
@@ -78,7 +79,18 @@ public record JarvisProperties(
     }
 
     /** Histórico das notas do teste de inteligência (só neste computador). */
-    public record Avaliacao(@DefaultValue("data/privado/avaliacoes.jsonl") String arquivo) {
+    public record Avaliacao(@DefaultValue("data/privado/avaliacoes.jsonl") String arquivo,
+                            /* roda o teste sozinho, com o Jarvis parado, e avisa se a nota caiu */
+                            @DefaultValue("true") boolean semanal,
+                            @DefaultValue("7") int diasEntreRodadas) {
+    }
+
+    /** O resumo do dia falado de manhã: agenda, lembretes, gastos da semana e uma notícia do assunto que você mais pesquisa. */
+    public record Resumo(@DefaultValue("true") boolean ativo,
+                         @DefaultValue("07:30") String horario,
+                         /* assunto fixo da notícia; vazio = o que você mais pesquisou nos últimos 30 dias */
+                         @DefaultValue("") String temaDaNoticia,
+                         @DefaultValue("data/privado/resumo.json") String arquivo) {
     }
 
     /** Orçamentos e propostas em PDF: onde salvar (Downloads) e os dados de quem emite, que vão no cabeçalho. */
@@ -214,7 +226,13 @@ public record JarvisProperties(
                 @DefaultValue("qwen3:8b") String modelo,
                 @DefaultValue("0.2") double temperatura,
                 @DefaultValue("16384") int contexto,
-                @DefaultValue("180") int timeoutSegundos) {
+                @DefaultValue("180") int timeoutSegundos,
+                /* "pensa com calma": o modelo maior, com raciocínio ligado, só naquela mensagem */
+                @DefaultValue("qwen3:14b") String modeloProfundo,
+                /* modelo de visão para prints e fotos de documentos */
+                @DefaultValue("qwen2.5vl:7b") String modeloVisao,
+                /* tempo máximo do modelo profundo e do de visão (rodam parte na CPU numa placa de 8 GB) */
+                @DefaultValue("300") int timeoutLongoSegundos) {
         }
 
         public record Claude(

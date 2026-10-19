@@ -14,15 +14,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * Mede o Jarvis com perguntas fixas e correção automática: raciocínio, conhecimento, instruções, honestidade,
@@ -74,6 +77,60 @@ public class Avaliador {
             return relatorio(r, anteriores);
         } finally {
             rodando.set(false);
+        }
+    }
+
+    /**
+     * A rodada automática: só roda se a última rodada deste modelo tem mais de {@code intervalo} (ou se nunca rodou).
+     * Guarda a nota no histórico e devolve um aviso só quando ela caiu mais que o ruído em relação à rodada anterior
+     * da mesma versão do teste; nos outros casos fica em silêncio.
+     */
+    public Optional<String> rodarSeVenceu(Duration intervalo) {
+        String modelo = nomeDoModelo.get();
+        List<HistoricoDeAvaliacoes.Linha> todas = historico.todas();
+        Optional<Instant> ultima = todas.stream().filter(l -> l.modelo().equals(modelo)).map(l -> instante(l.quando()))
+                .filter(i -> i != null).max(Instant::compareTo);
+        if (ultima.isPresent() && ultima.get().isAfter(Instant.now(relogio).minus(intervalo))) {
+            return Optional.empty();
+        }
+        if (!rodando.compareAndSet(false, true)) {
+            return Optional.empty();
+        }
+        try {
+            List<HistoricoDeAvaliacoes.Linha> anteriores = todas.stream()
+                    .filter(l -> l.versao() == BancoDeQuestoes.VERSAO && l.modelo().equals(modelo)).toList();
+            log.info("Teste de inteligência automático começando ({})", modelo);
+            Resultado r = executar(passo -> { });
+            if (r.interrompido()) {
+                log.warn("O teste automático parou no meio: {}", ultimoMotivo);
+                return Optional.empty();
+            }
+            historico.guardar(r);
+            log.info("Teste automático: nota {} ({} de {})", Math.round(r.nota()), r.acertos(), r.total());
+            if (anteriores.isEmpty()) {
+                return Optional.empty();
+            }
+            double anterior = anteriores.get(anteriores.size() - 1).nota();
+            if (anterior - r.nota() < MARGEM_DE_RUIDO) {
+                return Optional.empty();
+            }
+            String erros = r.falhas().stream().filter(f -> !f.id().equals("rota")).limit(4).map(Resultado.Falha::id).collect(Collectors.joining(", "));
+            return Optional.of("Aviso do teste semanal: a minha nota caiu de " + Math.round(anterior) + " para " + Math.round(r.nota())
+                    + " (modelo " + modelo + ")" + (erros.isEmpty() ? "" : ", errei " + erros) + ". Se você mudou algo no Jarvis ou no modelo, "
+                    + "foi isso que piorou. Diga \"teste de inteligência\" para ver o relatório completo.");
+        } catch (RuntimeException e) {
+            log.warn("O teste automático falhou: {}", e.getMessage());
+            return Optional.empty();
+        } finally {
+            rodando.set(false);
+        }
+    }
+
+    private static Instant instante(String texto) {
+        try {
+            return Instant.parse(texto);
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 

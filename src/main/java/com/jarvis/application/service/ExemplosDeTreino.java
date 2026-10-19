@@ -22,7 +22,9 @@ import java.util.Map;
 @Component
 public class ExemplosDeTreino {
 
-    private static final int MINIMO_DE_CARACTERES = 4;
+    /** Quantos exemplos bons fazem o primeiro ajuste fino valer a pena (o mesmo número que treino/preparar.py recomenda). */
+    public static final int MINIMO_PARA_TREINAR = 200;
+    private static final int MINIMO_NA_PERGUNTA = 4;
     private static final int MAXIMO_DE_CARACTERES = 4000;
 
     private final Path arquivo;
@@ -36,7 +38,7 @@ public class ExemplosDeTreino {
     public synchronized int guardar(String pergunta, String resposta, List<String> grupos, String origem) {
         String p = limpo(pergunta);
         String r = limpo(resposta);
-        if (p.length() < MINIMO_DE_CARACTERES || r.length() < MINIMO_DE_CARACTERES) {
+        if (p.length() < MINIMO_NA_PERGUNTA || r.isEmpty()) {   // a resposta certa pode ser curta: "391"
             throw new IllegalArgumentException("A pergunta ou a resposta está curta demais para servir de exemplo.");
         }
         Path destino = arquivo;

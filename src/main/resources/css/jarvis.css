@@ -449,6 +449,25 @@
     -fx-text-fill: #f9f002;
 }
 
+/* "✓ boa" e "✎ corrigir" debaixo da resposta: viram exemplo para o ajuste fino */
+.bolha-acao {
+    -fx-text-fill: rgba(5, 217, 232, 0.65);
+    -fx-font-size: 11px;
+    -fx-cursor: hand;
+    -fx-padding: 2 6 0 0;
+}
+
+.bolha-acao:hover {
+    -fx-text-fill: #05d9e8;
+    -fx-underline: true;
+}
+
+.bolha-acao-feita {
+    -fx-text-fill: rgba(249, 240, 2, 0.75);
+    -fx-cursor: default;
+    -fx-underline: false;
+}
+
 .capsula {
     -fx-background-color: rgba(11, 9, 7, 0.92);
     -fx-background-radius: 0;

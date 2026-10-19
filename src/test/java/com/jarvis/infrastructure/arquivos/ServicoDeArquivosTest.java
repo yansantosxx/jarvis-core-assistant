@@ -111,4 +111,30 @@ class ServicoDeArquivosTest {
             assertEquals(3, itens.filter(Files::isRegularFile).count());
         }
     }
+
+    @Test
+    void recebeArquivoDeForaSemSobrescreverELePdf(@TempDir Path raiz, @TempDir Path fora) throws Exception {
+        ServicoDeArquivos s = servico(raiz);
+        s.usarLeitorDeDocumentos(new LeitorDeDocumentos(null));
+        Path original = fora.resolve("boleto.pdf");
+        Files.copy(Path.of("src/test/resources/pdf/boleto-reportlab.pdf"), original);
+
+        Path primeira = s.receber(original);
+        Path segunda = s.receber(original);
+
+        assertEquals(raiz.resolve("recebidos/boleto.pdf").toAbsolutePath().normalize(), primeira);
+        assertEquals("boleto (2).pdf", segunda.getFileName().toString());
+        assertTrue(Files.exists(original), "o original não é tocado");
+        String lido = s.ler("recebidos/boleto.pdf");
+        assertTrue(lido.startsWith("(texto do PDF)") && lido.contains("R$ 287,43"), lido);
+    }
+
+    @Test
+    void semLeitorDeDocumentosPdfViraExplicacao(@TempDir Path raiz) throws Exception {
+        Files.copy(Path.of("src/test/resources/pdf/boleto-reportlab.pdf"), raiz.resolve("b.pdf"));
+
+        RegraDeNegocioException e = assertThrows(RegraDeNegocioException.class, () -> servico(raiz).ler("b.pdf"));
+
+        assertTrue(e.getMessage().contains("PDF"), e.getMessage());
+    }
 }

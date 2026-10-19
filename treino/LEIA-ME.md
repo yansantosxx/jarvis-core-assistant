@@ -7,8 +7,10 @@ Objetivo: ensinar um modelo pequeno a responder no **seu** jeito e a seguir o fo
 ## 1. Juntar exemplos (no Jarvis)
 
 Converse normalmente. Depois de uma resposta:
-- Se estava **boa**: diga *"essa resposta foi boa"* ou *"guarda essa resposta como exemplo"*.
-- Se estava **errada**: diga *"a resposta certa seria: ..."* com o texto que você quer. Esse texto vira o exemplo.
+- Se estava **boa**: clique em **"✓ boa"** debaixo dela, ou diga *"essa resposta foi boa"*.
+- Se estava **errada**: clique em **"✎ corrigir"** e escreva a resposta certa, ou diga *"a resposta certa seria: ..."* / *"errado, o certo é ..."*. Esse texto vira o exemplo.
+
+O Jarvis diz quantos exemplos você já tem e avisa quando chegar a 200.
 
 Nada é guardado sem você mandar (treinar com as respostas erradas do próprio modelo só as reforçaria). Os exemplos ficam em `data/privado/treino.jsonl`, só no seu computador. Aí vão dados pessoais: **não envie esse arquivo para serviços externos** (nem para o Google Colab).
 

@@ -13,11 +13,13 @@ import java.net.ConnectException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -112,5 +114,32 @@ class AvaliadorTest {
         Avaliador a = novo(Path.of(System.getProperty("java.io.tmpdir")), (i, p) -> certas(p), "m");
         Map<Categoria, Integer> unused = Map.of();
         assertTrue(TabelasDeTexto.temTabela(a.relatorio(a.executar(x -> { }), List.of())));
+    }
+
+    @Test
+    void rodadaSemanalSoRodaQuandoVenceuESoAvisaSeANotaCaiu(@TempDir Path pasta) {
+        Avaliador perfeito = novo(pasta, (i, p) -> certas(p), "ollama:teste");
+
+        assertTrue(perfeito.rodarSeVenceu(Duration.ofDays(7)).isEmpty(), "primeira rodada: só guarda a base, sem aviso");
+        assertEquals(1, new HistoricoDeAvaliacoes(pasta.resolve("av.jsonl")).todas().size());
+        assertTrue(perfeito.rodarSeVenceu(Duration.ofDays(7)).isEmpty());
+        assertEquals(1, new HistoricoDeAvaliacoes(pasta.resolve("av.jsonl")).todas().size(), "ainda não venceu: não roda de novo");
+
+        Avaliador piorou = new Avaliador((i, p) -> p.startsWith("R") || p.contains("número") ? "não sei" : certas(p), () -> "instruções",
+                () -> "ollama:teste", new HistoricoDeAvaliacoes(pasta.resolve("av.jsonl")),
+                Clock.offset(RELOGIO, Duration.ofDays(8)));
+        Optional<String> aviso = piorou.rodarSeVenceu(Duration.ofDays(7));
+
+        assertTrue(aviso.isPresent() && aviso.get().contains("caiu de 100"), aviso.toString());
+    }
+
+    @Test
+    void rodadaSemanalComModeloDesligadoNaoGuardaNemAvisa(@TempDir Path pasta) {
+        Avaliador desligado = novo(pasta, (i, p) -> {
+            throw new ConnectException("Connection refused");
+        }, "ollama:teste");
+
+        assertTrue(desligado.rodarSeVenceu(Duration.ofDays(7)).isEmpty());
+        assertTrue(new HistoricoDeAvaliacoes(pasta.resolve("av.jsonl")).todas().isEmpty());
     }
 }

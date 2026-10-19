@@ -74,6 +74,17 @@ jarvis:
   # Registro do que o Jarvis aprende (so tipo e momento; alimenta a analise "quanto voce aprendeu")
   aprendizado:
     arquivo: data/privado/aprendizado.log
+  # Teste de inteligencia: o historico das notas e a rodada automatica (so com o Jarvis parado ha 20 minutos)
+  avaliacao:
+    arquivo: data/privado/avaliacoes.jsonl
+    semanal: ${JARVIS_TESTE_SEMANAL:true}
+    dias-entre-rodadas: ${JARVIS_TESTE_DIAS:7}
+  # Resumo do dia falado de manha (agenda, lembretes, gastos da semana e uma noticia)
+  resumo:
+    ativo: ${JARVIS_RESUMO_ATIVO:true}
+    horario: ${JARVIS_RESUMO_HORARIO:07:30}
+    tema-da-noticia: ${JARVIS_RESUMO_TEMA:}       # vazio = o assunto que voce mais pesquisou nos ultimos 30 dias
+    arquivo: data/privado/resumo.json
   # Orcamentos e propostas comerciais em PDF. Sem "pasta", salva em Downloads do usuario.
   documentos:
     pasta: ${JARVIS_DOCUMENTOS_PASTA:}
@@ -153,6 +164,9 @@ jarvis:
       temperatura: 0.2        # baixa: o modelo local erra menos ao escolher ferramentas
       contexto: ${JARVIS_OLLAMA_CONTEXTO:16384}          # janela (num_ctx) em tokens; o padrão do Ollama é bem menor e corta o prompt em silêncio
       timeout-segundos: ${JARVIS_OLLAMA_TIMEOUT:180}   # modelos maiores (14b) rodam parte na CPU e demoram mais; suba para 300 se der tempo esgotado
+      modelo-profundo: ${JARVIS_OLLAMA_MODELO_PROFUNDO:qwen3:14b}   # "pensa com calma": este modelo, com raciocínio, só naquela mensagem (ollama pull qwen3:14b)
+      modelo-visao: ${JARVIS_OLLAMA_MODELO_VISAO:qwen2.5vl:7b}      # prints e fotos de documentos (ollama pull qwen2.5vl:7b)
+      timeout-longo-segundos: ${JARVIS_OLLAMA_TIMEOUT_LONGO:300}    # tempo máximo do modelo profundo e do de visão
     claude:
       api-key: ${ANTHROPIC_API_KEY:}
       modelo: ${ANTHROPIC_MODEL:claude-sonnet-5-5}

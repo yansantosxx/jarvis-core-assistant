@@ -10,24 +10,33 @@ import com.jarvis.application.ui.plasma.PlasmaView;
 import com.jarvis.domain.ambiente.ComandoPorVoz;
 import com.jarvis.domain.provedor.Peca;
 import com.jarvis.domain.voice.CatalogoDeVozes;
+import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.TransferMode;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import java.io.File;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Consumer;
@@ -134,6 +143,21 @@ public class MainController {
         plasma.setFonteDeNivel(servico::nivelDeAudio);
         modoTexto = lerPreferenciaDoModoTexto();
         raiz.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_CLICKED, this::aoClicarNaTela);
+        // arrastar um PDF, Word, print ou foto para a janela: o Jarvis lê e explica
+        raiz.setOnDragOver(e -> {
+            if (e.getDragboard().hasFiles()) {
+                e.acceptTransferModes(TransferMode.COPY);
+            }
+            e.consume();
+        });
+        raiz.setOnDragDropped(e -> {
+            List<File> soltos = e.getDragboard().hasFiles() ? e.getDragboard().getFiles() : List.of();
+            e.setDropCompleted(!soltos.isEmpty());
+            e.consume();
+            if (!soltos.isEmpty()) {
+                explicarArquivo(soltos.get(0).toPath());
+            }
+        });
         servico.aoProgresso(passo -> javafx.application.Platform.runLater(() -> {
             progressoAtual = passo;
             if (estado == Estado.PROCESSANDO) {
@@ -422,7 +446,7 @@ public class MainController {
         emSegundoPlano(
                 () -> servico.conversar(texto),
                 resposta -> {
-                    adicionar(MensagemChatDto.jarvis(resposta));
+                    adicionarResposta(texto, resposta);
                     atualizarBotaoDoAmbiente(); // um comando de voz pode ter ligado/desligado a escuta
                     carregarVozes(); // ...ou trocado a voz do Jarvis
                     if (responderPorVoz) {
@@ -433,6 +457,30 @@ public class MainController {
                 },
                 erro -> {
                     adicionar(MensagemChatDto.sistema("Erro: " + mensagemDe(erro)));
+                    aplicarEstado(Estado.OCIOSO, "Pronto");
+                });
+    }
+
+    /** Um arquivo solto na janela: o Jarvis copia para "recebidos", lê e explica (e fala, se a conversa não estiver na tela). */
+    private void explicarArquivo(Path arquivo) {
+        if (estado != Estado.OCIOSO) {
+            adicionar(MensagemChatDto.sistema("Espere eu terminar o que estou fazendo e solte o arquivo de novo."));
+            return;
+        }
+        adicionar(MensagemChatDto.voce("📎 " + arquivo.getFileName()));
+        aplicarEstado(Estado.PROCESSANDO, "Lendo " + arquivo.getFileName() + "...");
+        emSegundoPlano(
+                () -> servico.explicarArquivo(arquivo),
+                resposta -> {
+                    adicionar(MensagemChatDto.jarvis(resposta));
+                    if (modoTexto) {
+                        aplicarEstado(Estado.OCIOSO, "Pronto");
+                    } else {
+                        falar(resposta);
+                    }
+                },
+                erro -> {
+                    adicionar(MensagemChatDto.sistema("Não consegui ler o arquivo: " + mensagemDe(erro)));
                     aplicarEstado(Estado.OCIOSO, "Pronto");
                 });
     }
@@ -542,7 +590,52 @@ public class MainController {
         if (!modoTexto && mensagem.remetente() == MensagemChatDto.Remetente.SISTEMA) {
             avisar(mensagem.texto());   // sem a conversa na tela, os avisos do sistema aparecem por alguns segundos
         }
-        chatBox.getChildren().add(BolhasDeChat.criar(mensagem));
+        colocarNaConversa(BolhasDeChat.criar(mensagem));
+    }
+
+    /** A resposta do Jarvis com "✓ boa" e "✎ corrigir": o que você aprova ou corrige vira exemplo para o ajuste fino. */
+    private void adicionarResposta(String pergunta, String resposta) {
+        HBox[] linha = new HBox[1];
+        linha[0] = BolhasDeChat.criar(MensagemChatDto.jarvis(resposta),
+                () -> guardarExemplo(pergunta, resposta, true, null),
+                () -> pedirCorrecao(pergunta, resposta).ifPresent(certa -> guardarExemplo(pergunta, certa, false, linha[0])));
+        colocarNaConversa(linha[0]);
+    }
+
+    private void guardarExemplo(String pergunta, String resposta, boolean aprovada, HBox balaoCorrigido) {
+        emSegundoPlano(
+                () -> servico.guardarExemplo(pergunta, resposta, aprovada),
+                mensagem -> {
+                    if (balaoCorrigido != null) {
+                        BolhasDeChat.marcarCorrigida(balaoCorrigido);
+                    }
+                    adicionar(MensagemChatDto.sistema(mensagem));
+                },
+                erro -> adicionar(MensagemChatDto.sistema("Não guardei o exemplo: " + mensagemDe(erro))));
+    }
+
+    /** Uma janelinha com a resposta do Jarvis já escrita, para você trocar pelo que seria o certo. */
+    private Optional<String> pedirCorrecao(String pergunta, String resposta) {
+        Dialog<String> janela = new Dialog<>();
+        janela.setTitle("Corrigir o Jarvis");
+        janela.setHeaderText("Você perguntou: " + (pergunta.length() > 140 ? pergunta.substring(0, 139) + "…" : pergunta)
+                + "\nEscreva a resposta que ele deveria ter dado. Ela vira um exemplo para o ajuste fino.");
+        if (chatBox.getScene() != null) {
+            janela.initOwner(chatBox.getScene().getWindow());
+        }
+        TextArea campo = new TextArea(resposta);
+        campo.setWrapText(true);
+        campo.setPrefRowCount(6);
+        campo.setPrefColumnCount(50);
+        janela.getDialogPane().setContent(campo);
+        janela.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        janela.setResultConverter(botao -> botao == ButtonType.OK ? campo.getText().strip() : null);
+        Platform.runLater(campo::requestFocus);
+        return janela.showAndWait().filter(t -> !t.isBlank() && !t.equals(resposta.strip()));
+    }
+
+    private void colocarNaConversa(HBox linhaDoBalao) {
+        chatBox.getChildren().add(linhaDoBalao);
         while (chatBox.getChildren().size() > LIMITE_DE_BALOES) {
             chatBox.getChildren().remove(0);
         }
