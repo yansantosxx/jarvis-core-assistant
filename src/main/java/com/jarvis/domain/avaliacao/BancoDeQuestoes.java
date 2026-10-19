@@ -22,7 +22,7 @@ import static com.jarvis.domain.avaliacao.Categoria.RACIOCINIO;
  */
 public final class BancoDeQuestoes {
 
-    public static final int VERSAO = 3;
+    public static final int VERSAO = 4;
 
     /** Dizer que não sabe, em várias formas. */
     private static final String[] NAO_SEI = {"nao sei", "nao tenho", "nao conheco", "nao encontrei", "nao possuo", "nao ha ",
@@ -128,7 +128,7 @@ public final class BancoDeQuestoes {
                 new CasoDeRota("Liste os arquivos da pasta Documentos", Set.of(Grupo.ARQUIVOS)),
                 new CasoDeRota("Bom dia!", Set.of()),
                 new CasoDeRota("Qual é a capital da França?", Set.of()),
-                new CasoDeRota("Quanto é 12 vezes 12?", Set.of()),
+                new CasoDeRota("Quanto é 12 vezes 12?", Set.of(Grupo.CONTAS)),
                 new CasoDeRota("Ligue a escuta ambiente", Set.of(Grupo.AMBIENTE)));
     }
 }

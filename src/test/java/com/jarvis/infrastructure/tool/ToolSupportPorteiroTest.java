@@ -17,13 +17,14 @@ class ToolSupportPorteiroTest {
     @BeforeEach
     void abrir() {
         TurnoDeConversa.reiniciar();
-        PorteiroDeConteudoExterno.novaMensagem();
+        PorteiroDeConteudoExterno.reiniciar();
+        PorteiroDeConteudoExterno.novaMensagem("pesquisa isso");
     }
 
     @AfterEach
     void fechar() {
         TurnoDeConversa.encerrar();
-        PorteiroDeConteudoExterno.encerrar();
+        PorteiroDeConteudoExterno.reiniciar();
     }
 
     @Test
@@ -41,7 +42,8 @@ class ToolSupportPorteiroTest {
         assertEquals(0, execucoes.get(), "a ação trancada não pode nem começar");
 
         // o usuário confirma numa mensagem nova
-        PorteiroDeConteudoExterno.novaMensagem();
+        PorteiroDeConteudoExterno.encerrar();
+        PorteiroDeConteudoExterno.novaMensagem("sim, pode");
         TurnoDeConversa.reiniciar();
         String liberada = ToolSupport.executar("executarComando", () -> {
             execucoes.incrementAndGet();

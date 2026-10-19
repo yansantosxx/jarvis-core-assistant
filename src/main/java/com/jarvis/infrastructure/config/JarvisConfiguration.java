@@ -94,6 +94,7 @@ import com.jarvis.infrastructure.tool.TenenteAmbienteTools;
 import com.jarvis.infrastructure.tool.TenenteAnaliseTools;
 import com.jarvis.infrastructure.tool.TenenteArquivosTools;
 import com.jarvis.infrastructure.tool.TenenteConhecimentoTools;
+import com.jarvis.infrastructure.tool.TenenteContasTools;
 import com.jarvis.infrastructure.tool.TenenteDemandasTools;
 import com.jarvis.infrastructure.tool.TenenteDocumentosTools;
 import com.jarvis.infrastructure.tool.TenenteFinancasTools;
@@ -129,6 +130,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -173,12 +176,27 @@ public class JarvisConfiguration {
                 : LeitorDePrompts::ler, clock, orcamento);
     }
 
-    /** O teste de inteligência: pergunta direto ao modelo aceso, sozinho e sem memória, com as instruções do Jarvis. */
+    /**
+     * O teste de inteligência: cada pergunta vai ao modelo aceso, sozinha e sem memória, com as instruções do Jarvis.
+     * Perguntas de texto e de conta recebem as ferramentas exatas (como no uso real); nenhuma outra ferramenta entra,
+     * para o teste nunca mexer na agenda, na memória ou nos arquivos.
+     */
     @Bean
-    Avaliador avaliador(ChatModel modelo, MontadorDePrompt montador, JarvisProperties propriedades, Clock clock) {
-        Respondedor respondedor = (instrucoes, pergunta) ->
-                modelo.chat(SystemMessage.from(instrucoes), UserMessage.from(pergunta))
-                        .aiMessage().text();
+    Avaliador avaliador(ChatModel modelo, MontadorDePrompt montador, JarvisProperties propriedades, Clock clock,
+                        TenenteTextoTools texto, TenenteContasTools contas) {
+        Map<Grupo, Object> seguras = new EnumMap<>(Grupo.class);
+        seguras.put(Grupo.TEXTO, texto);
+        seguras.put(Grupo.CONTAS, contas);
+        Respondedor respondedor = (instrucoes, pergunta) -> {
+            Set<Grupo> grupos = EnumSet.noneOf(Grupo.class);
+            grupos.addAll(new RoteadorDeIntencao(List::of).rotear(pergunta));
+            grupos.retainAll(seguras.keySet());
+            if (grupos.isEmpty()) {
+                return modelo.chat(SystemMessage.from(instrucoes), UserMessage.from(pergunta)).aiMessage().text();
+            }
+            FabricaDeGenerais soParaEsta = new FabricaDeGeneraisLangChain(modelo, MessageWindowChatMemory.withMaxMessages(10), seguras, null);
+            return soParaEsta.para(grupos).conversar(pergunta, montador.montar(grupos, new MontadorDePrompt.Contexto(null, null, null, null, null)));
+        };
         JarvisProperties.Cerebro c = propriedades.cerebro();
         return new Avaliador(respondedor,
                 () -> montador.montar(Set.of(), new MontadorDePrompt.Contexto(null, null, null, null, null)),
@@ -193,9 +211,9 @@ public class JarvisConfiguration {
                                         TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                                         TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
                                         TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web,
-                                        TenenteSandboxTools sandbox, TenenteTextoTools texto, PonteMcp ponte) {
+                                        TenenteSandboxTools sandbox, TenenteTextoTools texto, TenenteContasTools contas, PonteMcp ponte) {
         return new FabricaDeGeneraisLangChain(modelo, memoria,
-                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web, sandbox, texto),
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web, sandbox, texto, contas),
                 ponte::provedor);
     }
 
@@ -209,10 +227,10 @@ public class JarvisConfiguration {
                             TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
                             TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                             TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
-                            TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web, TenenteSandboxTools sandbox, TenenteTextoTools texto,
+                            TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web, TenenteSandboxTools sandbox, TenenteTextoTools texto, TenenteContasTools contas,
                             PonteMcp ponte, @Qualifier("jarvisExecutor") ExecutorService executor) {
         Map<Grupo, Object> ferramentas =
-                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web, sandbox, texto);
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web, sandbox, texto, contas);
         Map<Agente, FabricaDeGenerais> fabricas = new EnumMap<>(Agente.class);
         for (Agente agente : Agente.values()) {
             fabricas.put(agente, new FabricaDeGeneraisLangChain(modelo, MessageWindowChatMemory.withMaxMessages(8), ferramentas, ponte::provedor));
@@ -226,7 +244,7 @@ public class JarvisConfiguration {
                                                              TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
                                                              TenenteArquivosTools arquivos, TenenteFinancasTools financas,
                                                              TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web,
-                                                             TenenteSandboxTools sandbox, TenenteTextoTools texto) {
+                                                             TenenteSandboxTools sandbox, TenenteTextoTools texto, TenenteContasTools contas) {
         Map<Grupo, Object> ferramentas = new EnumMap<>(Grupo.class);
         ferramentas.put(Grupo.AGENDA, agenda);
         ferramentas.put(Grupo.DEMANDAS, demandas);
@@ -243,6 +261,7 @@ public class JarvisConfiguration {
         ferramentas.put(Grupo.WEB, web);
         ferramentas.put(Grupo.SANDBOX, sandbox);
         ferramentas.put(Grupo.TEXTO, texto);
+        ferramentas.put(Grupo.CONTAS, contas);
         return ferramentas;
     }
 

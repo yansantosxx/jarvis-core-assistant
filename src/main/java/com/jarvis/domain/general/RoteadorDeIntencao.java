@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 /**
  * Decide, SEM usar o modelo, de quais Tenentes uma mensagem precisa. Quem escolhe é uma pontuação
@@ -96,6 +97,12 @@ public class RoteadorDeIntencao {
                 mapa("inverta", 4, "inverter", 4, "inverte", 3, "invertido", 4, "invertida", 4, "soletre", 4, "soletrar", 4, "soletra", 4,
                         "palindromo", 4, "palindroma", 4, "letra", 2, "letras", 2, "alfabetica", 3, "alfabetico", 3, "silabas", 1),
                 mapa());
+        sinais(Grupo.CONTAS,
+                mapa("calcule", 4, "calcula", 4, "calcular", 4, "calculo", 3, "soma", 2, "some", 2, "somar", 2,
+                        "subtraia", 3, "multiplique", 3, "multiplica", 3, "divida", 3, "dividido", 3, "vezes", 3, "porcentagem", 4, "porcento", 4,
+                        "percentual", 4, "juros", 4, "juro", 4, "parcela", 3, "parcelas", 3, "financiamento", 3, "raiz", 3, "elevado", 3,
+                        "potencia", 3, "faltam", 3, "falta", 2, "datas", 2, "idade", 2, "rende", 2, "rendimento", 3, "taxa", 2),
+                mapa("calcul", 3));
         sinais(Grupo.FINANCAS,
                 mapa("financas", 4, "financeiro", 3, "dinheiro", 2, "saldo", 2, "fatura", 2, "salario", 3, "recebi", 2,
                         "paguei", 2, "comprei", 2, "reais", 2, "limite", 1, "mes", 1),
@@ -117,6 +124,8 @@ public class RoteadorDeIntencao {
                         "ambiente", 1),
                 mapa());
     }
+
+    private static final Pattern CONTA_ESCRITA = Pattern.compile("\\d\\s*(?:[-+*/x×÷^]|\\*\\*)\\s*\\(?\\d|\\d\\s*%|raiz\\s*\\(");
 
     private static final Set<Grupo> NADA = Collections.unmodifiableSet(EnumSet.noneOf(Grupo.class));
 
@@ -146,6 +155,9 @@ public class RoteadorDeIntencao {
         }
         List<String> palavras = Arrays.asList(normal.split(" "));
         Map<Grupo, Integer> pontos = pontuar(palavras);
+        if (CONTA_ESCRITA.matcher(mensagem).find()) {
+            pontos.merge(Grupo.CONTAS, 5, Integer::sum);   // "1250*12", "15% de 230", "2^10": tem conta no texto
+        }
 
         int melhor = pontos.values().stream().mapToInt(Integer::intValue).max().orElse(0);
         if (melhor == 0) {
@@ -203,6 +215,13 @@ public class RoteadorDeIntencao {
             if (externas.contains(palavra)) {
                 pontos.merge(Grupo.EXTERNO, 5, Integer::sum); // uma ponte que o usuário configurou para a palavra vence a pesquisa na web
             }
+        }
+        // "quantos dias faltam", "dia da semana": datas exatas
+        if ((palavras.contains("quantos") || palavras.contains("quantas")) && (palavras.contains("dias") || palavras.contains("semanas") || palavras.contains("meses"))) {
+            pontos.merge(Grupo.CONTAS, 4, Integer::sum);
+        }
+        if (palavras.contains("dia") && palavras.contains("semana") && (palavras.contains("cai") || palavras.contains("caiu") || palavras.contains("que"))) {
+            pontos.merge(Grupo.CONTAS, 4, Integer::sum);
         }
         // "escreva cachorro de trás para frente": inverter texto
         if (palavras.contains("tras") && palavras.contains("frente")) {

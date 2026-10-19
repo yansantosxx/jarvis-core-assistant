@@ -131,6 +131,16 @@ class RoteadorDeIntencaoTest {
     }
 
     @Test
+    void contasEDatasVaoParaAsContas() {
+        assertEquals(Set.of(Grupo.CONTAS), new RoteadorDeIntencao(List::of).rotear("quanto é 1250*12/7?"));
+        assertEquals(Set.of(Grupo.CONTAS), new RoteadorDeIntencao(List::of).rotear("calcula 15% de 230"));
+        assertEquals(Set.of(Grupo.CONTAS), new RoteadorDeIntencao(List::of).rotear("quantos dias faltam pro natal?"));
+        assertEquals(Set.of(Grupo.CONTAS), new RoteadorDeIntencao(List::of).rotear("em que dia da semana cai 25/12?"));
+        assertTrue(new RoteadorDeIntencao(List::of).rotear("10 mil a 1% ao mês de juros por 12 meses rende quanto").contains(Grupo.CONTAS));
+        assertFalse(new RoteadorDeIntencao(List::of).rotear("me conta uma piada").contains(Grupo.CONTAS));
+    }
+
+    @Test
     void pedidosDeInverterOuContarLetrasVaoParaOTexto() {
         assertEquals(Set.of(Grupo.TEXTO), rotear("Escreva a palavra \"cachorro\" de trás para frente."));
         assertEquals(Set.of(Grupo.TEXTO), rotear("inverta a palavra banana"));

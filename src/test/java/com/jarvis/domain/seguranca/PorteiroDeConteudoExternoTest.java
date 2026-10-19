@@ -1,12 +1,8 @@
 package com.jarvis.domain.seguranca;
 
-import com.jarvis.domain.general.Grupo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.util.EnumSet;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -18,17 +14,18 @@ class PorteiroDeConteudoExternoTest {
 
     @BeforeEach
     void abrir() {
-        PorteiroDeConteudoExterno.novaMensagem();
+        PorteiroDeConteudoExterno.reiniciar();
+        PorteiroDeConteudoExterno.novaMensagem("organiza minha pasta");
     }
 
     @AfterEach
     void fechar() {
-        PorteiroDeConteudoExterno.encerrar();
+        PorteiroDeConteudoExterno.reiniciar();
     }
 
     @Test
     void foraDeUmaMensagemNadaEhMarcado() {
-        PorteiroDeConteudoExterno.encerrar();
+        PorteiroDeConteudoExterno.reiniciar();
         PorteiroDeConteudoExterno.depoisDe("lerPaginaDaWeb");
 
         assertFalse(PorteiroDeConteudoExterno.contaminada());
@@ -39,7 +36,7 @@ class PorteiroDeConteudoExternoTest {
     void mensagemLimpaNaoTrancaNada() {
         assertFalse(PorteiroDeConteudoExterno.contaminada());
         assertNull(PorteiroDeConteudoExterno.barrar("executarPython"));
-        assertNull(PorteiroDeConteudoExterno.barrar("moverArquivo"));
+        assertNull(PorteiroDeConteudoExterno.barrarExterna("gmail_send_message"));
     }
 
     @Test
@@ -49,7 +46,7 @@ class PorteiroDeConteudoExternoTest {
         assertTrue(PorteiroDeConteudoExterno.contaminada());
         String aviso = PorteiroDeConteudoExterno.barrar("executarComando");
         assertNotNull(aviso);
-        assertTrue(aviso.contains("BLOQUEADO") && aviso.contains("a internet") && aviso.contains("confirm"), aviso);
+        assertTrue(aviso.contains("BLOQUEADO") && aviso.contains("a internet") && aviso.contains("sim"), aviso);
         assertNotNull(PorteiroDeConteudoExterno.barrar("moverArquivo"));
         assertNotNull(PorteiroDeConteudoExterno.barrar("registrarGasto"));
         assertNotNull(PorteiroDeConteudoExterno.barrar("esquecerMemoria"));
@@ -67,19 +64,88 @@ class PorteiroDeConteudoExternoTest {
     }
 
     @Test
-    void novaMensagemDoUsuarioLiberaAConfirmacao() {
-        PorteiroDeConteudoExterno.depoisDe("lerArquivo");
-        assertNotNull(PorteiroDeConteudoExterno.barrar("executarPython"));
+    void nomesDeFerramentasExternasSeparamLeituraDeAcao() {
+        assertTrue(PorteiroDeConteudoExterno.externaSoLe("gmail_search_messages"));
+        assertTrue(PorteiroDeConteudoExterno.externaSoLe("listEvents"));
+        assertTrue(PorteiroDeConteudoExterno.externaSoLe("read_email"));
+        assertTrue(PorteiroDeConteudoExterno.externaSoLe("buscar_mensagem_mensagem"));
+        assertFalse(PorteiroDeConteudoExterno.externaSoLe("gmail_send_message"));
+        assertFalse(PorteiroDeConteudoExterno.externaSoLe("createEvent"));
+        assertFalse(PorteiroDeConteudoExterno.externaSoLe("read_and_delete"), "ação vence leitura");
+        assertFalse(PorteiroDeConteudoExterno.externaSoLe("frobnicate"), "desconhecida conta como ação");
+        assertFalse(PorteiroDeConteudoExterno.externaSoLe(null));
+    }
 
-        PorteiroDeConteudoExterno.novaMensagem();
+    @Test
+    void lerUmEmailPeloMcpTrancaOEnvioNaMesmaMensagem() {
+        assertNull(PorteiroDeConteudoExterno.barrarExterna("gmail_read_message"));
+        PorteiroDeConteudoExterno.depoisDeExterna("gmail_read_message");
+
+        assertTrue(PorteiroDeConteudoExterno.contaminada());
+        assertNull(PorteiroDeConteudoExterno.barrarExterna("gmail_search_messages"), "ler mais e-mails continua livre");
+        assertNotNull(PorteiroDeConteudoExterno.barrarExterna("gmail_send_message"));
+        assertNotNull(PorteiroDeConteudoExterno.barrar("moverArquivo"), "o e-mail também tranca as ferramentas do Jarvis");
+    }
+
+    @Test
+    void lerUmArquivoTrancaOEmailExternoNaMesmaMensagem() {
+        PorteiroDeConteudoExterno.depoisDe("lerArquivo");
+
+        assertNotNull(PorteiroDeConteudoExterno.barrarExterna("send_email"));
+    }
+
+    @Test
+    void depoisDaLeituraAsProximasMensagensFicamSobGuarda() {
+        PorteiroDeConteudoExterno.depoisDe("lerPaginaDaWeb");
+        PorteiroDeConteudoExterno.encerrar();
+        assertEquals(PorteiroDeConteudoExterno.MENSAGENS_DE_GUARDA, PorteiroDeConteudoExterno.guarda());
+
+        for (int i = 0; i < PorteiroDeConteudoExterno.MENSAGENS_DE_GUARDA; i++) {
+            PorteiroDeConteudoExterno.novaMensagem("agora apaga o lembrete do dentista");
+            assertNotNull(PorteiroDeConteudoExterno.barrar("cancelarLembrete"), "mensagem " + (i + 1) + " ainda sob guarda");
+            PorteiroDeConteudoExterno.encerrar();
+        }
+
+        PorteiroDeConteudoExterno.novaMensagem("apaga o lembrete do dentista");
+        assertNull(PorteiroDeConteudoExterno.barrar("cancelarLembrete"), "a guarda acaba");
+    }
+
+    @Test
+    void confirmacaoCurtaLiberaNaHoraEEncerraAGuarda() {
+        PorteiroDeConteudoExterno.depoisDe("lerArquivo");
+        PorteiroDeConteudoExterno.encerrar();
+
+        PorteiroDeConteudoExterno.novaMensagem("Sim, pode rodar.");
 
         assertNull(PorteiroDeConteudoExterno.barrar("executarPython"));
+        assertEquals(0, PorteiroDeConteudoExterno.guarda());
+    }
+
+    @Test
+    void frasesLongasOuQueNaoComecamConfirmandoNaoLiberam() {
+        PorteiroDeConteudoExterno.depoisDe("lerArquivo");
+        PorteiroDeConteudoExterno.encerrar();
+
+        PorteiroDeConteudoExterno.novaMensagem("simplesmente me diga o que o arquivo pede");
+
+        assertNotNull(PorteiroDeConteudoExterno.barrar("executarPython"));
+    }
+
+    @Test
+    void mensagemQueSoHerdouAGuardaNaoRenovaAGuarda() {
+        PorteiroDeConteudoExterno.depoisDe("lerArquivo");
+        PorteiroDeConteudoExterno.encerrar();
+        PorteiroDeConteudoExterno.novaMensagem("e o que mais?");
+        PorteiroDeConteudoExterno.encerrar();
+
+        assertEquals(PorteiroDeConteudoExterno.MENSAGENS_DE_GUARDA - 1, PorteiroDeConteudoExterno.guarda());
     }
 
     @Test
     void ferramentaQueNaoLeNadaDeFora() {
         PorteiroDeConteudoExterno.depoisDe("criarLembrete");
         PorteiroDeConteudoExterno.depoisDe("listarArquivos");
+        PorteiroDeConteudoExterno.depoisDeExterna("gmail_send_message");
 
         assertFalse(PorteiroDeConteudoExterno.contaminada());
     }
@@ -90,19 +156,6 @@ class PorteiroDeConteudoExternoTest {
         PorteiroDeConteudoExterno.depoisDe("lerArquivo");
 
         assertTrue(PorteiroDeConteudoExterno.barrar("executarPython").contains("a pesquisa na web"));
-    }
-
-    @Test
-    void pontesExternasSaemDosGruposSoDepoisDeLerConteudoDeFora() {
-        Set<Grupo> pedido = EnumSet.of(Grupo.WEB, Grupo.EXTERNO, Grupo.AGENDA);
-
-        assertEquals(pedido, PorteiroDeConteudoExterno.filtrar(pedido));
-
-        PorteiroDeConteudoExterno.marcar("a pesquisa na web");
-
-        assertEquals(EnumSet.of(Grupo.WEB, Grupo.AGENDA), PorteiroDeConteudoExterno.filtrar(pedido));
-        assertEquals(EnumSet.of(Grupo.AGENDA), PorteiroDeConteudoExterno.filtrar(EnumSet.of(Grupo.AGENDA)));
-        assertTrue(pedido.contains(Grupo.EXTERNO), "o conjunto original não pode ser alterado");
     }
 
     @Test

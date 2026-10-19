@@ -3,6 +3,7 @@ package com.jarvis.infrastructure.general;
 import com.jarvis.domain.general.FabricaDeGenerais;
 import com.jarvis.domain.general.GeneralJarvis;
 import com.jarvis.domain.general.Grupo;
+import com.jarvis.infrastructure.mcp.PorteiroMcp;
 import dev.langchain4j.memory.ChatMemory;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.service.AiServices;
@@ -64,7 +65,8 @@ public class FabricaDeGeneraisLangChain implements FabricaDeGenerais {
                 .toolExecutionErrorHandler(ToolExecutionErrorHandler.sendExceptionMessageToLlm());
         List<Object> beans = ferramentasDe(grupos);
         if (grupos.contains(Grupo.EXTERNO)) {
-            construtor.toolProvider(externas.get());
+            // cada ferramenta externa passa pelo porteiro: leitura contamina a mensagem, ação numa mensagem contaminada é barrada
+            construtor.toolProvider(PorteiroMcp.embrulhar(externas.get()));
         }
         if (!beans.isEmpty()) {
             construtor.tools(beans.toArray());

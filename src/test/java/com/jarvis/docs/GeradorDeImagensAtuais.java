@@ -1,7 +1,7 @@
 package com.jarvis.docs;
 
-import com.jarvis.application.ui.plasma.PlasmaEngine.Modo;
 import com.jarvis.application.ui.plasma.PersonagemVivo;
+import com.jarvis.application.ui.plasma.PlasmaEngine.Modo;
 
 import java.awt.Color;
 import java.awt.Font;

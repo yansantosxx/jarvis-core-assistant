@@ -185,7 +185,8 @@ public class Avaliador {
         t.append('\n').append(veredito(r, anterior)).append('\n');
         t.append("Como ler: a nota é a média ponderada das seis áreas (raciocínio 25, instruções 20, honestidade 20, conhecimento 15, ")
                 .append("português 10, contexto 10). São ").append(r.total()).append(" perguntas fixas corrigidas por regra, sem opinião; o intervalo mostra a ")
-                .append("incerteza do acerto simples. Isso mede se o Jarvis resolve este tipo de tarefa, não inteligência em geral. ")
+                .append("incerteza do acerto simples. Perguntas de texto e de conta usam as ferramentas exatas, como no uso real. ")
+                .append("Isso mede se o Jarvis resolve este tipo de tarefa, não inteligência em geral. ")
                 .append("Para saber se um treino ajudou, rode o teste antes e depois com o mesmo modelo.\n");
         return t.toString();
     }
