@@ -130,6 +130,14 @@ class RoteadorDeIntencaoTest {
     }
 
     @Test
+    void pedidosDeRodarCodigoVaoParaASandbox() {
+        assertEquals(Set.of(Grupo.SANDBOX), rotear("roda um python que soma de 1 a 100"));
+        assertEquals(Set.of(Grupo.SANDBOX), rotear("executa esse script na sandbox"));
+        assertEquals(Set.of(Grupo.SANDBOX), rotear("você consegue rodar código?"));
+        assertTrue(rotear("qual é o clima de hoje").isEmpty() || !rotear("qual é o clima de hoje").contains(Grupo.SANDBOX));
+    }
+
+    @Test
     void lembretesHabitosArquivosEFinancasTemSeusTenentes() {
         assertEquals(Set.of(Grupo.LEMBRETES), rotear("me lembra de tomar o remédio às 15h"));
         assertEquals(Set.of(Grupo.LEMBRETES), rotear("cancela o LEM-002"));

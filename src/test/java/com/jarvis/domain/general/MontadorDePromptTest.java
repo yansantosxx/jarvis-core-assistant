@@ -91,7 +91,7 @@ class MontadorDePromptTest {
                 new MontadorDePrompt.Contexto(null, null, null, null, null, "- agenda: 6 pedidos, costuma ser entre 8h e 11h"));
         String sem = montador(10_000).montar(Set.of(Grupo.LEMBRETES), contexto(null, null, null, null, null));
 
-        assertTrue(com.contains("Hábitos observados") && com.contains("agenda: 6 pedidos"), com);
-        assertFalse(sem.contains("Hábitos observados"), sem);
+        assertTrue(com.contains("Hábitos comprovados") && com.contains("agenda: 6 pedidos"), com);
+        assertFalse(sem.contains("Hábitos comprovados"), sem);
     }
 }

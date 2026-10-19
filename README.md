@@ -16,7 +16,7 @@ O padrão é **100% gratuito e local**: cérebro no Ollama (`qwen3:8b`), ouvido 
 | Interface | Sem prompt (clique para falar), movimento leve, orientação mínima; o prompt volta no menu. Sem buraco negro. |
 | Agentes | Pesquisa, Casa e Agenda, Memória e Pessoas, com Coordenador. Prontos para ganhar mais agentes. |
 | Treino | Coleta local de exemplos que você aprova ou corrige e scripts de QLoRA (`treino/`). |
-| Verificação | **600 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
+| Verificação | **617 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
 
 ![Arquitetura do Jarvis](docs/imagens/arquitetura.png)
 
@@ -92,7 +92,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 19 | Ajuste fino local: coleta de exemplos aprovados e scripts de QLoRA | Coleta testada; `treinar.py` nunca executado |
 | 18 | Identificação de quem fala (dono, pessoas apresentadas, desconhecidos) também no botão Falar | Concluída (só com vozes sintéticas) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **600 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **617 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -488,8 +488,20 @@ O registro fica em `data/privado/aprendizado.log` (só o tipo e o momento de cad
 
 - *"Me lembra de tomar o remédio às 15h30 todo dia"*, *"me avisa em 20 minutos"*, *"adia o LEM-002 em 1 hora"*, *"cancela o LEM-001"*. Repetições: diária, dias úteis, semanal, mensal.
 - O aviso aparece no chat e, se o Jarvis estiver livre, ele fala. **Só avisa enquanto o Jarvis está aberto.** Se estava fechado na hora, ele avisa ao abrir, marcado como "atrasado".
-- Hábitos: o Jarvis só **conta** (assunto × dia da semana × hora, sem guardar o texto e sem IA). Com 5 ou mais pedidos do mesmo assunto ele passa a perceber padrões ("agenda: costuma ser entre 7h e 10h, mais em dias úteis"). Pergunte *"quais são os meus hábitos?"*.
+- Hábitos: o Jarvis só **conta** (assunto × dia da semana × hora, sem guardar o texto e sem IA). Só com bastante repetição (veja abaixo) ele passa a perceber padrões ("agenda: 15 pedidos em 15 dias diferentes, quase sempre entre 7h e 10h, mais em dias úteis"). Pergunte *"quais são os meus hábitos?"*.
 - Arquivos: `data/privado/lembretes.json` e `habitos.json` (entram no backup).
+
+**Hábito só com muita certeza.** O Jarvis anota quando e sobre o quê você fala (só números e datas, nunca a frase), mas só chama de hábito o que tem mínimo de 12 pedidos do mesmo assunto, em 6 dias diferentes, ao longo de 14 dias ou mais, ainda recente, com 70% dos pedidos na mesma faixa de 3 horas e 85% no mesmo tipo de dia. Um dia de muita conversa não vira hábito. Até lá ele diz que ainda não tem certeza. Dados antigos sem datas só voltam a valer com pedidos novos.
+
+## Sandbox (Tenente Sandbox)
+
+O Jarvis roda código de verdade, mas numa caixa que não toca no seu computador. Cada execução é um contêiner Docker novo, apagado no fim: **sem internet**, sistema de arquivos só de leitura, sem nenhuma capacidade extra do Linux, 256 MB de memória, 64 processos, 30 s de limite, e **só a pasta `data/sandbox`** montada. O código vai pela entrada padrão e o comando é montado sem shell, então nada do que o modelo escreve vira comando do seu Windows.
+
+Ferramentas: rodar Python, rodar um comando `sh`, rodar um `.py`/`.sh` da pasta, escrever, ler e listar arquivos da pasta, e dizer se está pronta. Diga, por exemplo, "roda um python que soma de 1 a 100" ou "escreve o texto do anúncio num arquivo".
+
+**Para ligar (uma vez):** instale o Docker Desktop, abra-o e rode `docker pull python:3.12-slim`. Se o Docker estiver fechado ou a imagem faltar, o Jarvis diz isso e o passo exato, sem fingir que rodou. Configuração em `jarvis.sandbox.*` (`JARVIS_SANDBOX_ATIVA`, `_SEGUNDOS`, `_MEMORIA`, `_REDE`). Ligar a rede (`JARVIS_SANDBOX_REDE=true`) deixa o código baixar coisas; fica desligada por padrão.
+
+**O que a sandbox não faz:** publicar anúncio em OLX, Mercado Livre ou qualquer site, usar suas contas ou senhas, mexer em arquivos fora da pasta. Para anúncios, o Jarvis escreve o texto pronto e você publica. **Não testado:** a execução real com o Docker (o ambiente de desenvolvimento não tem Docker em funcionamento); os testes cobrem o comando montado, as travas, os limites e as mensagens de erro com um Docker de mentira.
 
 ## Arquivos (Tenente Arquivos)
 

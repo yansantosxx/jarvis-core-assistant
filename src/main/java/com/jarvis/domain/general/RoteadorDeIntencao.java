@@ -86,6 +86,11 @@ public class RoteadorDeIntencao {
                 mapa("pasta", 3, "pastas", 3, "subpasta", 3, "organize", 3, "organiza", 3, "organizar", 3, "mova", 3, "mover", 3,
                         "move", 2, "renomeie", 3, "renomear", 3, "arquivo", 2, "arquivos", 2, "downloads", 3, "baixados", 2),
                 mapa());
+        sinais(Grupo.SANDBOX,
+                mapa("sandbox", 5, "python", 4, "script", 3, "scripts", 3, "executa", 2, "execute", 3, "executar", 3, "rode", 3,
+                        "rodar", 3, "roda", 2, "compila", 2, "compile", 2, "docker", 4, "terminal", 3, "codigo", 2,
+                        "programa", 1, "algoritmo", 2, "bash", 3),
+                mapa());
         sinais(Grupo.FINANCAS,
                 mapa("financas", 4, "financeiro", 3, "dinheiro", 2, "saldo", 2, "fatura", 2, "salario", 3, "recebi", 2,
                         "paguei", 2, "comprei", 2, "reais", 2, "limite", 1, "mes", 1),

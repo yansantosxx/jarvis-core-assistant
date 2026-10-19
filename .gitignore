@@ -16,6 +16,7 @@ jarvis-ambiente-*.wav
 /tools/
 data/privado/
 data/temporarios/
+data/sandbox/
 treino/dados/
 treino/saida/
 

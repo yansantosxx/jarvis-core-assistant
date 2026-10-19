@@ -46,6 +46,7 @@ import com.jarvis.infrastructure.tool.TenenteArquivosTools;
 import com.jarvis.infrastructure.tool.TenenteAnaliseTools;
 import com.jarvis.infrastructure.tool.TenenteDocumentosTools;
 import com.jarvis.infrastructure.tool.TenenteFinancasTools;
+import com.jarvis.infrastructure.tool.TenenteSandboxTools;
 import com.jarvis.infrastructure.tool.TenenteWebTools;
 import com.jarvis.infrastructure.tool.TenenteLembretesTools;
 import com.jarvis.domain.ambiente.ComandoPorVoz;
@@ -175,9 +176,9 @@ public class JarvisConfiguration {
                                         TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                                         TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
                                         TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web,
-                                        PonteMcp ponte) {
+                                        TenenteSandboxTools sandbox, PonteMcp ponte) {
         return new FabricaDeGeneraisLangChain(modelo, memoria,
-                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web),
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web, sandbox),
                 ponte::provedor);
     }
 
@@ -191,10 +192,10 @@ public class JarvisConfiguration {
                             TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
                             TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                             TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
-                            TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web,
+                            TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web, TenenteSandboxTools sandbox,
                             PonteMcp ponte, @Qualifier("jarvisExecutor") ExecutorService executor) {
         Map<Grupo, Object> ferramentas =
-                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web);
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web, sandbox);
         Map<Agente, FabricaDeGenerais> fabricas = new EnumMap<>(Agente.class);
         for (Agente agente : Agente.values()) {
             fabricas.put(agente, new FabricaDeGeneraisLangChain(modelo, MessageWindowChatMemory.withMaxMessages(8), ferramentas, ponte::provedor));
@@ -207,7 +208,8 @@ public class JarvisConfiguration {
                                                              TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                                                              TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
                                                              TenenteArquivosTools arquivos, TenenteFinancasTools financas,
-                                                             TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web) {
+                                                             TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web,
+                                                             TenenteSandboxTools sandbox) {
         Map<Grupo, Object> ferramentas = new EnumMap<>(Grupo.class);
         ferramentas.put(Grupo.AGENDA, agenda);
         ferramentas.put(Grupo.DEMANDAS, demandas);
@@ -222,6 +224,7 @@ public class JarvisConfiguration {
         ferramentas.put(Grupo.DOCUMENTOS, documentos);
         ferramentas.put(Grupo.ANALISE, analise);
         ferramentas.put(Grupo.WEB, web);
+        ferramentas.put(Grupo.SANDBOX, sandbox);
         return ferramentas;
     }
 
@@ -303,6 +306,13 @@ public class JarvisConfiguration {
     com.jarvis.domain.documento.Proposta.Parte emissorDosDocumentos(JarvisProperties propriedades) {
         JarvisProperties.Documentos.Emissor e = propriedades.documentos().emissor();
         return new com.jarvis.domain.documento.Proposta.Parte(e.nome(), e.documento(), e.contato(), e.endereco());
+    }
+
+    @Bean
+    com.jarvis.infrastructure.sandbox.ServicoDeSandbox servicoDeSandbox(JarvisProperties propriedades) {
+        JarvisProperties.Sandbox s = propriedades.sandbox();
+        return new com.jarvis.infrastructure.sandbox.ServicoDeSandbox(Path.of(s.pasta()), s.imagem(), s.segundos(), s.memoria(), s.rede(), s.ativa(),
+                com.jarvis.infrastructure.sandbox.ExecutorDeProcesso.padrao(com.jarvis.infrastructure.sandbox.ServicoDeSandbox.MAXIMO_DE_SAIDA * 2));
     }
 
     @Bean

@@ -82,10 +82,12 @@ public class TenenteLembretesTools {
         return executar("consultarHabitos", () -> {
             String resumo = habitos.resumo();
             if (resumo.isEmpty()) {
-                return "Ainda não tenho pedidos suficientes para ver padrões (" + habitos.totalDePedidos() + " até agora; preciso de "
-                        + HabitosDeUso.AMOSTRAS_MINIMAS + " sobre o mesmo assunto).";
+                return "Ainda não tenho certeza de nenhum hábito seu (" + habitos.totalDePedidos() + " pedidos anotados até agora). "
+                        + "Só chamo de hábito o que se repete: no mínimo " + HabitosDeUso.AMOSTRAS_MINIMAS + " pedidos do mesmo assunto, em "
+                        + HabitosDeUso.DIAS_DISTINTOS_MINIMOS + " dias diferentes, ao longo de " + HabitosDeUso.HISTORICO_MINIMO_EM_DIAS
+                        + " dias ou mais. Continuo anotando e aviso quando houver. Não invente hábito.";
             }
-            return "Padrões observados (sobre " + habitos.totalDePedidos() + " pedidos):\n" + resumo;
+            return "Hábitos confirmados (sobre " + habitos.totalDePedidos() + " pedidos anotados):\n" + resumo;
         });
     }
 

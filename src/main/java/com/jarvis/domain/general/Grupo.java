@@ -21,6 +21,8 @@ public enum Grupo {
     ANALISE("analise"),
     /** Pesquisa na internet e leitura de páginas. */
     WEB("web"),
+    /** Executa código de verdade numa caixa isolada (Docker): sem rede, só a própria pasta. */
+    SANDBOX("sandbox"),
     /** Ferramentas de servidores MCP externos (e-mail, calendário, web...), só as configuradas pelo usuário. */
     EXTERNO("externo");
 

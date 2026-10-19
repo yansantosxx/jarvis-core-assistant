@@ -62,6 +62,13 @@ jarvis:
     arquivo: data/privado/habitos.json     # contagem simples de assunto por hora/dia, sem IA
   arquivos:
     pasta: ${JARVIS_ARQUIVOS_PASTA:arquivos}   # o Jarvis so enxerga esta pasta; nao apaga nada
+  sandbox:                                       # caixa isolada (Docker) onde o Jarvis roda codigo de verdade
+    ativa: ${JARVIS_SANDBOX_ATIVA:true}
+    pasta: ${JARVIS_SANDBOX_PASTA:data/sandbox}  # unica pasta que o codigo enxerga
+    imagem: ${JARVIS_SANDBOX_IMAGEM:python:3.12-slim}
+    segundos: ${JARVIS_SANDBOX_SEGUNDOS:30}
+    memoria: ${JARVIS_SANDBOX_MEMORIA:256m}
+    rede: ${JARVIS_SANDBOX_REDE:false}           # sem rede por padrao; ligar so se voce quiser que o codigo baixe coisas
   financas:
     arquivo: data/privado/financas.json
   # Registro do que o Jarvis aprende (so tipo e momento; alimenta a analise "quanto voce aprendeu")

@@ -354,9 +354,10 @@ public class JarvisApplicationService {
             - Documentos: montar orçamento e proposta em PDF.
             - Pesquisa na web: buscar, ler páginas e trazer o dado com a fonte.
             - Arquivos: listar, ler, buscar e organizar a pasta do Jarvis.
+            - Sandbox: rodar código Python ou comandos numa caixa isolada (Docker, sem internet) e te mostrar a saída real; escrever arquivos nela.
             - GitHub: criar repositório. Demandas: listar e mudar status.
             - Escuta ambiente, voz e teste de inteligência.
-            Não faço: vender, comprar, pagar, mexer em banco ou apagar arquivos. Quando você me contar um objetivo, eu pesquiso como se faz, anoto a meta e marco o primeiro passo.""";
+            Não faço: vender, comprar, pagar, publicar anúncio em site, mexer em banco ou apagar arquivos. Quando você me contar um objetivo, eu pesquiso como se faz, anoto a meta e marco o primeiro passo.""";
 
     /** A voz foi reconhecida com o nome do próprio dono (ex.: ficou gravada como "Ian" por engano): é ele, não uma visita. */
     private boolean ehONomeDoDono(Optional<String> nome) {

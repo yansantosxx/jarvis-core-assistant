@@ -31,6 +31,7 @@ public record JarvisProperties(
         @DefaultValue Lembretes lembretes,
         @DefaultValue Habitos habitos,
         @DefaultValue Arquivos arquivos,
+        @DefaultValue Sandbox sandbox,
         @DefaultValue Financas financas,
         @DefaultValue Documentos documentos,
         @DefaultValue Aprendizado aprendizado,
@@ -57,6 +58,18 @@ public record JarvisProperties(
 
     /** Pasta onde o Jarvis pode ler, buscar e organizar arquivos. Nada fora dela é tocado. */
     public record Arquivos(@DefaultValue("arquivos") String pasta) {
+    }
+
+    /**
+     * Caixa isolada onde o Jarvis roda código de verdade (Docker): sem rede, sem acesso ao resto do computador, só a pasta
+     * {@code pasta}, com limite de memória, processos e tempo.
+     */
+    public record Sandbox(@DefaultValue("true") boolean ativa,
+                          @DefaultValue("data/sandbox") String pasta,
+                          @DefaultValue("python:3.12-slim") String imagem,
+                          @DefaultValue("30") int segundos,
+                          @DefaultValue("256m") String memoria,
+                          @DefaultValue("false") boolean rede) {
     }
 
     /** Onde o Jarvis anota quando aprende algo (só o tipo e o momento, nunca o conteúdo). */
