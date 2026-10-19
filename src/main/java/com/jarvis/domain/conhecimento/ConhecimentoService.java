@@ -38,6 +38,7 @@ public class ConhecimentoService {
 
     public static final String PREFIXO_ARQUIVO = "arquivo:";
     public static final String PREFIXO_NOTA = "nota:";
+    public static final String PREFIXO_WEB = "web:";
 
     private static final double PESO_SEMANTICO = 0.7;
     /** Nota mínima da mistura semântica + lexical. */
@@ -95,6 +96,20 @@ public class ConhecimentoService {
         indexar(fonte, corpo, new Circuito());
         aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.NOTA);
         return listarFontes().stream().filter(f -> f.nome().equals(fonte)).findFirst().orElseThrow();
+    }
+
+    /**
+     * Guarda o conteúdo de uma fonte pública da internet (ex.: notícias de um feed), substituindo a
+     * versão anterior. Não passa pelo limite das notas porque vem de fora, não do usuário.
+     *
+     * @return {@code true} se mudou, {@code false} se o conteúdo era igual ao já indexado
+     */
+    public synchronized boolean atualizarFonteExterna(String nome, String texto) {
+        String limpo = nome == null ? "" : nome.strip();
+        if (limpo.isEmpty() || texto == null || texto.isBlank()) {
+            throw new RegraDeNegocioException("Uma fonte pública precisa de nome e de texto.");
+        }
+        return indexar(PREFIXO_WEB + limpo, texto.strip(), new Circuito());
     }
 
     /**

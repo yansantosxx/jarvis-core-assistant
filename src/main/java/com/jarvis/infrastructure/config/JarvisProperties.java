@@ -1,5 +1,6 @@
 package com.jarvis.infrastructure.config;
 
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
@@ -34,6 +35,7 @@ public record JarvisProperties(
         @DefaultValue Documentos documentos,
         @DefaultValue Aprendizado aprendizado,
         @DefaultValue Web web,
+        @DefaultValue FontesPublicas fontesPublicas,
         @DefaultValue Mcp mcp,
         @DefaultValue Privacidade privacidade) {
 
@@ -102,6 +104,16 @@ public record JarvisProperties(
             @DefaultValue("14") int manter,
             @DefaultValue("true") boolean aoFechar,
             @DefaultValue("24") int idadeMaximaHoras) {
+    }
+
+    /**
+     * Fontes públicas de notícias (feeds RSS/Atom, sem chave) lidas de tempos em tempos e indexadas
+     * na base de conhecimento. {@code feeds} no formato "nome|endereço"; vazio usa a lista padrão.
+     */
+    public record FontesPublicas(
+            @DefaultValue("true") boolean ativo,
+            @DefaultValue("360") int intervaloMinutos,
+            @DefaultValue List<String> feeds) {
     }
 
     /** Caderno do que o Jarvis não conseguiu fazer. */

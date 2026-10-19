@@ -221,6 +221,26 @@ public class JarvisConfiguration {
     }
 
     @Bean
+    com.jarvis.infrastructure.conhecimento.AtualizadorDeFontesPublicas atualizadorDeFontesPublicas(
+            com.jarvis.domain.conhecimento.ConhecimentoService conhecimento, JarvisProperties propriedades,
+            @Qualifier("jarvisExecutor") ExecutorService executor) {
+        JarvisProperties.FontesPublicas f = propriedades.fontesPublicas();
+        var feeds = com.jarvis.infrastructure.conhecimento.AtualizadorDeFontesPublicas.deTextos(f.feeds());
+        if (feeds.isEmpty()) {
+            feeds = com.jarvis.infrastructure.conhecimento.AtualizadorDeFontesPublicas.padrao();
+        }
+        // modo privado: nada de ir buscar coisa na internet por conta própria
+        boolean ativo = f.ativo() && !propriedades.privacidade().somenteLocal() && propriedades.web().ativa();
+        return new com.jarvis.infrastructure.conhecimento.AtualizadorDeFontesPublicas(conhecimento,
+                com.jarvis.infrastructure.web.ServicoDeWeb.baixadorPadrao(), feeds, ativo, executor);
+    }
+
+    @Bean
+    ApplicationRunner fontesPublicasAoAbrir(com.jarvis.infrastructure.conhecimento.AtualizadorDeFontesPublicas atualizador) {
+        return argumentos -> atualizador.aoAbrir();
+    }
+
+    @Bean
     LembreteRepository lembreteRepository(ObjectMapper mapper, JarvisProperties propriedades) {
         return new JsonLembreteRepository(mapper, Path.of(propriedades.lembretes().arquivo()));
     }

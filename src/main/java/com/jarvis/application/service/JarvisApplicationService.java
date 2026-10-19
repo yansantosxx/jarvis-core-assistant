@@ -193,7 +193,8 @@ public class JarvisApplicationService {
         }
         String anotado = anotarAutomaticamente(pergunta, quem);
         Previa previa = pesquisaPrevia(pergunta);
-        String paraOModelo = pergunta + notaParaOModelo(quem, nomeConhecido, anotado) + previa.instrucao();
+        String paraOModelo = pergunta + notaParaOModelo(quem, nomeConhecido, anotado) + previa.instrucao()
+                + com.jarvis.domain.general.AssuntoDelicado.instrucaoPara(com.jarvis.domain.general.AssuntoDelicado.classificar(pergunta));
         com.jarvis.domain.general.TurnoDeConversa.reiniciar();
         try {
             // 1) quais Tenentes esta mensagem pede (sem modelo); 2) só o contexto que eles usam; 3) um General equipado só com eles
@@ -442,8 +443,10 @@ public class JarvisApplicationService {
         try {
             int total = exemplos.guardar(turno.pergunta(), certa.orElse(turno.resposta()), turno.grupos(), aprova ? "boa" : "corrigida");
             aprendizado.ocorreu(aprova ? com.jarvis.domain.aprendizado.Evento.EXEMPLO_APROVADO : com.jarvis.domain.aprendizado.Evento.EXEMPLO_CORRIGIDO);
-            return Optional.of("Guardei como exemplo " + (aprova ? "a resposta" : "a sua correção") + ", só neste computador. Já são " + total
-                    + (total == 1 ? " exemplo" : " exemplos") + " (para um ajuste fino, o ideal são de 200 a 500 bons).");
+            boolean delicado = com.jarvis.domain.general.AssuntoDelicado.classificar(turno.pergunta()) != com.jarvis.domain.general.AssuntoDelicado.Nivel.COMUM;
+            return Optional.of("Guardei como exemplo " + (aprova ? "a resposta" : "a sua correção") + ", só neste computador"
+                    + (delicado ? ", no arquivo à parte de assuntos delicados" : "") + ". Já são " + total
+                    + (total == 1 ? " exemplo" : " exemplos") + (delicado ? "." : " (para um ajuste fino, o ideal são de 200 a 500 bons)."));
         } catch (RuntimeException e) {
             return Optional.of("Não consegui guardar o exemplo: " + e.getMessage());
         }

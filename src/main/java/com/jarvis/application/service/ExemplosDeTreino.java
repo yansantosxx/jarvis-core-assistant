@@ -1,6 +1,7 @@
 package com.jarvis.application.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jarvis.domain.general.AssuntoDelicado;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -26,10 +27,13 @@ public class ExemplosDeTreino {
     private static final int MAXIMO_DE_CARACTERES = 4000;
 
     private final Path arquivo;
+    private final Path arquivoDelicado;
     private final ObjectMapper json = new ObjectMapper();
 
     public ExemplosDeTreino(@Value("${jarvis.treino.arquivo:data/privado/treino.jsonl}") String arquivo) {
         this.arquivo = Path.of(arquivo);
+        // assuntos delicados ficam num arquivo à parte, para você decidir à mão se entram ou não num treino
+        this.arquivoDelicado = this.arquivo.resolveSibling("treino-delicado.jsonl");
     }
 
     /** @param origem "boa" (você aprovou a resposta do modelo) ou "corrigida" (você ditou a resposta certa) */
@@ -39,25 +43,43 @@ public class ExemplosDeTreino {
         if (p.length() < MINIMO_DE_CARACTERES || r.length() < MINIMO_DE_CARACTERES) {
             throw new IllegalArgumentException("A pergunta ou a resposta está curta demais para servir de exemplo.");
         }
+        AssuntoDelicado.Nivel nivel = AssuntoDelicado.classificar(p);
+        if (nivel == AssuntoDelicado.Nivel.EXTREMO && !AssuntoDelicado.orientaBuscarAjuda(r)) {
+            throw new IllegalArgumentException("Esse assunto é extremamente delicado e a resposta precisa acolher e apontar ajuda de verdade "
+                    + "(por exemplo CVV 188, SAMU 192, ou procurar um profissional). Não guardei. Diga \"o certo era: ...\" com uma resposta assim.");
+        }
+        Path destino = nivel == AssuntoDelicado.Nivel.COMUM ? arquivo : arquivoDelicado;
         Map<String, Object> linha = new LinkedHashMap<>();
         linha.put("messages", List.of(Map.of("role", "user", "content", p), Map.of("role", "assistant", "content", r)));
         linha.put("grupos", grupos == null ? List.of() : grupos);
         linha.put("origem", origem);
+        if (nivel != AssuntoDelicado.Nivel.COMUM) {
+            linha.put("nivel", nivel.name());
+        }
         linha.put("quando", Instant.now().toString());
         try {
-            Path pasta = arquivo.toAbsolutePath().getParent();
+            Path pasta = destino.toAbsolutePath().getParent();
             if (pasta != null) {
                 Files.createDirectories(pasta);
             }
-            Files.writeString(arquivo, json.writeValueAsString(linha) + "\n", StandardCharsets.UTF_8,
+            Files.writeString(destino, json.writeValueAsString(linha) + "\n", StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
             throw new IllegalStateException("Não consegui gravar o exemplo em " + arquivo + ": " + e.getMessage(), e);
         }
-        return quantos();
+        return contar(destino);
     }
 
     public synchronized int quantos() {
+        return contar(arquivo);
+    }
+
+    /** Exemplos de assuntos delicados e extremamente delicados (arquivo à parte). */
+    public synchronized int quantosDelicados() {
+        return contar(arquivoDelicado);
+    }
+
+    private int contar(Path arquivo) {
         try {
             if (!Files.isRegularFile(arquivo)) {
                 return 0;

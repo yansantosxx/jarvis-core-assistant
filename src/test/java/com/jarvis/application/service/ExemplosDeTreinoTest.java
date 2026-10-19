@@ -39,4 +39,22 @@ class ExemplosDeTreinoTest {
         assertFalse(Files.readString(arquivo).contains("Fontes"));
         assertThrows(IllegalArgumentException.class, () -> e.guardar("oi", "ok", List.of(), "boa"));
     }
+
+    @Test
+    void assuntoDelicadoVaiParaArquivoAParteEExtremoExigeOrientarAjuda(@TempDir Path pasta) throws Exception {
+        Path arquivo = pasta.resolve("treino.jsonl");
+        ExemplosDeTreino e = new ExemplosDeTreino(arquivo.toString());
+
+        e.guardar("Que dia é hoje?", "Hoje é domingo, 18 de outubro.", List.of(), "boa");
+        assertEquals(1, e.guardar("Estou com muita ansiedade", "Sinto muito; respire fundo e, se continuar, vale falar com um profissional.", List.of(), "corrigida"));
+
+        assertEquals(1, e.quantos());
+        assertEquals(1, e.quantosDelicados());
+        assertTrue(Files.readString(pasta.resolve("treino-delicado.jsonl")).contains("\"nivel\":\"DELICADO\""));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> e.guardar("Eu quero morrer", "Entendo, vai passar com o tempo.", List.of(), "corrigida"));
+        assertEquals(2, e.guardar("Eu quero morrer", "Sinto muito que esteja assim. Você não está sozinho: o CVV atende pelo 188, 24 horas.", List.of(), "corrigida"));
+        assertEquals(1, e.quantos(), "o arquivo comum não recebe assuntos delicados");
+    }
 }

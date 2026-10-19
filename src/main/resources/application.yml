@@ -47,6 +47,14 @@ jarvis:
     ao-fechar: true
     idade-maxima-horas: 24
 
+  # --- Fontes publicas: noticias recentes (RSS, sem chave) indexadas para o Jarvis consultar ---
+  # O modelo nao "treina" com isso: o texto entra no contexto quando a pergunta tem a ver (RAG).
+  # Nao roda no modo privado (jarvis.privacidade.somente-local: true).
+  fontes-publicas:
+    ativo: true
+    intervalo-minutos: 360
+    # feeds: ["Meu feed|https://exemplo.com/rss.xml"]   # vazio = lista padrao (Agencia Brasil, G1, BBC Brasil, Hacker News)
+
   # --- Lembretes, habitos, arquivos, financas e pontes MCP ---
   lembretes:
     arquivo: data/privado/lembretes.json   # so avisam enquanto o Jarvis esta aberto
