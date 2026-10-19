@@ -495,7 +495,7 @@ O Jarvis só enxerga **uma pasta** (`arquivos/` ao lado do programa; mude com `J
 - caminhos fora da pasta (`..`, `C:\...`, links simbólicos que apontam para fora) são recusados;
 - **nunca apaga e nunca sobrescreve**; se o destino existe, ele para e explica;
 - organizar por tipo mostra o plano primeiro e só move depois de você confirmar;
-- **PDF e documentos:** **arraste um arquivo para a janela** e ele copia para `recebidos/`, lê e explica o que importa (valores, datas, prazos, multas, o que parece estranho). O PDF é lido por um leitor em Java puro, sem biblioteca nova. Ele cobre fontes comuns, fontes embutidas com mapa de caracteres, fontes Type3 e PDFs comprimidos, e foi conferido contra o `pdftotext` em PDFs reais do LibreOffice, do reportlab, do matplotlib e do qpdf. **Não lê PDF protegido por senha**, e diz isso. PDF escaneado, prints e fotos vão ao **modelo de visão** do Ollama (`qwen2.5vl:7b`; baixe com `ollama pull qwen2.5vl:7b`). Numa placa de 8 GB ele troca de lugar com o modelo de conversa, então a primeira leitura demora. **Não testado:** o modelo de visão de verdade e o arrastar na janela JavaFX; os testes usam um Ollama de mentira.
+- **PDF e documentos:** **arraste um arquivo para a janela** e ele copia para `recebidos/`, lê e explica o que importa (valores, datas, prazos, multas, o que parece estranho). O PDF é lido por um leitor em Java puro, sem biblioteca nova. Ele cobre fontes comuns, fontes embutidas com mapa de caracteres, fontes Type3 e PDFs comprimidos, e foi conferido contra o `pdftotext` em PDFs reais do LibreOffice, do reportlab, do matplotlib e do qpdf. **Não lê PDF protegido por senha**, e diz isso. PDF escaneado, prints e fotos vão ao **modelo de visão** do Ollama (`qwen3-vl:8b`; baixe com `ollama pull qwen3-vl:8b`). Numa placa de 8 GB ele troca de lugar com o modelo de conversa, então a primeira leitura demora. **Não testado:** o modelo de visão de verdade e o arrastar na janela JavaFX; os testes usam um Ollama de mentira.
 
 ### Finanças (Tenente Finanças)
 
@@ -706,7 +706,7 @@ Nenhum segredo fica no código: o `application.yml` lê tudo de variáveis de am
 | `JARVIS_BACKUP_DESTINO` | Pasta dos backups (use outro disco, ex.: `D:/JarvisBackups`) | `backups` |
 | `JARVIS_ARQUIVOS_PASTA` | Única pasta que o Tenente Arquivos enxerga | `arquivos` |
 | `JARVIS_OLLAMA_MODELO_PROFUNDO` | Modelo do "pensa com calma" | `qwen3:14b` |
-| `JARVIS_OLLAMA_MODELO_VISAO` | Modelo que lê prints, fotos e PDF escaneado | `qwen2.5vl:7b` |
+| `JARVIS_OLLAMA_MODELO_VISAO` | Modelo que lê prints, fotos e PDF escaneado | `qwen3-vl:8b` |
 | `JARVIS_OLLAMA_TIMEOUT_LONGO` | Tempo máximo (s) do modelo profundo e do de visão | `300` |
 | `JARVIS_RESUMO_ATIVO` | Resumo do dia falado de manhã | `true` |
 | `JARVIS_RESUMO_HORARIO` | A partir de que hora o resumo sai (até o meio-dia) | `07:30` |

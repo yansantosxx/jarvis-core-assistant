@@ -25,7 +25,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Lê prints e fotos com um modelo de visão do Ollama ({@code POST /api/chat} com a imagem), por padrão o
- * qwen2.5vl:7b. A imagem é reduzida para no máximo {@value #LADO_MAXIMO} pixels no lado maior (texto de tela
+ * qwen3-vl:8b. A imagem é reduzida para no máximo {@value #LADO_MAXIMO} pixels no lado maior (texto de tela
  * continua legível e cabe na placa de vídeo). Pede {@code keep_alive} curto: numa placa de 8 GB o modelo de
  * visão e o de conversa não cabem juntos, e assim o de conversa volta logo.
  */

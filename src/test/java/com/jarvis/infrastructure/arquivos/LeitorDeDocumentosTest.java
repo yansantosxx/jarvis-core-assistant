@@ -48,13 +48,13 @@ class LeitorDeDocumentosTest {
             pedidos.add(json.readTree(troca.getRequestBody().readAllBytes()));
             byte[] corpo = (status == 200
                     ? "{\"message\":{\"role\":\"assistant\",\"content\":" + json.writeValueAsString(resposta) + "}}"
-                    : "{\"error\":\"model 'qwen2.5vl:7b' not found\"}").getBytes(StandardCharsets.UTF_8);
+                    : "{\"error\":\"model 'qwen3-vl:8b' not found\"}").getBytes(StandardCharsets.UTF_8);
             troca.sendResponseHeaders(status, corpo.length);
             troca.getResponseBody().write(corpo);
             troca.close();
         });
         servidor.start();
-        return new LeitorDeImagem(HttpClient.newHttpClient(), json, "http://127.0.0.1:" + servidor.getAddress().getPort(), "qwen2.5vl:7b",
+        return new LeitorDeImagem(HttpClient.newHttpClient(), json, "http://127.0.0.1:" + servidor.getAddress().getPort(), "qwen3-vl:8b",
                 Duration.ofSeconds(5));
     }
 
@@ -83,9 +83,9 @@ class LeitorDeDocumentosTest {
         LeitorDeDocumentos.Leitura l = leitor.ler(Path.of("src/test/resources/pdf/escaneado.pdf"));
 
         assertEquals("Documento escaneado: valor R$ 99,90", l.texto());
-        assertTrue(l.como().contains("qwen2.5vl:7b"), l.como());
+        assertTrue(l.como().contains("qwen3-vl:8b"), l.como());
         JsonNode pedido = pedidos.get(0);
-        assertEquals("qwen2.5vl:7b", pedido.path("model").asText());
+        assertEquals("qwen3-vl:8b", pedido.path("model").asText());
         assertEquals("1m", pedido.path("keep_alive").asText(), "libera a placa logo para o modelo de conversa");
         byte[] imagem = Base64.getDecoder().decode(pedido.path("messages").get(0).path("images").get(0).asText());
         assertEquals(800, ImageIO.read(new ByteArrayInputStream(imagem)).getWidth());
@@ -117,7 +117,7 @@ class LeitorDeDocumentosTest {
 
         RegraDeNegocioException e = assertThrows(RegraDeNegocioException.class, () -> leitor.ler(foto));
 
-        assertTrue(e.getMessage().contains("ollama pull qwen2.5vl:7b"), e.getMessage());
+        assertTrue(e.getMessage().contains("ollama pull qwen3-vl:8b"), e.getMessage());
     }
 
     @Test
@@ -134,7 +134,7 @@ class LeitorDeDocumentosTest {
     void ollamaDesligadoViraExplicacao(@TempDir Path pasta) throws Exception {
         Path foto = pasta.resolve("foto.png");
         Files.write(foto, new byte[]{1, 2, 3});
-        LeitorDeImagem semServidor = new LeitorDeImagem(HttpClient.newHttpClient(), json, "http://127.0.0.1:9", "qwen2.5vl:7b", Duration.ofSeconds(2));
+        LeitorDeImagem semServidor = new LeitorDeImagem(HttpClient.newHttpClient(), json, "http://127.0.0.1:9", "qwen3-vl:8b", Duration.ofSeconds(2));
 
         RegraDeNegocioException e = assertThrows(RegraDeNegocioException.class, () -> new LeitorDeDocumentos(semServidor).ler(foto));
 

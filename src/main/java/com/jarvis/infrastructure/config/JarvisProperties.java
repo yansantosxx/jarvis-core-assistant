@@ -230,7 +230,7 @@ public record JarvisProperties(
                 /* "pensa com calma": o modelo maior, com raciocínio ligado, só naquela mensagem */
                 @DefaultValue("qwen3:14b") String modeloProfundo,
                 /* modelo de visão para prints e fotos de documentos */
-                @DefaultValue("qwen2.5vl:7b") String modeloVisao,
+                @DefaultValue("qwen3-vl:8b") String modeloVisao,
                 /* tempo máximo do modelo profundo e do de visão (rodam parte na CPU numa placa de 8 GB) */
                 @DefaultValue("300") int timeoutLongoSegundos) {
         }

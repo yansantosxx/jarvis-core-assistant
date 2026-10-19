@@ -165,7 +165,7 @@ jarvis:
       contexto: ${JARVIS_OLLAMA_CONTEXTO:16384}          # janela (num_ctx) em tokens; o padrão do Ollama é bem menor e corta o prompt em silêncio
       timeout-segundos: ${JARVIS_OLLAMA_TIMEOUT:180}   # modelos maiores (14b) rodam parte na CPU e demoram mais; suba para 300 se der tempo esgotado
       modelo-profundo: ${JARVIS_OLLAMA_MODELO_PROFUNDO:qwen3:14b}   # "pensa com calma": este modelo, com raciocínio, só naquela mensagem (ollama pull qwen3:14b)
-      modelo-visao: ${JARVIS_OLLAMA_MODELO_VISAO:qwen2.5vl:7b}      # prints e fotos de documentos (ollama pull qwen2.5vl:7b)
+      modelo-visao: ${JARVIS_OLLAMA_MODELO_VISAO:qwen3-vl:8b}      # prints e fotos de documentos (ollama pull qwen3-vl:8b)
       timeout-longo-segundos: ${JARVIS_OLLAMA_TIMEOUT_LONGO:300}    # tempo máximo do modelo profundo e do de visão
     claude:
       api-key: ${ANTHROPIC_API_KEY:}
