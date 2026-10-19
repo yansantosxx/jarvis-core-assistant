@@ -58,7 +58,7 @@ public class JarvisFxApplication extends Application {
         cena.addEventFilter(KeyEvent.KEY_PRESSED, evento -> {
             if (evento.getCode() == KeyCode.F11) {
                 palco.setFullScreen(!palco.isFullScreen());
-            } else if (evento.getCode() == KeyCode.ESCAPE && carregador.getController() instanceof com.jarvis.application.ui.MainController c) {
+            } else if (evento.getCode() == KeyCode.ESCAPE && carregador.getController() instanceof MainController c) {
                 c.calar();   // Esc corta a fala do Jarvis (sem consumir: ainda sai da tela cheia)
             }
         });

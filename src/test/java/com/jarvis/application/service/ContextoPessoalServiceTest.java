@@ -4,6 +4,7 @@ import com.jarvis.domain.ambiente.CapturaContinua;
 import com.jarvis.domain.ambiente.CiclosDeRotina;
 import com.jarvis.domain.ambiente.EscutaAmbienteService;
 import com.jarvis.domain.ambiente.PerfilDeVoz;
+import com.jarvis.domain.ambiente.RepositoriosNulos;
 import com.jarvis.domain.ambiente.Trecho;
 import com.jarvis.domain.pessoa.Arquetipo;
 import com.jarvis.domain.pessoa.Indagador;
@@ -54,7 +55,7 @@ class ContextoPessoalServiceTest {
             public boolean ativa() {
                 return false;
             }
-        }, t -> "", p -> null, new PerfilDeVoz(), com.jarvis.domain.ambiente.RepositoriosNulos.perfil(), new CiclosDeRotina(relogio), com.jarvis.domain.ambiente.RepositoriosNulos.ciclos(), pessoas,
+        }, t -> "", p -> null, new PerfilDeVoz(), RepositoriosNulos.perfil(), new CiclosDeRotina(relogio), RepositoriosNulos.ciclos(), pessoas,
                 () -> true, true, true, Runnable::run, relogio);
         return new ContextoPessoalService(pessoas, escuta, new Indagador(relogio, Duration.ofHours(12)),
                 () -> cerebroLocal, new LimitesDoContextoPessoal(1800, 2));

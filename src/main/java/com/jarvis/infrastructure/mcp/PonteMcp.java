@@ -1,6 +1,7 @@
 package com.jarvis.infrastructure.mcp;
 
 import dev.langchain4j.service.tool.ToolProvider;
+import dev.langchain4j.service.tool.ToolProviderResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -153,6 +154,6 @@ public class PonteMcp implements AutoCloseable {
     }
 
     private ToolProvider semFerramentas() {
-        return request -> dev.langchain4j.service.tool.ToolProviderResult.builder().build();
+        return request -> ToolProviderResult.builder().build();
     }
 }

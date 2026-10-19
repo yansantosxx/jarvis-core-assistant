@@ -8,10 +8,11 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -59,7 +60,7 @@ public class HabitosDeUso {
             if (grupos.isEmpty()) {
                 assuntos.add(CONVERSA);
             } else {
-                grupos.forEach(g -> assuntos.add(g.name().toLowerCase(java.util.Locale.ROOT)));
+                grupos.forEach(g -> assuntos.add(g.name().toLowerCase(Locale.ROOT)));
             }
             for (String assunto : assuntos) {
                 todos.computeIfAbsent(assunto, k -> new int[168])[indice]++;

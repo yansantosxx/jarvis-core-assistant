@@ -3,7 +3,6 @@ package com.jarvis.docs;
 import com.jarvis.application.ui.plasma.PlasmaEngine.Modo;
 import com.jarvis.application.ui.plasma.PlasmaVivo;
 
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -15,6 +14,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import javax.imageio.ImageIO;
 
 /**
  * Gera as imagens do README com o MESMO motor de plasma do aplicativo ({@link PlasmaVivo}).

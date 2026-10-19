@@ -5,8 +5,10 @@ import com.jarvis.domain.memoria.FiltroDeSegredos;
 import com.jarvis.domain.texto.Textos;
 
 import java.io.IOException;
+import java.nio.charset.MalformedInputException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -108,7 +110,7 @@ public class ServicoDeArquivos {
                 return conteudo.substring(0, CARACTERES_MAXIMOS_NA_LEITURA) + "\n[... cortado: o arquivo tem " + conteudo.length() + " caracteres]";
             }
             return conteudo.isEmpty() ? "(arquivo vazio)" : conteudo;
-        } catch (java.nio.charset.MalformedInputException e) {
+        } catch (MalformedInputException e) {
             throw new RegraDeNegocioException("O arquivo não está em UTF-8; não consegui ler como texto.");
         } catch (IOException e) {
             throw new RegraDeNegocioException("Não consegui ler o arquivo: " + e.getMessage());
@@ -256,7 +258,7 @@ public class ServicoDeArquivos {
                 throw new RegraDeNegocioException("Só acesso a pasta do Jarvis (" + raiz + "). Use caminhos relativos a ela.");
             }
             alvo = raiz.resolve(texto).normalize();
-        } catch (java.nio.file.InvalidPathException e) {
+        } catch (InvalidPathException e) {
             throw new RegraDeNegocioException("Caminho inválido: '" + caminho + "'.");
         }
         if (!alvo.startsWith(raiz)) {

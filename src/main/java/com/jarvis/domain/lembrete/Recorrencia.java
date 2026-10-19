@@ -30,7 +30,7 @@ public enum Recorrencia {
         if (n.isEmpty() || n.equals("nenhuma") || n.equals("nao") || n.equals("uma vez") || n.equals("unica")) {
             return NENHUMA;
         }
-        if (n.contains("util") || n.contains("segunda a sexta")) {
+        if (n.contains("util") || n.contains("utei") || n.contains("segunda a sexta")) {
             return DIAS_UTEIS;
         }
         if (n.contains("diari") || n.equals("todo dia") || n.equals("todos os dias")) {

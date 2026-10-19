@@ -3,10 +3,13 @@ package com.jarvis.application.service;
 import com.jarvis.domain.avaliacao.BancoDeQuestoes;
 import com.jarvis.domain.avaliacao.Categoria;
 import com.jarvis.domain.avaliacao.Questao;
+import com.jarvis.domain.avaliacao.Respondedor;
+import com.jarvis.domain.texto.TabelasDeTexto;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.net.ConnectException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -47,7 +50,7 @@ class AvaliadorTest {
         throw new IllegalStateException("pergunta desconhecida: " + pergunta);
     }
 
-    private Avaliador novo(Path pasta, com.jarvis.domain.avaliacao.Respondedor r, String modelo) {
+    private Avaliador novo(Path pasta, Respondedor r, String modelo) {
         return new Avaliador(r, () -> "instruções", () -> modelo, new HistoricoDeAvaliacoes(pasta.resolve("av.jsonl")), RELOGIO);
     }
 
@@ -88,7 +91,7 @@ class AvaliadorTest {
 
     @Test
     void paraEExplicaQuandoOModeloNaoResponde(@TempDir Path pasta) {
-        Avaliador a = novo(pasta, (i, p) -> { throw new java.net.ConnectException("Connection refused: localhost:11434"); }, "ollama:x");
+        Avaliador a = novo(pasta, (i, p) -> { throw new ConnectException("Connection refused: localhost:11434"); }, "ollama:x");
         String texto = a.executarERelatar(x -> { });
         assertTrue(texto.contains("O teste parou no meio"), texto);
         assertTrue(texto.contains("Ollama"), texto);
@@ -106,8 +109,8 @@ class AvaliadorTest {
 
     @Test
     void relatorioUsaTabelasQueATelaDesenha() {
-        Avaliador a = novo(java.nio.file.Path.of(System.getProperty("java.io.tmpdir")), (i, p) -> certas(p), "m");
+        Avaliador a = novo(Path.of(System.getProperty("java.io.tmpdir")), (i, p) -> certas(p), "m");
         Map<Categoria, Integer> unused = Map.of();
-        assertTrue(com.jarvis.domain.texto.TabelasDeTexto.temTabela(a.relatorio(a.executar(x -> { }), List.of())));
+        assertTrue(TabelasDeTexto.temTabela(a.relatorio(a.executar(x -> { }), List.of())));
     }
 }

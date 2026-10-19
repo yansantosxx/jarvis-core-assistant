@@ -6,13 +6,16 @@ import com.jarvis.domain.ambiente.EscutaAmbienteService;
 import com.jarvis.domain.ambiente.PerfilDeVoz;
 import com.jarvis.domain.ambiente.RepositoriosNulos;
 import com.jarvis.domain.ambiente.Trecho;
+import com.jarvis.domain.backup.ControleDeBackup;
 import com.jarvis.domain.pessoa.Pessoa;
 import com.jarvis.domain.pessoa.PessoaRepository;
 import com.jarvis.domain.pessoa.PessoaService;
+import com.jarvis.domain.voice.CatalogoDeVozes;
 import com.jarvis.domain.voice.FalhaDeVozException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -120,8 +123,8 @@ class ComandosRapidosTest {
 
     @Test
     void comandosDeBackupFazemOuInformam() {
-        java.util.List<String> chamadas = new java.util.ArrayList<>();
-        com.jarvis.domain.backup.ControleDeBackup backup = new com.jarvis.domain.backup.ControleDeBackup() {
+        List<String> chamadas = new ArrayList<>();
+        ControleDeBackup backup = new ControleDeBackup() {
             public String fazerAgora() {
                 chamadas.add("fazer");
                 return "feito";
@@ -156,12 +159,12 @@ class ComandosRapidosTest {
 
     @Test
     void trocarEListarAsVozesDoJarvis() {
-        java.util.List<String> escolhas = new java.util.ArrayList<>();
-        com.jarvis.domain.voice.CatalogoDeVozes catalogo = new com.jarvis.domain.voice.CatalogoDeVozes() {
-            final java.util.List<VozLocal> lista = java.util.List.of(new VozLocal("pt_BR-cadu-medium", "Cadu (medium)"),
+        List<String> escolhas = new ArrayList<>();
+        CatalogoDeVozes catalogo = new CatalogoDeVozes() {
+            final List<VozLocal> lista = List.of(new VozLocal("pt_BR-cadu-medium", "Cadu (medium)"),
                     new VozLocal("pt_BR-faber-medium", "Faber (medium)"));
 
-            public java.util.List<VozLocal> listar() {
+            public List<VozLocal> listar() {
                 return lista;
             }
 
@@ -181,7 +184,7 @@ class ComandosRapidosTest {
         assertEquals("Qual voz? Tenho: Cadu (medium), Faber (medium).", c.interpretar("troque a voz").orElseThrow());
         assertEquals("Vozes que posso usar: Cadu (medium), Faber (medium). Estou com a Faber (medium).",
                 c.interpretar("quais vozes você tem?").orElseThrow());
-        assertEquals(java.util.List.of("pt_BR-cadu-medium", "pt_BR-faber-medium"), escolhas);
+        assertEquals(List.of("pt_BR-cadu-medium", "pt_BR-faber-medium"), escolhas);
         // a "voz a" da escuta ambiente e conversa comum não são troca de voz
         assertTrue(c.interpretar("a voz a era minha mãe").isEmpty());
         assertTrue(c.interpretar("minha voz está rouca hoje").isEmpty());

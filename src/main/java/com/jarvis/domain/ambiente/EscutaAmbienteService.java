@@ -1,11 +1,11 @@
 package com.jarvis.domain.ambiente;
 
 import com.jarvis.domain.RegraDeNegocioException;
+import com.jarvis.domain.diario.DiarioDeConversas;
 import com.jarvis.domain.memoria.FiltroDeSegredos;
 import com.jarvis.domain.pessoa.FiltroDeDadosSensiveis;
-import com.jarvis.domain.diario.DiarioDeConversas;
-import com.jarvis.domain.pessoa.PessoaService;
 import com.jarvis.domain.pessoa.Pergunta;
+import com.jarvis.domain.pessoa.PessoaService;
 import com.jarvis.domain.pessoa.Tom;
 import com.jarvis.domain.texto.Textos;
 import com.jarvis.domain.voice.AudioFala;

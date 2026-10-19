@@ -1,6 +1,7 @@
 package com.jarvis.infrastructure.persistence.json;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jarvis.domain.ambiente.Caracteristicas;
 import com.jarvis.domain.ambiente.CiclosDeRotina;
 import com.jarvis.domain.ambiente.Falante;
 import com.jarvis.domain.ambiente.PerfilDeVoz;
@@ -25,7 +26,7 @@ class JsonAmbienteRepositoriesTest {
 
         PerfilDeVoz perfil = new PerfilDeVoz();
         for (int i = 0; i < 8; i++) {
-            perfil.aprender(new com.jarvis.domain.ambiente.Caracteristicas(118 + i, 0.11, 0.1, 0.9));
+            perfil.aprender(new Caracteristicas(118 + i, 0.11, 0.1, 0.9));
         }
         repo.salvar(perfil.exportar());
 

@@ -9,6 +9,7 @@ import dev.langchain4j.agent.tool.Tool;
 import org.springframework.stereotype.Component;
 
 import java.nio.file.Path;
+import java.util.Locale;
 
 import static com.jarvis.infrastructure.tool.ToolSupport.executar;
 
@@ -32,9 +33,9 @@ public class TenenteDocumentosTools {
     @Tool("Começa um orçamento ou uma proposta comercial novos (apaga o rascunho anterior). Devolve a primeira pergunta que você deve fazer ao usuário. Chame assim que ele pedir o documento, ANTES de gerar qualquer coisa.")
     public String iniciarDocumento(@P("'orcamento' ou 'proposta' (proposta comercial)") String tipo) {
         return executar("iniciarDocumento", () -> {
-            Proposta.Tipo t = tipo != null && tipo.toLowerCase(java.util.Locale.ROOT).contains("prop") ? Proposta.Tipo.PROPOSTA : Proposta.Tipo.ORCAMENTO;
+            Proposta.Tipo t = tipo != null && tipo.toLowerCase(Locale.ROOT).contains("prop") ? Proposta.Tipo.PROPOSTA : Proposta.Tipo.ORCAMENTO;
             rascunho.iniciar(t);
-            return "Rascunho de " + t.rotulo().toLowerCase(java.util.Locale.ROOT) + " criado. " + rascunho.proximaPergunta();
+            return "Rascunho de " + t.rotulo().toLowerCase(Locale.ROOT) + " criado. " + rascunho.proximaPergunta();
         });
     }
 

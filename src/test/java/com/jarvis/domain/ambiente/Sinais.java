@@ -1,6 +1,7 @@
 package com.jarvis.domain.ambiente;
 
 import java.io.ByteArrayOutputStream;
+import java.util.Random;
 
 /** Gera áudio sintético (PCM 16 bits mono little-endian) para os testes. */
 final class Sinais {
@@ -33,7 +34,7 @@ final class Sinais {
 
     /** Ruído branco pseudoaleatório (sem altura definida). */
     static byte[] ruido(double segundos, double pico, long semente) {
-        java.util.Random r = new java.util.Random(semente);
+        Random r = new Random(semente);
         int n = (int) (segundos * TAXA);
         double[] x = new double[n];
         for (int i = 0; i < n; i++) {

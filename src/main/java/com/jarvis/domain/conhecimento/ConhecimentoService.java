@@ -1,6 +1,8 @@
 package com.jarvis.domain.conhecimento;
 
 import com.jarvis.domain.RegraDeNegocioException;
+import com.jarvis.domain.aprendizado.Aprendizado;
+import com.jarvis.domain.aprendizado.Evento;
 import com.jarvis.domain.memoria.FiltroDeSegredos;
 
 import java.io.IOException;
@@ -29,12 +31,11 @@ import java.util.stream.Stream;
  */
 public class ConhecimentoService {
 
-    private com.jarvis.domain.aprendizado.Aprendizado aprendizado = com.jarvis.domain.aprendizado.Aprendizado.NENHUM;
+    private Aprendizado aprendizado = Aprendizado.NENHUM;
 
-    public void usarAprendizado(com.jarvis.domain.aprendizado.Aprendizado aprendizado) {
+    public void usarAprendizado(Aprendizado aprendizado) {
         this.aprendizado = aprendizado;
     }
-
 
     public static final String PREFIXO_ARQUIVO = "arquivo:";
     public static final String PREFIXO_NOTA = "nota:";
@@ -94,7 +95,7 @@ public class ConhecimentoService {
         }
         String fonte = PREFIXO_NOTA + nome;
         indexar(fonte, corpo, new Circuito());
-        aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.NOTA);
+        aprendizado.ocorreu(Evento.NOTA);
         return listarFontes().stream().filter(f -> f.nome().equals(fonte)).findFirst().orElseThrow();
     }
 

@@ -1,8 +1,9 @@
 package com.jarvis.application.service;
 
 import com.jarvis.domain.avaliacao.BancoDeQuestoes;
-import com.jarvis.domain.avaliacao.Categoria;
 import com.jarvis.domain.avaliacao.CasoDeRota;
+import com.jarvis.domain.avaliacao.Categoria;
+import com.jarvis.domain.avaliacao.Criterio;
 import com.jarvis.domain.avaliacao.Questao;
 import com.jarvis.domain.avaliacao.Respondedor;
 import com.jarvis.domain.avaliacao.Resultado;
@@ -108,7 +109,7 @@ public class Avaliador {
             if (q.criterio().aprova(resposta)) {
                 acertosPorCategoria.merge(q.categoria(), 1, Integer::sum);
             } else {
-                falhas.add(new Resultado.Falha(q.id(), q.pergunta(), com.jarvis.domain.avaliacao.Criterio.limpar(resposta)));
+                falhas.add(new Resultado.Falha(q.id(), q.pergunta(), Criterio.limpar(resposta)));
             }
         }
         int acertos = acertosPorCategoria.values().stream().mapToInt(Integer::intValue).sum();

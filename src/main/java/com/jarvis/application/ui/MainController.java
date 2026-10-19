@@ -4,17 +4,18 @@ import com.jarvis.application.dto.MensagemChatDto;
 import com.jarvis.application.dto.OpcaoDto;
 import com.jarvis.application.dto.PecaDto;
 import com.jarvis.application.service.JarvisApplicationService;
-import com.jarvis.domain.voice.CatalogoDeVozes;
 import com.jarvis.application.service.LampadasService;
 import com.jarvis.application.ui.plasma.PlasmaEngine;
 import com.jarvis.application.ui.plasma.PlasmaView;
+import com.jarvis.domain.ambiente.ComandoPorVoz;
 import com.jarvis.domain.provedor.Peca;
+import com.jarvis.domain.voice.CatalogoDeVozes;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
@@ -23,12 +24,14 @@ import javafx.scene.layout.VBox;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.function.Consumer;
+import java.util.prefs.Preferences;
 
 /**
  * Controller da janela principal. Regra de ouro: nada que bloqueie (IA, rede, microfone, áudio)
@@ -158,7 +161,7 @@ public class MainController {
                 pararGravacaoETranscrever(); // você falou e silenciou: envia sozinho
             }
         }));
-        servico.aoComandoDeVoz(new com.jarvis.domain.ambiente.ComandoPorVoz.Ouvinte() {
+        servico.aoComandoDeVoz(new ComandoPorVoz.Ouvinte() {
             @Override
             public void janelaAberta() {
                 javafx.application.Platform.runLater(() -> statusLabel.setText("Ouvindo seu pedido... (1 s de silêncio envia)"));
@@ -194,7 +197,7 @@ public class MainController {
     }
 
     /** Avisos que chegaram enquanto o Jarvis estava ocupado; saem na fala assim que ele ficar livre. */
-    private final java.util.List<String> avisosParaFalar = new java.util.ArrayList<>();
+    private final List<String> avisosParaFalar = new ArrayList<>();
 
     /** Mostra o aviso de um lembrete na conversa agora; a voz sai agora se o Jarvis estiver livre, ou logo depois da fala atual. */
     private void mostrarLembrete(String texto) {
@@ -550,7 +553,7 @@ public class MainController {
 
     private static boolean lerPreferenciaDoModoTexto() {
         try {
-            return java.util.prefs.Preferences.userNodeForPackage(MainController.class).getBoolean(PREFERENCIA_MODO_TEXTO, false);
+            return Preferences.userNodeForPackage(MainController.class).getBoolean(PREFERENCIA_MODO_TEXTO, false);
         } catch (RuntimeException e) {
             return false;
         }
@@ -558,7 +561,7 @@ public class MainController {
 
     private static void guardarPreferenciaDoModoTexto(boolean ligado) {
         try {
-            java.util.prefs.Preferences.userNodeForPackage(MainController.class).putBoolean(PREFERENCIA_MODO_TEXTO, ligado);
+            Preferences.userNodeForPackage(MainController.class).putBoolean(PREFERENCIA_MODO_TEXTO, ligado);
         } catch (RuntimeException e) {
             // sem preferências gravadas, o padrão (sem prompt) volta na próxima abertura
         }

@@ -4,10 +4,11 @@ import com.jarvis.domain.ambiente.CapturaContinua;
 import com.jarvis.domain.ambiente.CiclosDeRotina;
 import com.jarvis.domain.ambiente.EscutaAmbienteService;
 import com.jarvis.domain.ambiente.PerfilDeVoz;
+import com.jarvis.domain.ambiente.RepositoriosNulos;
 import com.jarvis.domain.ambiente.Trecho;
-import com.jarvis.domain.pessoa.PessoaService;
 import com.jarvis.domain.pessoa.Pessoa;
 import com.jarvis.domain.pessoa.PessoaRepository;
+import com.jarvis.domain.pessoa.PessoaService;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -59,7 +60,7 @@ class TenenteAmbienteToolsTest {
             }
         };
         EscutaAmbienteService escuta = new EscutaAmbienteService(new CapturaNula(), t -> "", p -> null, new PerfilDeVoz(),
-                com.jarvis.domain.ambiente.RepositoriosNulos.perfil(), new CiclosDeRotina(relogio), com.jarvis.domain.ambiente.RepositoriosNulos.ciclos(), new PessoaService(repo, relogio, "Yan", true),
+                RepositoriosNulos.perfil(), new CiclosDeRotina(relogio), RepositoriosNulos.ciclos(), new PessoaService(repo, relogio, "Yan", true),
                 () -> local, permitida, true, Runnable::run, relogio);
         return new TenenteAmbienteTools(escuta, () -> cerebroLocal);
     }

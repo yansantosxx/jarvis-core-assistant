@@ -3,6 +3,7 @@ package com.jarvis.infrastructure.conhecimento;
 import com.jarvis.domain.conhecimento.ConhecimentoRepository;
 import com.jarvis.domain.conhecimento.ConhecimentoService;
 import com.jarvis.domain.conhecimento.Trecho;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -73,7 +74,7 @@ class AtualizadorDeFontesPublicasTest {
     @Test
     void recusaXmlComDtdParaNaoLerArquivosNemRede() {
         String malicioso = "<?xml version=\"1.0\"?><!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><rss><channel><item><title>&e;</title></item></channel></rss>";
-        org.junit.jupiter.api.Assertions.assertThrows(Exception.class, () -> AtualizadorDeFontesPublicas.ler(malicioso));
+        Assertions.assertThrows(Exception.class, () -> AtualizadorDeFontesPublicas.ler(malicioso));
     }
 
     @Test
@@ -135,14 +136,14 @@ class AtualizadorDeFontesPublicasTest {
 
     @Test
     void paginaHtmlNoLugarDoFeedExplicaOMotivo() {
-        IllegalStateException e = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+        IllegalStateException e = Assertions.assertThrows(IllegalStateException.class,
                 () -> AtualizadorDeFontesPublicas.ler("<!DOCTYPE html><html><body>Not found</body></html>"));
-        org.junit.jupiter.api.Assertions.assertTrue(e.getMessage().contains("não um feed RSS"));
+        Assertions.assertTrue(e.getMessage().contains("não um feed RSS"));
     }
 
     @Test
     void feedComMarcaDeOrdemDeBytesAindaE_lido() throws Exception {
         String xml = "\uFEFF<?xml version=\"1.0\"?><rss><channel><item><title>Teste</title></item></channel></rss>";
-        org.junit.jupiter.api.Assertions.assertEquals(1, AtualizadorDeFontesPublicas.ler(xml).size());
+        Assertions.assertEquals(1, AtualizadorDeFontesPublicas.ler(xml).size());
     }
 }

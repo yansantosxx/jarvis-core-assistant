@@ -9,8 +9,10 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -74,7 +76,7 @@ public class AtenuadorDeVolumeWindows implements AtenuadorDeVolume, AutoCloseabl
             if (abaixado) {
                 return;
             }
-            enviar(String.format(java.util.Locale.ROOT, "ABAIXAR %.2f %d", fator, meuPid));
+            enviar(String.format(Locale.ROOT, "ABAIXAR %.2f %d", fator, meuPid));
             abaixado = true;
             trava = relogio.schedule(this::restaurar, limiteSegundos, TimeUnit.SECONDS);
         });
@@ -133,7 +135,7 @@ public class AtenuadorDeVolumeWindows implements AtenuadorDeVolume, AutoCloseabl
                     log.warn("Atenuação de volume falhou: {}", e.getMessage());
                 }
             });
-        } catch (java.util.concurrent.RejectedExecutionException e) {
+        } catch (RejectedExecutionException e) {
             log.debug("Atenuador já encerrado.");
         }
     }

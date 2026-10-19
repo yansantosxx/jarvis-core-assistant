@@ -29,7 +29,7 @@ public final class ExplicadorDeFalhas {
         }
         if (tudo.contains("does not support tools") || tudo.contains("doesn't support tools")) {
             return montar("O modelo que está aceso não aceita ferramentas (tools), então não consigo agir por ele.",
-                    "Troque o modelo do Ollama por um que aceite ferramentas, como llama3.1:8b ou qwen2.5:7b (variável JARVIS_OLLAMA_MODEL).");
+                    "Troque o modelo do Ollama por um que aceite ferramentas, como qwen3:8b ou qwen2.5:7b (variável JARVIS_OLLAMA_MODEL).");
         }
         Matcher modelo = MODELO_NAO_ENCONTRADO.matcher(cru);
         if (modelo.find() || (tudo.contains("not found") && tudo.contains("model"))) {

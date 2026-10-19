@@ -6,6 +6,7 @@ import com.jarvis.domain.RegraDeNegocioException;
 import com.jarvis.domain.memoria.FiltroDeSegredos;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.URLDecoder;
@@ -68,7 +69,7 @@ public class ServicoDeWeb {
                         .header("User-Agent", "Mozilla/5.0 (compatible; JarvisAssistente/1.0)")
                         .header("Accept-Language", "pt-BR,pt;q=0.9,en;q=0.5").GET().build();
                 try {
-                    HttpResponse<java.io.InputStream> r = cliente.send(pedido, HttpResponse.BodyHandlers.ofInputStream());
+                    HttpResponse<InputStream> r = cliente.send(pedido, HttpResponse.BodyHandlers.ofInputStream());
                     int codigo = r.statusCode();
                     if (codigo >= 300 && codigo < 400) {
                         String destino = r.headers().firstValue("Location").orElse("");
@@ -79,7 +80,7 @@ public class ServicoDeWeb {
                         atual = atual.resolve(destino);
                         continue;
                     }
-                    try (java.io.InputStream corpo = r.body()) {
+                    try (InputStream corpo = r.body()) {
                         byte[] bytes = corpo.readNBytes(LIMITE_DE_BYTES);
                         if (codigo >= 400) {
                             throw new IOException("o site respondeu HTTP " + codigo);

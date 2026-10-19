@@ -5,14 +5,14 @@ import com.jarvis.domain.ambiente.Trecho;
 import com.jarvis.domain.voice.FalhaDeVozException;
 import com.jarvis.domain.voice.SpeechToText;
 
-import javax.sound.sampled.AudioFileFormat;
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioInputStream;
-import javax.sound.sampled.AudioSystem;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import javax.sound.sampled.AudioFileFormat;
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
 
 /**
  * Transcreve um {@link Trecho} com o ouvido ativo: grava um WAV temporário (que só o seu usuário

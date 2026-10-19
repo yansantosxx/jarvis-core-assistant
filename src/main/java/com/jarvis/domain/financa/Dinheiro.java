@@ -2,6 +2,7 @@ package com.jarvis.domain.financa;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Locale;
 
 /** Valores em reais guardados em centavos (inteiros), para nunca errar conta com vírgula flutuante. */
 public final class Dinheiro {
@@ -19,7 +20,7 @@ public final class Dinheiro {
         if (texto == null) {
             throw new IllegalArgumentException("Informe o valor.");
         }
-        String limpo = texto.toLowerCase(java.util.Locale.ROOT).replace("r$", "").replace("reais", "").replace("real", "")
+        String limpo = texto.toLowerCase(Locale.ROOT).replace("r$", "").replace("reais", "").replace("real", "")
                 .replaceAll("\\s+", "");
         if (!limpo.matches("[0-9.,]+") || limpo.chars().noneMatch(Character::isDigit)) {
             throw new IllegalArgumentException("Valor inválido '" + texto + "'. Use algo como 35,90.");

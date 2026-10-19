@@ -11,13 +11,15 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.StringReader;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
 
 /**
  * Lê feeds públicos de notícias (RSS ou Atom, sem chave) e indexa o que há de mais recente na base
@@ -86,7 +88,7 @@ public class AtualizadorDeFontesPublicas {
     /** De tempos em tempos ({@code jarvis.fontes-publicas.intervalo-minutos}). */
     @Scheduled(initialDelayString = "${jarvis.fontes-publicas.intervalo-minutos:360}",
             fixedDelayString = "${jarvis.fontes-publicas.intervalo-minutos:360}",
-            timeUnit = java.util.concurrent.TimeUnit.MINUTES)
+            timeUnit = TimeUnit.MINUTES)
     public void aoLongoDoDia() {
         if (ativo) {
             atualizar();
@@ -146,7 +148,7 @@ public class AtualizadorDeFontesPublicas {
         fabrica.setXIncludeAware(false);
         fabrica.setExpandEntityReferences(false);
         String texto = xml == null ? "" : xml.replace("\uFEFF", "").strip();
-        String inicio = texto.length() > 200 ? texto.substring(0, 200).toLowerCase(java.util.Locale.ROOT) : texto.toLowerCase(java.util.Locale.ROOT);
+        String inicio = texto.length() > 200 ? texto.substring(0, 200).toLowerCase(Locale.ROOT) : texto.toLowerCase(Locale.ROOT);
         if (texto.isEmpty() || inicio.startsWith("<!doctype html") || inicio.startsWith("<html") || !texto.startsWith("<")) {
             throw new IllegalStateException("o endereço devolveu uma página da web (ou nada), não um feed RSS; o feed pode ter sido desativado ou movido");
         }

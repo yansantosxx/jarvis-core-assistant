@@ -2,6 +2,7 @@ package com.jarvis.domain.ambiente;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Dá um rótulo provisório ("voz A", "voz B"...) a cada voz diferente da sua que aparece durante
@@ -70,13 +71,13 @@ public class AgrupadorDeVozes {
     }
 
     /** As medidas médias de uma voz já agrupada, se o rótulo existir. */
-    public synchronized java.util.Optional<Medidas> medidasDe(String rotulo) {
+    public synchronized Optional<Medidas> medidasDe(String rotulo) {
         for (Grupo g : grupos) {
             if (g.rotulo.equals(rotulo)) {
-                return java.util.Optional.of(new Medidas(g.f0, g.zcr, g.timbre == null ? null : g.timbre.clone()));
+                return Optional.of(new Medidas(g.f0, g.zcr, g.timbre == null ? null : g.timbre.clone()));
             }
         }
-        return java.util.Optional.empty();
+        return Optional.empty();
     }
 
     public synchronized void reiniciar() {

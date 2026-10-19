@@ -1,36 +1,57 @@
 package com.jarvis.application.service;
 
+import com.jarvis.domain.RegraDeNegocioException;
+import com.jarvis.domain.agente.Coordenador;
+import com.jarvis.domain.ambiente.ComandoPorVoz;
 import com.jarvis.domain.ambiente.EscutaAmbienteService;
-import com.jarvis.domain.conhecimento.ConhecimentoService;
+import com.jarvis.domain.ambiente.Falante;
+import com.jarvis.domain.aprendizado.AnaliseDeAprendizado;
+import com.jarvis.domain.aprendizado.Aprendizado;
+import com.jarvis.domain.aprendizado.Evento;
+import com.jarvis.domain.aprendizado.RegistroDeAprendizado;
 import com.jarvis.domain.backup.ControleDeBackup;
+import com.jarvis.domain.conhecimento.ConhecimentoService;
 import com.jarvis.domain.diario.DiarioDeConversas;
-import com.jarvis.domain.habito.HabitosDeUso;
-import com.jarvis.domain.lembrete.FonteDeAvisos;
-import com.jarvis.domain.impedimento.ExplicadorDeFalhas;
-import com.jarvis.domain.impedimento.RegistroDeImpedimentos;
+import com.jarvis.domain.documento.RascunhoDoDocumento;
 import com.jarvis.domain.general.FabricaDeGenerais;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
 import com.jarvis.domain.general.RoteadorDeIntencao;
+import com.jarvis.domain.general.TurnoDeConversa;
+import com.jarvis.domain.habito.HabitosDeUso;
+import com.jarvis.domain.impedimento.ExplicadorDeFalhas;
+import com.jarvis.domain.impedimento.RegistroDeImpedimentos;
+import com.jarvis.domain.lembrete.FonteDeAvisos;
+import com.jarvis.domain.memoria.CategoriaMemoria;
 import com.jarvis.domain.memoria.MemoriaService;
-import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.AtenuadorDeVolume;
-import com.jarvis.domain.voice.CatalogoDeVozes;
 import com.jarvis.domain.voice.AudioPlayer;
+import com.jarvis.domain.voice.CatalogoDeVozes;
+import com.jarvis.domain.voice.FalhaDeVozException;
 import com.jarvis.domain.voice.MicrophoneRecorder;
+import com.jarvis.domain.voice.PronunciaDoNome;
 import com.jarvis.domain.voice.SpeechToText;
 import com.jarvis.domain.voice.TextToSpeech;
+import com.jarvis.infrastructure.web.PesquisadorPersistente;
+import com.jarvis.infrastructure.web.ServicoDeWeb;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.regex.Pattern;
 
 /**
  * Casos de uso do Jarvis, chamados pela interface: conversar com o General, gravar e transcrever
@@ -63,39 +84,39 @@ public class JarvisApplicationService {
     private final AtenuadorDeVolume atenuador;
     private final HabitosDeUso habitos;
     private final FonteDeAvisos avisos;
-    private final com.jarvis.infrastructure.web.ServicoDeWeb web;
-    private final com.jarvis.infrastructure.web.PesquisadorPersistente pesquisador;
-    private final com.jarvis.domain.agente.Coordenador coordenador;
+    private final ServicoDeWeb web;
+    private final PesquisadorPersistente pesquisador;
+    private final Coordenador coordenador;
     private final ExemplosDeTreino exemplos;
     /** O último par pergunta/resposta (e os assuntos) que o usuário pode aprovar ou corrigir para o treino. */
     private volatile UltimoTurno ultimoTurno;
-    private com.jarvis.domain.aprendizado.Aprendizado aprendizado = com.jarvis.domain.aprendizado.Aprendizado.NENHUM;
+    private Aprendizado aprendizado = Aprendizado.NENHUM;
     private PainelDeAprendizado painel;
-    private com.jarvis.domain.documento.RascunhoDoDocumento rascunhoDeDocumento;
+    private RascunhoDoDocumento rascunhoDeDocumento;
 
     /** Liga o registro do aprendizado e o painel que o analisa (opcionais: sem eles o Jarvis funciona igual, só não mede). */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    void conectarAprendizado(com.jarvis.domain.aprendizado.RegistroDeAprendizado registro, PainelDeAprendizado painel) {
+    @Autowired(required = false)
+    void conectarAprendizado(RegistroDeAprendizado registro, PainelDeAprendizado painel) {
         this.aprendizado = registro;
         this.painel = painel;
     }
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @Autowired(required = false)
     void conectarAvaliador(Avaliador avaliador) {
         this.avaliador = avaliador;
     }
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    void conectarDocumentos(com.jarvis.domain.documento.RascunhoDoDocumento rascunho) {
+    @Autowired(required = false)
+    void conectarDocumentos(RascunhoDoDocumento rascunho) {
         this.rascunhoDeDocumento = rascunho;
     }
 
-    private record UltimoTurno(String pergunta, String resposta, java.util.List<String> grupos) {
+    private record UltimoTurno(String pergunta, String resposta, List<String> grupos) {
     }
     /** A última pergunta de assunto próprio: "pesquisa isso" depois dela pesquisa essa pergunta. */
     private volatile String perguntaAnterior = "";
     /** Quem quer saber em que passo o Jarvis está (a interface mostra "pesquisando na web..."). */
-    private volatile java.util.function.Consumer<String> ouvinteDeProgresso = m -> { };
+    private volatile Consumer<String> ouvinteDeProgresso = m -> { };
 
     public JarvisApplicationService(FabricaDeGenerais generais, RoteadorDeIntencao roteador, MontadorDePrompt montador,
                                     MemoriaService memoria,
@@ -106,12 +127,12 @@ public class JarvisApplicationService {
                                     AtenuadorDeVolume atenuador, DiarioDeConversas diario, ControleDeBackup backup,
                                     RegistroDeImpedimentos impedimentos, CatalogoDeVozes vozes,
                                     HabitosDeUso habitos, FonteDeAvisos avisos,
-                                    com.jarvis.infrastructure.web.ServicoDeWeb web,
-                                    com.jarvis.domain.agente.Coordenador coordenador, ExemplosDeTreino exemplos) {
+                                    ServicoDeWeb web,
+                                    Coordenador coordenador, ExemplosDeTreino exemplos) {
         this.exemplos = exemplos;
         this.web = web;
         this.coordenador = coordenador;
-        this.pesquisador = new com.jarvis.infrastructure.web.PesquisadorPersistente(web);
+        this.pesquisador = new PesquisadorPersistente(web);
         this.habitos = habitos;
         this.avisos = avisos;
         this.impedimentos = impedimentos;
@@ -134,7 +155,7 @@ public class JarvisApplicationService {
     }
 
     /** Envia a mensagem ao General Jarvis (que aciona os Tenentes se precisar) e devolve a resposta. */
-    private static final java.util.regex.Pattern RUIDO_DO_WHISPER = java.util.regex.Pattern.compile("\\[[^\\]]*]|\\([^)]*\\)|[♪♫*]+");
+    private static final Pattern RUIDO_DO_WHISPER = Pattern.compile("\\[[^\\]]*]|\\([^)]*\\)|[♪♫*]+");
 
     public String conversar(String mensagem) {
         if (mensagem == null || mensagem.isBlank()) {
@@ -175,7 +196,7 @@ public class JarvisApplicationService {
                 return avaliador.executarERelatar(this::progresso);
             } catch (RuntimeException e) {
                 log.warn("O teste de inteligência falhou", e);
-                return "Não consegui rodar o teste: " + com.jarvis.domain.impedimento.ExplicadorDeFalhas.explicar(e).texto();
+                return "Não consegui rodar o teste: " + ExplicadorDeFalhas.explicar(e).texto();
             }
         }
         // "quanto você aprendeu?" / "vale a pena continuar o treinamento?": os números vêm do registro, sem passar pelo modelo
@@ -184,23 +205,23 @@ public class JarvisApplicationService {
             return analise.get();
         }
         // quem fez o chamado por voz (se foi por voz): o dono, ou uma voz desconhecida que pode se apresentar
-        Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem =
-                escutaAmbiente.consumirQuemChamou(java.time.Duration.ofSeconds(30));
+        Optional<EscutaAmbienteService.QuemChamou> quem =
+                escutaAmbiente.consumirQuemChamou(Duration.ofSeconds(30));
         if (quem.isPresent()) {
             try {
                 boolean juntoComUmPedido = pergunta.split("\\s+").length > 12;   // "essa é a minha voz, ... me ajude a listar...": ensina e também responde
                 if (PedidosPorTexto.essaEMinhaVoz(pergunta)) {
                     String confirmacao = escutaAmbiente.ensinarMinhaVoz(quem.get());
-                    aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.VOZ_APRENDIDA);
+                    aprendizado.ocorreu(Evento.VOZ_APRENDIDA);
                     return juntoComUmPedido ? confirmacao + "\n\n" + conversar(pergunta) : confirmacao;
                 }
                 Optional<String> deQuem = PedidosPorTexto.essaVozEDe(pergunta);
                 if (deQuem.isPresent()) {
                     String confirmacao = escutaAmbiente.ensinarVozDe(quem.get(), deQuem.get());
-                    aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.VOZ_APRENDIDA);
+                    aprendizado.ocorreu(Evento.VOZ_APRENDIDA);
                     return juntoComUmPedido ? confirmacao + "\n\n" + conversar(pergunta) : confirmacao;
                 }
-            } catch (com.jarvis.domain.RegraDeNegocioException e) {
+            } catch (RegraDeNegocioException e) {
                 return e.getMessage();
             }
         }
@@ -209,19 +230,19 @@ public class JarvisApplicationService {
         if (nomeDoDono.isPresent() && pergunta.split("\\s+").length <= 12) {
             Optional<String> atual = contextoPessoal.nomeDoDono();
             boolean mesmoNome = atual.map(n -> ApresentacaoPorVoz.mesmoNome(n, nomeDoDono.get())).orElse(false);
-            boolean vozDoDono = quem.isEmpty() || quem.get().falante() == com.jarvis.domain.ambiente.Falante.USUARIO;
+            boolean vozDoDono = quem.isEmpty() || quem.get().falante() == Falante.USUARIO;
             if (atual.isEmpty() || mesmoNome || vozDoDono) {
                 return registrarDono(nomeDoDono.get(), quem);
             }
         }
         Optional<String> nomeConhecido = quem.flatMap(q -> q.nome() != null ? Optional.of(q.nome())
                 : q.rotulo() == null ? Optional.<String>empty() : escutaAmbiente.nomeDaVoz(q.rotulo()));
-        if (quem.isPresent() && quem.get().falante() != com.jarvis.domain.ambiente.Falante.USUARIO && nomeConhecido.isEmpty()) {
+        if (quem.isPresent() && quem.get().falante() != Falante.USUARIO && nomeConhecido.isEmpty()) {
             Optional<String> apresentacao = ApresentacaoPorVoz.nomeDe(pergunta);
             if (apresentacao.isPresent()) {
                 try {
                     escutaAmbiente.ensinarVozDe(quem.get(), apresentacao.get());
-                    aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.VOZ_APRENDIDA);
+                    aprendizado.ocorreu(Evento.VOZ_APRENDIDA);
                     return "Prazer, " + apresentacao.get() + "! Guardei a sua voz e vou reconhecer você sempre, inclusive depois de reabrir o Jarvis. Em que posso ajudar?";
                 } catch (RuntimeException e) {
                     log.warn("Não consegui registrar a voz apresentada: {}", e.getMessage());
@@ -231,19 +252,19 @@ public class JarvisApplicationService {
         String anotado = anotarAutomaticamente(pergunta, quem, nomeConhecido);
         Previa previa = pesquisaPrevia(pergunta);
         String paraOModelo = pergunta + notaParaOModelo(quem, nomeConhecido, anotado, ehONomeDoDono(nomeConhecido)) + previa.instrucao();
-        com.jarvis.domain.general.TurnoDeConversa.reiniciar();
+        TurnoDeConversa.reiniciar();
         try {
             // 1) quais Tenentes esta mensagem pede (sem modelo); 2) só o contexto que eles usam; 3) um General equipado só com eles
             Set<Grupo> grupos = comDocumentoEmAndamento(roteador.rotear(pergunta));
             boolean plano = false;
             // só Pessoas, Memória ou Conhecimento (ex.: "a minha avó" é uma pessoa cadastrada) não é pedido de ferramenta: o objetivo manda
-            if (!previa.ativa() && java.util.EnumSet.of(Grupo.PESSOAS, Grupo.MEMORIA, Grupo.CONHECIMENTO).containsAll(grupos)) {
+            if (!previa.ativa() && EnumSet.of(Grupo.PESSOAS, Grupo.MEMORIA, Grupo.CONHECIMENTO).containsAll(grupos)) {
                 Optional<String> alvo = PedidosPorTexto.objetivo(pergunta);
                 if (alvo.isPresent()) {
                     // um objetivo no mundo ("quero vender o apartamento"): pesquisa como se faz, anota a meta e marca o primeiro passo
                     previa = pesquisaDeObjetivo(alvo.get());
                     plano = true;
-                    java.util.EnumSet<Grupo> doPlano = java.util.EnumSet.of(Grupo.MEMORIA, Grupo.LEMBRETES);
+                    EnumSet<Grupo> doPlano = EnumSet.of(Grupo.MEMORIA, Grupo.LEMBRETES);
                     if (grupos.contains(Grupo.PESSOAS)) {
                         doPlano.add(Grupo.PESSOAS);
                     }
@@ -270,10 +291,10 @@ public class JarvisApplicationService {
             log.debug("Grupos de ferramentas: {}; instruções: {} caracteres", grupos, sistema.length());
             String texto;
             progresso(pensarFundo ? "Pensando fundo..." : "Pensando...");
-            if (coordenador != null && !plano && com.jarvis.domain.agente.Coordenador.precisaDeVarios(grupos, previa.ativa() && !previa.dossie().isBlank())) {
+            if (coordenador != null && !plano && Coordenador.precisaDeVarios(grupos, previa.ativa() && !previa.dossie().isBlank())) {
                 // o pedido toca em mais de um assunto (ex.: achar o jogo na web e marcar na agenda): agentes especialistas, coordenados
                 progresso("Agentes trabalhando...");
-                com.jarvis.domain.agente.Coordenador.Resultado r = coordenador.coordenar(pergunta, grupos,
+                Coordenador.Resultado r = coordenador.coordenar(pergunta, grupos,
                         previa.dossie().isBlank() ? null : previa.dossie(),
                         g -> montador.montar(g, contextoDoPrompt));
                 log.info("Agentes acionados: {}", r.relatorios().stream().map(x -> x.agente().rotulo() + (x.falhou() ? "(falhou)" : "")).toList());
@@ -284,8 +305,8 @@ public class JarvisApplicationService {
             texto = semPensamento(texto);
             if (pareceNarracaoDeFerramenta(texto)) {
                 // o modelo pequeno anunciou a ferramenta ("posso chamar a função...") em vez de usá-la: manda executar, uma vez só
-                log.warn("O modelo narrou a ferramenta em vez de executar: {}", texto);
-                com.jarvis.domain.general.TurnoDeConversa.reiniciar();
+                log.warn("O modelo narrou a ferramenta em vez de executar ({} caracteres)", texto.length());
+                TurnoDeConversa.reiniciar();
                 texto = generais.para(grupos).conversar(paraOModelo
                         + "\n(Execute agora a ferramenta necessária, sem pedir permissão e sem descrever o que vai fazer; depois responda com o resultado.)", sistema);
                 if (pareceNarracaoDeFerramenta(texto)) {
@@ -300,22 +321,22 @@ public class JarvisApplicationService {
             }
             if (pareceChamadaDeFerramentaEscritaComoTexto(texto)) {
                 // uma segunda chance: conversa livre (pergunta de conhecimento) pede só texto; pedido de ação pede para executar de verdade
-                log.warn("O modelo escreveu uma chamada de ferramenta como texto; tentando de novo uma vez: {}", texto);
-                com.jarvis.domain.general.TurnoDeConversa.reiniciar();
+                log.warn("O modelo escreveu uma chamada de ferramenta como texto; tentando de novo uma vez ({} caracteres)", texto.length());
+                TurnoDeConversa.reiniciar();
                 texto = generais.para(grupos).conversar(paraOModelo + (conversaLivre
                         ? "\n(Responda agora em português, em texto corrido e sem JSON, explicando a pergunta com o que você sabe; não chame ferramenta. Se não tiver certeza de algum ponto, diga isso.)"
                         : "\n(Execute a ferramenta de verdade, sem escrever o comando como texto; depois responda com o resultado em português.)"), sistema);
             }
             if (pareceChamadaDeFerramentaEscritaComoTexto(texto)) {
                 // modelo pequeno às vezes ESCREVE a chamada ({"name": ...}) em vez de executá-la: nada foi feito, e dizer isso é o honesto
-                log.warn("O modelo escreveu uma chamada de ferramenta como texto: {}", texto);
+                log.warn("O modelo escreveu uma chamada de ferramenta como texto ({} caracteres)", texto.length());
                 String motivo = "o modelo local escreveu o comando como texto em vez de executá-lo";
                 String passo = "Tente de novo em uma frase curta e direta (por exemplo: \"a voz a era minha namorada\"). Se repetir, o modelo local é pequeno para esse pedido.";
                 impedimentos.registrar("cérebro", pergunta, motivo, passo);
                 return "Não consegui fazer isso: " + motivo + ", então nada foi feito. " + passo;
             }
             lembrarPergunta(pergunta);
-            aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.CONVERSA);
+            aprendizado.ocorreu(Evento.CONVERSA);
             ultimoTurno = new UltimoTurno(pergunta, texto, grupos.stream().map(Enum::name).sorted().toList());
             diario.registrarMensagemDoUsuario(pergunta); // palavras-chave em disco; nunca falha
             registrarHabito(grupos);
@@ -332,11 +353,11 @@ public class JarvisApplicationService {
             impedimentos.registrar("cérebro", pergunta, explicacao.motivo(), explicacao.proximoPasso());
             return explicacao.texto();
         } finally {
-            com.jarvis.domain.general.TurnoDeConversa.encerrar();
+            TurnoDeConversa.encerrar();
         }
     }
 
-    private static final java.util.regex.Pattern NARRACAO = java.util.regex.Pattern.compile(
+    private static final Pattern NARRACAO = Pattern.compile(
             "(?iu)\\b(?:posso|vou|preciso|devo|poderia|irei)\\s+(?:chamar|usar|executar|acionar|utilizar)\\s+(?:a\\s+|uma\\s+)?(?:fun[çc][ãa]o|ferramenta)\\b");
 
     /** O modelo diz que "pode chamar a função X" em vez de chamá-la. */
@@ -366,15 +387,15 @@ public class JarvisApplicationService {
                 .orElse(false);
     }
 
-    private String registrarDono(String nome, Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem) {
+    private String registrarDono(String nome, Optional<EscutaAmbienteService.QuemChamou> quem) {
         contextoPessoal.definirNomeDoDono(nome);
         AnotacoesDoDono.limpar(memoria, nome);
-        memoria.lembrar("O nome do dono do Jarvis (o usuário) é " + nome + ".", com.jarvis.domain.memoria.CategoriaMemoria.FATO);
+        memoria.lembrar("O nome do dono do Jarvis (o usuário) é " + nome + ".", CategoriaMemoria.FATO);
         boolean guardouAVoz = false;
         if (quem.isPresent()) {
             try {
                 escutaAmbiente.ensinarMinhaVoz(quem.get());
-                aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.VOZ_APRENDIDA);
+                aprendizado.ocorreu(Evento.VOZ_APRENDIDA);
                 guardouAVoz = true;
             } catch (RuntimeException e) {
                 log.debug("Não aprendi a voz do dono: {}", e.getMessage());
@@ -388,16 +409,16 @@ public class JarvisApplicationService {
     }
 
     /** Guarda sozinho, na memória, o que o dono diz sobre si ("eu sou...", "meu nome é..."); sem depender do modelo. */
-    private String anotarAutomaticamente(String pergunta, Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem,
+    private String anotarAutomaticamente(String pergunta, Optional<EscutaAmbienteService.QuemChamou> quem,
                                          Optional<String> nomeConhecido) {
-        boolean doDono = quem.isEmpty() || quem.get().falante() == com.jarvis.domain.ambiente.Falante.USUARIO || ehONomeDoDono(nomeConhecido);
+        boolean doDono = quem.isEmpty() || quem.get().falante() == Falante.USUARIO || ehONomeDoDono(nomeConhecido);
         if (!doDono || !ApresentacaoPorVoz.falaDeSiMesmo(pergunta) || !AnotacoesDoDono.ehFato(pergunta)) {
             return null; // pergunta não é fato: "você me conhece?" não vira anotação
         }
         try {
             String texto = "O usuário disse: " + pergunta.replaceFirst("(?iu)^\\s*jarvis[\\s,.!?:;-]*", "");
             memoria.lembrar(texto.length() > MemoriaService.TAMANHO_MAXIMO_DO_TEXTO
-                    ? texto.substring(0, MemoriaService.TAMANHO_MAXIMO_DO_TEXTO) : texto, com.jarvis.domain.memoria.CategoriaMemoria.FATO);
+                    ? texto.substring(0, MemoriaService.TAMANHO_MAXIMO_DO_TEXTO) : texto, CategoriaMemoria.FATO);
             return texto;
         } catch (RuntimeException e) {
             log.debug("Não anotei automaticamente: {}", e.getMessage());
@@ -424,8 +445,8 @@ public class JarvisApplicationService {
     private Previa pesquisaDeObjetivo(String consulta) {
         try {
             progresso("Pesquisando como fazer...");
-            com.jarvis.infrastructure.web.PesquisadorPersistente.Achado achado = pesquisador.investigar(consulta);
-            log.info("Pesquisa de objetivo: \"{}\" -> {}", consulta, achado.sites());
+            PesquisadorPersistente.Achado achado = pesquisador.investigar(consulta);
+            log.info("Pesquisa de objetivo: {} site(s)", achado.sites().size());
             if (achado.dossie().isBlank()) {
                 return new Previa("\n(O usuário contou um objetivo e a pesquisa não trouxe texto útil. " + COMO_PLANEJAR + ")", List.of(), false, consulta, "");
             }
@@ -458,8 +479,8 @@ public class JarvisApplicationService {
         }
         try {
             progresso("Pesquisando na web...");
-            com.jarvis.infrastructure.web.PesquisadorPersistente.Achado achado = pesquisador.investigar(consulta.get());
-            log.info("Pesquisa na web com persistência: \"{}\" -> {} (responde: {})", consulta.get(), achado.sites(), achado.respondeAPergunta());
+            PesquisadorPersistente.Achado achado = pesquisador.investigar(consulta.get());
+            log.info("Pesquisa na web com persistência: {} site(s) (responde: {})", achado.sites().size(), achado.respondeAPergunta());
             if (achado.dossie().isBlank()) {
                 return new Previa("\n(O Jarvis pesquisou na web por \"" + consulta.get() + "\" mas as páginas não trouxeram texto útil. "
                         + "Diga isso com clareza e sugira reformular; não invente.)", List.of(), false, consulta.get(), "");
@@ -479,7 +500,7 @@ public class JarvisApplicationService {
         String t = texto;
         if (RespostaDaWeb.temCampoVazio(t)) {
             log.warn("O modelo deixou campos vazios na resposta da pesquisa: {}", t);
-            com.jarvis.domain.general.TurnoDeConversa.reiniciar();
+            TurnoDeConversa.reiniciar();
             t = generais.para(grupos).conversar(pedido
                     + "\n(Sua resposta anterior tinha campos vazios entre colchetes. Reescreva usando SÓ os dados dos trechos acima; "
                     + "se o dado não está neles, diga que não encontrou e conte o que achou.)", sistema);
@@ -506,16 +527,16 @@ public class JarvisApplicationService {
         }
     }
 
-    private static String notaParaOModelo(Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem,
+    private static String notaParaOModelo(Optional<EscutaAmbienteService.QuemChamou> quem,
                                           Optional<String> nomeConhecido, String anotado, boolean donoPeloNome) {
         StringBuilder nota = new StringBuilder();
         if (quem.isPresent()) {
             nota.append(donoPeloNome ? "\n(Quem falou: o dono, voz reconhecida pelo timbre.)"
                     : nomeConhecido.isPresent()
                     ? "\n(Quem falou: " + nomeConhecido.get() + ", uma pessoa que você já conhece pela voz; trate-a pelo nome.)"
-                    : quem.get().falante() == com.jarvis.domain.ambiente.Falante.INDETERMINADO
+                    : quem.get().falante() == Falante.INDETERMINADO
                     ? "\n(Quem falou: não tenho certeza pela voz. Responda ao pedido normalmente e NÃO pergunte quem está falando.)"
-                    : quem.get().falante() == com.jarvis.domain.ambiente.Falante.OUTRO
+                    : quem.get().falante() == Falante.OUTRO
                     ? "\n(Quem falou: uma voz que não reconheço como a do dono; se disser o nome, o Jarvis registra a voz sozinho.)"
                     : "\n(Quem falou: o dono, voz reconhecida pelo timbre.)");
         }
@@ -534,10 +555,10 @@ public class JarvisApplicationService {
         if (rascunhoDeDocumento == null || !rascunhoDeDocumento.ativo() || grupos.contains(Grupo.DOCUMENTOS)) {
             return grupos;
         }
-        java.util.Set<Grupo> uniao = new java.util.LinkedHashSet<>();
+        Set<Grupo> uniao = new LinkedHashSet<>();
         uniao.add(Grupo.DOCUMENTOS);
         uniao.addAll(grupos);
-        return java.util.Collections.unmodifiableSet(java.util.EnumSet.copyOf(uniao.stream().limit(RoteadorDeIntencao.MAXIMO_DE_GRUPOS).toList()));
+        return Collections.unmodifiableSet(EnumSet.copyOf(uniao.stream().limit(RoteadorDeIntencao.MAXIMO_DE_GRUPOS).toList()));
     }
 
     private Optional<String> tratarAnalise(String pergunta) {
@@ -550,9 +571,9 @@ public class JarvisApplicationService {
         }
         try {
             return Optional.of(switch (pedido.get()) {
-                case DEZ_MINUTOS -> painel.relatorio(com.jarvis.domain.aprendizado.AnaliseDeAprendizado.Janela.DEZ_MINUTOS);
-                case HORA -> painel.relatorio(com.jarvis.domain.aprendizado.AnaliseDeAprendizado.Janela.HORA);
-                case DIA -> painel.relatorio(com.jarvis.domain.aprendizado.AnaliseDeAprendizado.Janela.DIA);
+                case DEZ_MINUTOS -> painel.relatorio(AnaliseDeAprendizado.Janela.DEZ_MINUTOS);
+                case HORA -> painel.relatorio(AnaliseDeAprendizado.Janela.HORA);
+                case DIA -> painel.relatorio(AnaliseDeAprendizado.Janela.DIA);
                 case VALE_A_PENA -> painel.valeAPenaContinuar();
                 case GERAL -> painel.visaoGeral();
             });
@@ -574,7 +595,7 @@ public class JarvisApplicationService {
         }
         try {
             int total = exemplos.guardar(turno.pergunta(), certa.orElse(turno.resposta()), turno.grupos(), aprova ? "boa" : "corrigida");
-            aprendizado.ocorreu(aprova ? com.jarvis.domain.aprendizado.Evento.EXEMPLO_APROVADO : com.jarvis.domain.aprendizado.Evento.EXEMPLO_CORRIGIDO);
+            aprendizado.ocorreu(aprova ? Evento.EXEMPLO_APROVADO : Evento.EXEMPLO_CORRIGIDO);
             return Optional.of("Guardei como exemplo " + (aprova ? "a resposta" : "a sua correção") + ", só neste computador. Já são " + total
                     + (total == 1 ? " exemplo" : " exemplos") + " (para um ajuste fino, o ideal são de 200 a 500 bons).");
         } catch (RuntimeException e) {
@@ -610,7 +631,7 @@ public class JarvisApplicationService {
     }
 
     /** Recebe o passo em que o Jarvis está durante uma conversa ("Pesquisando na web...", "Agentes trabalhando..."); chamado de outra thread. */
-    public void aoProgresso(java.util.function.Consumer<String> ouvinte) {
+    public void aoProgresso(Consumer<String> ouvinte) {
         this.ouvinteDeProgresso = ouvinte == null ? m -> { } : ouvinte;
     }
 
@@ -623,7 +644,7 @@ public class JarvisApplicationService {
     }
 
     /** Recebe os avisos de lembretes (a janela se inscreve aqui). */
-    public void aoLembrar(java.util.function.Consumer<String> ouvinte) {
+    public void aoLembrar(Consumer<String> ouvinte) {
         avisos.ouvir(ouvinte);
     }
 
@@ -639,8 +660,8 @@ public class JarvisApplicationService {
     }
 
     /** Quem recebe o chamado por voz ("Jarvis, ..."), que só existe com a escuta ambiente ligada. */
-    public void aoComandoDeVoz(com.jarvis.domain.ambiente.ComandoPorVoz.Ouvinte ouvinte) {
-        com.jarvis.domain.ambiente.ComandoPorVoz comando = escutaAmbiente.comandoPorVoz();
+    public void aoComandoDeVoz(ComandoPorVoz.Ouvinte ouvinte) {
+        ComandoPorVoz comando = escutaAmbiente.comandoPorVoz();
         if (comando != null) {
             comando.ouvir(ouvinte);
         }
@@ -653,7 +674,7 @@ public class JarvisApplicationService {
 
     public void iniciarGravacao() {
         if (escutaAmbiente.ligada()) {
-            throw new com.jarvis.domain.voice.FalhaDeVozException(
+            throw new FalhaDeVozException(
                     "A escuta ambiente já está com o microfone aberto, então o botão Falar não pode usá-lo ao mesmo tempo. "
                             + "Chame por voz: diga \"Jarvis, ...\" e fique 1 segundo em silêncio para enviar. Ou desligue a escuta ambiente para usar o botão.");
         }

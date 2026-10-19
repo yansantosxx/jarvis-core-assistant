@@ -1,5 +1,6 @@
 package com.jarvis.application.ui.plasma;
 
+import java.util.Random;
 import java.util.stream.IntStream;
 
 /**
@@ -83,7 +84,7 @@ public final class PlasmaVivo {
     private float[] campo = new float[0];
     private final float[][] paletaAtual = new float[4][3];
     private final float[][] neonAtual = new float[2][3];
-    private final java.util.Random acaso = new java.util.Random(7);
+    private final Random acaso = new Random(7);
     private float proximoGlitch = 3.5f;
     private float glitchRestante;
     private final float[] glitchY0 = new float[3];

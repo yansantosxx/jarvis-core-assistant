@@ -3,13 +3,12 @@ package com.jarvis.docs;
 import com.jarvis.application.ui.plasma.PlasmaEngine;
 import com.jarvis.application.ui.plasma.PlasmaEngine.Modo;
 
-import javax.imageio.ImageIO;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Font;
 import java.awt.FontMetrics;
-import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
@@ -24,6 +23,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleUnaryOperator;
+import javax.imageio.ImageIO;
 
 /**
  * Gera as imagens do README com o MESMO motor de plasma do aplicativo ({@link PlasmaEngine}).
@@ -441,7 +441,7 @@ public final class GeradorDeImagensDoReadme {
         g.setColor(Color.WHITE);
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
         g.drawString(texto, x + (largura - g.getFontMetrics().stringWidth(texto)) / 2, y + 24);
-        g.setComposite((java.awt.Composite) anterior);
+        g.setComposite((Composite) anterior);
     }
 
     private static void desenharCursor(Graphics2D g, double x, double y) {

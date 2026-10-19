@@ -4,12 +4,12 @@ import com.jarvis.domain.voice.AudioFala;
 import com.jarvis.domain.voice.FalhaDeVozException;
 import com.jarvis.domain.voice.LeitorDeAudio;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.UnsupportedAudioFileException;
-import java.io.IOException;
-import java.nio.file.Path;
 
 /** Lê WAV PCM de 16 bits, mono, little-endian (o formato que o gravador do Jarvis produz). */
 public class LeitorDeWav implements LeitorDeAudio {

@@ -4,18 +4,21 @@ import com.jarvis.domain.voice.AudioFala;
 import com.jarvis.domain.voice.FalhaDeVozException;
 import com.jarvis.domain.voice.TextToSpeech;
 
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioInputStream;
-import javax.sound.sampled.AudioSystem;
-import javax.sound.sampled.UnsupportedAudioFileException;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.function.Supplier;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.UnsupportedAudioFileException;
 
 /**
  * Síntese de fala 100% local com o Piper: roda o executável com o texto na entrada padrão
@@ -60,7 +63,7 @@ public class PiperTextToSpeech implements TextToSpeech {
         if (trechos.size() <= 1) {
             return sintetizarComUmaNovaTentativa(texto);
         }
-        java.io.ByteArrayOutputStream junto = new java.io.ByteArrayOutputStream();
+        ByteArrayOutputStream junto = new ByteArrayOutputStream();
         int taxa = 0;
         for (String trecho : trechos) {
             AudioFala parte = sintetizarComUmaNovaTentativa(trecho);
@@ -84,7 +87,7 @@ public class PiperTextToSpeech implements TextToSpeech {
 
     /** Quebra no fim das frases; frase maior que o limite é quebrada em vírgulas ou espaços. Visível para teste. */
     static List<String> dividir(String texto) {
-        List<String> saida = new java.util.ArrayList<>();
+        List<String> saida = new ArrayList<>();
         StringBuilder atual = new StringBuilder();
         for (String frase : texto.strip().split("(?<=[.!?…;:])\\s+")) {
             while (frase.length() > TAMANHO_MAXIMO_DO_TRECHO) {
@@ -130,7 +133,7 @@ public class PiperTextToSpeech implements TextToSpeech {
             List<String> comando = List.of(executavel.toAbsolutePath().toString(),
                     "-m", modelo.toAbsolutePath().toString(),
                     "-f", saida.toAbsolutePath().toString(),
-                    "--length_scale", String.format(java.util.Locale.ROOT, "%.3f", tom));
+                    "--length_scale", String.format(Locale.ROOT, "%.3f", tom));
             ProcessBuilder construtor = new ProcessBuilder(comando).redirectErrorStream(true);
             Path pasta = executavel.toAbsolutePath().getParent();
             if (pasta != null) {

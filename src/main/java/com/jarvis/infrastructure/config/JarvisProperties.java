@@ -1,8 +1,9 @@
 package com.jarvis.infrastructure.config;
 
-import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
+
+import java.util.List;
 
 /**
  * Configurações do Jarvis (prefixo {@code jarvis} no application.yml).
@@ -98,17 +99,17 @@ public record JarvisProperties(
     }
 
     /** Pontes MCP: servidores externos cujas ferramentas o Jarvis pode usar. Vazio por padrão. */
-    public record Mcp(@DefaultValue java.util.List<Servidor> servidores) {
+    public record Mcp(@DefaultValue List<Servidor> servidores) {
 
-        public java.util.List<Servidor> servidoresOuVazio() {
-            return servidores == null ? java.util.List.of() : servidores;
+        public List<Servidor> servidoresOuVazio() {
+            return servidores == null ? List.of() : servidores;
         }
 
         public record Servidor(
                 String nome,
-                java.util.List<String> comando,
+                List<String> comando,
                 String url,
-                java.util.List<String> palavras,
+                List<String> palavras,
                 @DefaultValue("true") boolean ativo) {
         }
     }
@@ -237,8 +238,8 @@ public record JarvisProperties(
             @DefaultValue("whisper-local") String ativo,
             @DefaultValue("pt") String idioma,
             @DefaultValue("Conversa em português do Brasil com o assistente Jarvis.") String dica,
-            @DefaultValue java.util.List<String> vocabulario,
-            @DefaultValue java.util.List<String> correcoes,
+            @DefaultValue List<String> vocabulario,
+            @DefaultValue List<String> correcoes,
             @DefaultValue WhisperLocal whisperLocal,
             @DefaultValue Groq groq,
             @DefaultValue OpenAi openai) {

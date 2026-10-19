@@ -1,31 +1,43 @@
 package com.jarvis.infrastructure.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jarvis.domain.pessoa.PessoaService;
+import com.jarvis.domain.provedor.Disponibilidade;
 import com.jarvis.domain.provedor.Opcao;
 import com.jarvis.domain.provedor.Peca;
 import com.jarvis.domain.provedor.SeletorDeProvedor;
+import com.jarvis.domain.voice.EfeitoRobotico;
 import com.jarvis.domain.voice.SpeechToText;
 import com.jarvis.domain.voice.TextToSpeech;
+import com.jarvis.domain.voice.TextToSpeechRobotico;
+import com.jarvis.domain.voice.VocabularioDeFala;
+import com.jarvis.infrastructure.persistence.json.JsonPreferenciaDeVoz;
 import com.jarvis.infrastructure.provedor.ChatModelSelecionavel;
 import com.jarvis.infrastructure.provedor.Sondas;
 import com.jarvis.infrastructure.provedor.SpeechToTextSelecionavel;
 import com.jarvis.infrastructure.provedor.TextToSpeechSelecionavel;
+import com.jarvis.infrastructure.voice.CatalogoCombinado;
+import com.jarvis.infrastructure.voice.VozRoteada;
 import com.jarvis.infrastructure.voice.elevenlabs.ElevenLabsTextToSpeech;
-import com.jarvis.infrastructure.persistence.json.JsonPreferenciaDeVoz;
 import com.jarvis.infrastructure.voice.piper.CatalogoDeVozesPiper;
 import com.jarvis.infrastructure.voice.piper.PiperTextToSpeech;
 import com.jarvis.infrastructure.voice.whisper.WhisperSpeechToText;
+import com.jarvis.infrastructure.voice.windows.VozesDoWindows;
 import dev.langchain4j.model.anthropic.AnthropicChatModel;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.ollama.OllamaChatModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Monta os três interruptores (cérebro, ouvido, voz) com as lâmpadas de cada um.
@@ -95,7 +107,7 @@ public class ProvedoresConfiguration {
 
     @Bean
     SeletorDeProvedor<SpeechToText> seletorOuvido(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades,
-                                                  org.springframework.beans.factory.ObjectProvider<com.jarvis.domain.pessoa.PessoaService> pessoas) {
+                                                  ObjectProvider<PessoaService> pessoas) {
         JarvisProperties.Ouvido o = propriedades.ouvido();
         boolean privado = propriedades.privacidade().somenteLocal();
         if (privado) {
@@ -103,16 +115,16 @@ public class ProvedoresConfiguration {
             SomenteLocal.exigirOpcaoLocal(o.ativo(), "whisper-local", "o ouvido (JARVIS_OUVIDO)");
         }
         // os nomes das pessoas da vida do dono vão como dica ao Whisper e corrigem grafias quase certas; lidos a cada fala
-        java.util.function.Supplier<List<String>> nomes = () -> {
-            List<String> termos = new java.util.ArrayList<>(o.vocabulario());
-            com.jarvis.domain.pessoa.PessoaService servico = pessoas.getIfAvailable();
+        Supplier<List<String>> nomes = () -> {
+            List<String> termos = new ArrayList<>(o.vocabulario());
+            PessoaService servico = pessoas.getIfAvailable();
             if (servico != null) {
                 servico.listar().forEach(p -> termos.add(p.nome()));
             }
             return termos;
         };
-        java.util.function.Supplier<com.jarvis.domain.voice.VocabularioDeFala> vocabulario =
-                () -> new com.jarvis.domain.voice.VocabularioDeFala(o.dica(), nomes, o.correcoes());
+        Supplier<VocabularioDeFala> vocabulario =
+                () -> new VocabularioDeFala(o.dica(), nomes, o.correcoes());
         String raizLocal = Sondas.raizDe(o.whisperLocal().baseUrl());
 
         Opcao<SpeechToText> local = new Opcao<>("whisper-local", "Whisper local", "whisper.cpp", true,
@@ -152,24 +164,24 @@ public class ProvedoresConfiguration {
 
     /** Piper + vozes do Windows (femininas inclusas) numa lista só, para o painel e para o comando de voz. */
     @Bean
-    @org.springframework.context.annotation.Primary
-    com.jarvis.infrastructure.voice.CatalogoCombinado catalogoDeVozes(CatalogoDeVozesPiper piper, ObjectMapper mapper,
+    @Primary
+    CatalogoCombinado catalogoDeVozes(CatalogoDeVozesPiper piper, ObjectMapper mapper,
                                                                       JarvisProperties propriedades) {
-        return new com.jarvis.infrastructure.voice.CatalogoCombinado(piper,
-                com.jarvis.infrastructure.voice.windows.VozesDoWindows.padrao(),
+        return new CatalogoCombinado(piper,
+                VozesDoWindows.padrao(),
                 new JsonPreferenciaDeVoz(mapper, Path.of(propriedades.voz().preferencia())));
     }
 
     @Bean
-    com.jarvis.infrastructure.voice.windows.VozesDoWindows vozesDoWindows() {
-        return com.jarvis.infrastructure.voice.windows.VozesDoWindows.padrao();
+    VozesDoWindows vozesDoWindows() {
+        return VozesDoWindows.padrao();
     }
 
     @Bean
     SeletorDeProvedor<TextToSpeech> seletorVoz(HttpClient http, ObjectMapper mapper, JarvisProperties propriedades,
                                                CatalogoDeVozesPiper catalogo,
-                                               com.jarvis.infrastructure.voice.CatalogoCombinado combinado,
-                                               com.jarvis.infrastructure.voice.windows.VozesDoWindows windows) {
+                                               CatalogoCombinado combinado,
+                                               VozesDoWindows windows) {
         JarvisProperties.Voz v = propriedades.voz();
         boolean privado = propriedades.privacidade().somenteLocal();
         if (privado) {
@@ -178,7 +190,7 @@ public class ProvedoresConfiguration {
         Path executavel = Path.of(v.piper().executavel());
 
         Opcao<TextToSpeech> piper = new Opcao<>("piper", "Piper", "voz local (escolha a voz abaixo)", true,
-                () -> new com.jarvis.infrastructure.voice.VozRoteada(
+                () -> new VozRoteada(
                         new PiperTextToSpeech(executavel, catalogo::modeloAtual).comTom(v.piper().tom()), windows, combinado),
                 () -> Sondas.arquivos("o Piper", executavel, catalogo.modeloAtual()));
 
@@ -193,16 +205,16 @@ public class ProvedoresConfiguration {
 
     @Bean
     TextToSpeech textToSpeech(SeletorDeProvedor<TextToSpeech> seletorVoz, JarvisProperties propriedades) {
-        com.jarvis.infrastructure.config.JarvisProperties.Voz.Robotica robo = propriedades.voz().robotica();
-        return new com.jarvis.domain.voice.TextToSpeechRobotico(new TextToSpeechSelecionavel(seletorVoz),
-                new com.jarvis.domain.voice.EfeitoRobotico(robo.intensidade()), robo::ativa);
+        JarvisProperties.Voz.Robotica robo = propriedades.voz().robotica();
+        return new TextToSpeechRobotico(new TextToSpeechSelecionavel(seletorVoz),
+                new EfeitoRobotico(robo.intensidade()), robo::ativa);
     }
 
     /** No modo privado, as opções externas ficam apagadas na lâmpada, com o motivo, mesmo que haja chave. */
-    private static com.jarvis.domain.provedor.Disponibilidade bloqueioExterno(boolean privado,
-            java.util.function.Supplier<com.jarvis.domain.provedor.Disponibilidade> normal) {
+    private static Disponibilidade bloqueioExterno(boolean privado,
+            Supplier<Disponibilidade> normal) {
         return privado
-                ? com.jarvis.domain.provedor.Disponibilidade.indisponivel(
+                ? Disponibilidade.indisponivel(
                         "modo privado: modelos externos desligados para proteger seus dados (jarvis.privacidade.somente-local)")
                 : normal.get();
     }

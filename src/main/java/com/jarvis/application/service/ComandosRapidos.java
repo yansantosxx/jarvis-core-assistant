@@ -1,15 +1,19 @@
 package com.jarvis.application.service;
 
 import com.jarvis.domain.RegraDeNegocioException;
-import com.jarvis.domain.backup.ControleDeBackup;
-import com.jarvis.domain.voice.CatalogoDeVozes;
 import com.jarvis.domain.ambiente.EscutaAmbienteService;
+import com.jarvis.domain.backup.ControleDeBackup;
 import com.jarvis.domain.texto.Textos;
+import com.jarvis.domain.voice.CatalogoDeVozes;
 import com.jarvis.domain.voice.FalhaDeVozException;
 
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * Comandos de controle do próprio Jarvis que valem por voz ou texto e NÃO passam pelo modelo de
@@ -40,7 +44,7 @@ public class ComandosRapidos {
             "recentes", "foram", "houve");
 
     private final ControleDeBackup backup;
-    private final java.util.function.Supplier<String> impedimentos;
+    private final Supplier<String> impedimentos;
     private final CatalogoDeVozes vozes;
 
     public ComandosRapidos(EscutaAmbienteService escuta) {
@@ -53,12 +57,12 @@ public class ComandosRapidos {
     }
 
     /** @param impedimentos devolve o texto dos últimos impedimentos; {@code null} = o comando segue para o modelo */
-    public ComandosRapidos(EscutaAmbienteService escuta, ControleDeBackup backup, java.util.function.Supplier<String> impedimentos) {
+    public ComandosRapidos(EscutaAmbienteService escuta, ControleDeBackup backup, Supplier<String> impedimentos) {
         this(escuta, backup, impedimentos, null);
     }
 
     /** @param vozes catálogo de vozes; {@code null} = os comandos de voz seguem para o modelo */
-    public ComandosRapidos(EscutaAmbienteService escuta, ControleDeBackup backup, java.util.function.Supplier<String> impedimentos,
+    public ComandosRapidos(EscutaAmbienteService escuta, ControleDeBackup backup, Supplier<String> impedimentos,
                            CatalogoDeVozes vozes) {
         this.vozes = vozes;
         this.escuta = escuta;
@@ -71,7 +75,7 @@ public class ComandosRapidos {
         if (vozes == null || palavras.length > MAXIMO_DE_PALAVRAS) {
             return Optional.empty();
         }
-        Set<String> conjunto = new java.util.HashSet<>(Arrays.asList(palavras));
+        Set<String> conjunto = new HashSet<>(Arrays.asList(palavras));
         boolean falaDeVoz = conjunto.contains("voz") || conjunto.contains("vozes");
         if (!falaDeVoz) {
             return Optional.empty();
@@ -97,16 +101,16 @@ public class ComandosRapidos {
     }
 
     private String nomesDasVozes() {
-        java.util.List<CatalogoDeVozes.VozLocal> lista = vozes.listar();
+        List<CatalogoDeVozes.VozLocal> lista = vozes.listar();
         return lista.isEmpty() ? "nenhuma instalada (rode scripts\\instalar-local.ps1 -TodasAsVozes)"
-                : lista.stream().map(CatalogoDeVozes.VozLocal::nome).collect(java.util.stream.Collectors.joining(", "));
+                : lista.stream().map(CatalogoDeVozes.VozLocal::nome).collect(Collectors.joining(", "));
     }
 
     private Optional<String> interpretarImpedimentos(String[] palavras) {
         if (impedimentos == null || palavras.length > MAXIMO_DE_PALAVRAS) {
             return Optional.empty();
         }
-        Set<String> conjunto = new java.util.HashSet<>(Arrays.asList(palavras));
+        Set<String> conjunto = new HashSet<>(Arrays.asList(palavras));
         boolean impedimento = conjunto.contains("impedimento") || conjunto.contains("impedimentos");
         boolean erros = conjunto.contains("erros") || conjunto.contains("falhas");
         boolean pedeLista = conjunto.stream().anyMatch(PEDIR_LISTA::contains);
@@ -122,7 +126,7 @@ public class ComandosRapidos {
         if (backup == null || palavras.length > MAXIMO_DE_PALAVRAS || !Arrays.asList(palavras).contains("backup")) {
             return Optional.empty();
         }
-        Set<String> conjunto = new java.util.HashSet<>(Arrays.asList(palavras));
+        Set<String> conjunto = new HashSet<>(Arrays.asList(palavras));
         if (conjunto.stream().anyMatch(SITUACAO_DO_BACKUP::contains)) {
             return Optional.of(backup.situacao());
         }
@@ -150,7 +154,7 @@ public class ComandosRapidos {
         if (palavras.length == 0 || palavras.length > MAXIMO_DE_PALAVRAS || Arrays.stream(palavras).noneMatch(ASSUNTO::contains)) {
             return Optional.empty();
         }
-        Set<String> conjunto = new java.util.HashSet<>(Arrays.asList(palavras));
+        Set<String> conjunto = new HashSet<>(Arrays.asList(palavras));
         boolean desligar = conjunto.stream().anyMatch(DESLIGAR::contains);
         boolean ligar = conjunto.stream().anyMatch(LIGAR::contains);
         boolean consultar = conjunto.stream().anyMatch(CONSULTAR::contains);

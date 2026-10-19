@@ -10,6 +10,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -190,7 +191,7 @@ public class ComandoPorVoz {
         }
     }
 
-    private void avisar(java.util.function.Consumer<Ouvinte> acao) {
+    private void avisar(Consumer<Ouvinte> acao) {
         Ouvinte alvo = ouvinte;
         if (alvo == null) {
             return;

@@ -2,6 +2,7 @@ package com.jarvis.application.service;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -103,7 +104,7 @@ class PedidosPorTextoTest {
 
     @Test
     void pedidoParaSeAtualizarPesquisaOsAcontecimentosDoMesAtual() {
-        java.time.LocalDate hoje = java.time.LocalDate.of(2026, 10, 18);
+        LocalDate hoje = LocalDate.of(2026, 10, 18);
         assertEquals(Optional.of("principais notícias e acontecimentos de outubro de 2026"),
                 PedidosPorTexto.consultaImplicita("Atualmente, nós estamos em 2026. Faço uma pesquisa para você se interar sobre o ano que a gente está.", hoje));
         assertEquals(Optional.of("principais notícias e acontecimentos de outubro de 2026"),

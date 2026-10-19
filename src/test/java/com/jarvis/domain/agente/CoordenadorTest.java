@@ -1,7 +1,6 @@
 package com.jarvis.domain.agente;
 
 import com.jarvis.domain.general.FabricaDeGenerais;
-import com.jarvis.domain.general.GeneralJarvis;
 import com.jarvis.domain.general.Grupo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

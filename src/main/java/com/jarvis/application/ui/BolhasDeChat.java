@@ -17,6 +17,7 @@ import javafx.util.Duration;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Monta os balões arredondados do chat: o do usuário à direita, o do Jarvis à esquerda e os avisos
@@ -79,7 +80,7 @@ final class BolhasDeChat {
             for (int i = 0; i < linhas.length; i++) {
                 String linha = linhas[i];
                 if (antesDeTabela && i == 0) {
-                    Label legenda = new Label(linha.toUpperCase(java.util.Locale.ROOT));
+                    Label legenda = new Label(linha.toUpperCase(Locale.ROOT));
                     legenda.setWrapText(true);
                     legenda.setMaxWidth(LARGURA_MAXIMA);
                     legenda.getStyleClass().add("tabela-legenda");
@@ -120,11 +121,11 @@ final class BolhasDeChat {
             ColumnConstraints cc = new ColumnConstraints();
             cc.setPercentWidth(c == 0 ? 34 : 66.0 / Math.max(1, colunas - 1));
             grade.getColumnConstraints().add(cc);
-            grade.add(celula(tabela.cabecalho().get(c).toUpperCase(java.util.Locale.ROOT), "tabela-cabecalho"), c, 0);
+            grade.add(celula(tabela.cabecalho().get(c).toUpperCase(Locale.ROOT), "tabela-cabecalho"), c, 0);
         }
         for (int l = 0; l < tabela.linhas().size(); l++) {
             List<String> linha = tabela.linhas().get(l);
-            boolean total = !linha.isEmpty() && linha.get(0).toUpperCase(java.util.Locale.ROOT).startsWith("NOTA");
+            boolean total = !linha.isEmpty() && linha.get(0).toUpperCase(Locale.ROOT).startsWith("NOTA");
             for (int c = 0; c < colunas; c++) {
                 Label cel = celula(linha.get(c), c == 0 ? "tabela-rotulo" : "tabela-valor");
                 if (total) {

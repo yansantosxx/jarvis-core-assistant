@@ -6,6 +6,8 @@ import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import org.springframework.stereotype.Component;
 
+import java.util.Locale;
+
 import static com.jarvis.infrastructure.tool.ToolSupport.executar;
 
 /** Tenente Análise: mede quanto o Jarvis está aprendendo e diz se vale a pena continuar o treinamento. */
@@ -21,7 +23,7 @@ public class TenenteAnaliseTools {
     @Tool("Relatório de quanto o Jarvis aprendeu, em pontos, comparado com os períodos anteriores.")
     public String relatorioDeAprendizado(@P("'10 minutos', 'hora' ou 'dia'; vazio = visão geral das três") String janela) {
         return executar("relatorioDeAprendizado", () -> {
-            String j = janela == null ? "" : janela.toLowerCase(java.util.Locale.ROOT);
+            String j = janela == null ? "" : janela.toLowerCase(Locale.ROOT);
             if (j.contains("min")) {
                 return painel.relatorio(AnaliseDeAprendizado.Janela.DEZ_MINUTOS);
             }

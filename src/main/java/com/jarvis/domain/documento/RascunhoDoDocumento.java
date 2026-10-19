@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * O orçamento ou a proposta que está sendo montado numa conversa. É o código, e não o modelo pequeno, quem sabe o que já foi
@@ -250,7 +252,7 @@ public class RascunhoDoDocumento {
     }
 
     private static String chavesDisponiveis() {
-        return java.util.Arrays.stream(Campo.values()).map(Campo::chave).collect(java.util.stream.Collectors.joining(", "));
+        return Arrays.stream(Campo.values()).map(Campo::chave).collect(Collectors.joining(", "));
     }
 
     // --- Perguntas e situação -----------------------------------------------------------
@@ -274,7 +276,7 @@ public class RascunhoDoDocumento {
                 p.append(i > 0 ? (i == faltam.size() - 1 ? "; e " : "; ") : "").append(enunciado(faltam.get(i)));
             }
             return p.append(". Quando ele responder, chame preencherDocumento com uma linha \"campo: valor\" para cada resposta (campos: ")
-                    .append(faltam.stream().map(Campo::chave).collect(java.util.stream.Collectors.joining(", ")))
+                    .append(faltam.stream().map(Campo::chave).collect(Collectors.joining(", ")))
                     .append("). Se ele disser que não quer informar algo, use o valor \"pular\".").toString();
         }
         return "PRONTO: todos os campos foram tratados. Resuma ao usuário (cliente, itens, total, layout e cor), pergunte se pode gerar e, se ele disser sim, chame gerarDocumento.";
@@ -307,7 +309,7 @@ public class RascunhoDoDocumento {
         }
         List<Campo> faltantes = obrigatoriosFaltantes();
         if (!faltantes.isEmpty()) {
-            r.append("FALTA OBRIGATÓRIO: ").append(faltantes.stream().map(Campo::chave).collect(java.util.stream.Collectors.joining(", "))).append('\n');
+            r.append("FALTA OBRIGATÓRIO: ").append(faltantes.stream().map(Campo::chave).collect(Collectors.joining(", "))).append('\n');
         }
         return r.append(proximaPergunta()).toString();
     }
@@ -318,7 +320,7 @@ public class RascunhoDoDocumento {
     }
 
     private List<Campo> obrigatoriosFaltantes() {
-        return java.util.Arrays.stream(Campo.values()).filter(c -> c.obrigatorio && !valores.containsKey(c)).toList();
+        return Arrays.stream(Campo.values()).filter(c -> c.obrigatorio && !valores.containsKey(c)).toList();
     }
 
     // --- Montagem -----------------------------------------------------------------------
@@ -330,7 +332,7 @@ public class RascunhoDoDocumento {
         exigirRascunho();
         List<Campo> faltantes = obrigatoriosFaltantes();
         if (!faltantes.isEmpty()) {
-            throw new IllegalArgumentException("Ainda falta informar: " + faltantes.stream().map(Campo::chave).collect(java.util.stream.Collectors.joining(", "))
+            throw new IllegalArgumentException("Ainda falta informar: " + faltantes.stream().map(Campo::chave).collect(Collectors.joining(", "))
                     + ". " + proximaPergunta());
         }
         int validade = valores.containsKey(Campo.VALIDADE) ? Integer.parseInt(valores.get(Campo.VALIDADE)) : VALIDADE_PADRAO_EM_DIAS;

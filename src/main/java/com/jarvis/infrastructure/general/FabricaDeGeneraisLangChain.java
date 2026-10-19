@@ -6,11 +6,14 @@ import com.jarvis.domain.general.Grupo;
 import dev.langchain4j.memory.ChatMemory;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.service.AiServices;
+import dev.langchain4j.service.tool.ToolArgumentsErrorHandler;
+import dev.langchain4j.service.tool.ToolExecutionErrorHandler;
 import dev.langchain4j.service.tool.ToolProvider;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,7 +30,7 @@ public class FabricaDeGeneraisLangChain implements FabricaDeGenerais {
     private final ChatMemory memoria;
     private final Map<Grupo, Object> ferramentas;
     private final Supplier<ToolProvider> externas;
-    private final Map<Set<Grupo>, GeneralJarvis> guardados = new java.util.HashMap<>();
+    private final Map<Set<Grupo>, GeneralJarvis> guardados = new HashMap<>();
 
     public FabricaDeGeneraisLangChain(ChatModel modelo, ChatMemory memoria, Map<Grupo, Object> ferramentas) {
         this(modelo, memoria, ferramentas, null);
@@ -56,9 +59,9 @@ public class FabricaDeGeneraisLangChain implements FabricaDeGenerais {
                 // 100 (o padrão) deixava o modelo local girando por minutos; 12 sobra para qualquer pedido real
                 .maxSequentialToolsInvocations(12)
                 // argumento errado de uma ferramenta volta ao modelo para ele corrigir e tentar de novo (antes derrubava a resposta inteira)
-                .toolArgumentsErrorHandler(dev.langchain4j.service.tool.ToolArgumentsErrorHandler.sendExceptionMessageToLlm())
+                .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.sendExceptionMessageToLlm())
                 // erro de execução continua indo ao modelo, que o explica com honestidade (comportamento de antes, agora explícito)
-                .toolExecutionErrorHandler(dev.langchain4j.service.tool.ToolExecutionErrorHandler.sendExceptionMessageToLlm());
+                .toolExecutionErrorHandler(ToolExecutionErrorHandler.sendExceptionMessageToLlm());
         List<Object> beans = ferramentasDe(grupos);
         if (grupos.contains(Grupo.EXTERNO)) {
             construtor.toolProvider(externas.get());

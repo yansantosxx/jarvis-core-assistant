@@ -25,7 +25,7 @@ public class NotificadorDaInterface implements Notificador, FonteDeAvisos {
 
     @Override
     public synchronized void avisar(String texto) {
-        log.info("Aviso: {}", texto);
+        log.info("Aviso entregue ({} caracteres)", texto == null ? 0 : texto.length());
         if (ouvintes.isEmpty()) {
             if (pendentes.size() >= MAXIMO_PENDENTE) {
                 pendentes.removeFirst();

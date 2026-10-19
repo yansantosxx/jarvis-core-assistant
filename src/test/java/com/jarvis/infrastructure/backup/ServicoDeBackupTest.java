@@ -11,6 +11,7 @@ import java.nio.file.attribute.FileTime;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,11 +33,11 @@ class ServicoDeBackupTest {
             agora = agora.plus(d);
         }
 
-        public java.time.ZoneId getZone() {
+        public ZoneId getZone() {
             return ZoneOffset.UTC;
         }
 
-        public Clock withZone(java.time.ZoneId z) {
+        public Clock withZone(ZoneId z) {
             return this;
         }
 

@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Clock;
@@ -15,7 +16,9 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
@@ -69,7 +72,7 @@ public class ServicoDeBackup implements ControleDeBackup {
     }
 
     public static boolean pareceNuvem(Path pasta) {
-        String caminho = pasta.toAbsolutePath().toString().toLowerCase(java.util.Locale.ROOT);
+        String caminho = pasta.toAbsolutePath().toString().toLowerCase(Locale.ROOT);
         return PASTAS_NA_NUVEM.stream().anyMatch(caminho::contains);
     }
 
@@ -166,7 +169,7 @@ public class ServicoDeBackup implements ControleDeBackup {
     private List<Path> arquivosDaOrigem() throws IOException {
         try (Stream<Path> todos = Files.walk(origem)) {
             return todos
-                    .filter(p -> Files.isRegularFile(p, java.nio.file.LinkOption.NOFOLLOW_LINKS))
+                    .filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS))
                     .filter(p -> !p.normalize().startsWith(destino))
                     .filter(p -> !(p.getFileName().toString().startsWith("jarvis-") && p.getFileName().toString().endsWith(".tmp")))
                     .sorted()
@@ -219,7 +222,7 @@ public class ServicoDeBackup implements ControleDeBackup {
             List<Path> lista = new ArrayList<>(itens
                     .filter(p -> p.getFileName().toString().startsWith(PREFIXO) && p.getFileName().toString().endsWith(SUFIXO))
                     .toList());
-            lista.sort(java.util.Comparator.comparing((Path p) -> p.getFileName().toString()).reversed());
+            lista.sort(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed());
             return lista;
         }
     }

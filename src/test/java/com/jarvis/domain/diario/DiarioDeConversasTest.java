@@ -1,11 +1,12 @@
 package com.jarvis.domain.diario;
 
-import com.jarvis.infrastructure.persistence.json.JsonDiarioRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.jarvis.infrastructure.persistence.json.JsonDiarioRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -54,7 +55,7 @@ class DiarioDeConversasTest {
         d.registrarMensagemDoUsuario(null);
         d.registrarMensagemDoUsuario("vamos organizar a garagem no sábado de manhã");
 
-        String conteudo = java.nio.file.Files.readString(arquivo);
+        String conteudo = Files.readString(arquivo);
 
         assertEquals(1, d.recentes(Duration.ofDays(1)).size());
         assertFalse(conteudo.contains("abc12345"));

@@ -2,6 +2,7 @@ package com.jarvis.domain.avaliacao;
 
 import com.jarvis.domain.texto.Textos;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -55,7 +56,7 @@ public record Criterio(List<String> todas, List<String> algumaDe, List<String> p
     }
 
     private static List<String> juntar(List<String> a, String[] b) {
-        List<String> r = new java.util.ArrayList<>(a);
+        List<String> r = new ArrayList<>(a);
         r.addAll(List.of(b));
         return List.copyOf(r);
     }

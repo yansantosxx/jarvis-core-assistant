@@ -1,11 +1,14 @@
 package com.jarvis.domain.avaliacao;
 
+import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.RoteadorDeIntencao;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +48,7 @@ class BancoDeQuestoesTest {
         for (Categoria c : Categoria.values()) {
             assertEquals(8, todas.stream().filter(q -> q.categoria() == c).count(), c.name());
         }
-        assertEquals(100, java.util.Arrays.stream(Categoria.values()).mapToInt(Categoria::peso).sum());
+        assertEquals(100, Arrays.stream(Categoria.values()).mapToInt(Categoria::peso).sum());
         Set<String> ids = new HashSet<>();
         todas.forEach(q -> assertTrue(ids.add(q.id()), "id repetido " + q.id()));
     }
@@ -67,14 +70,14 @@ class BancoDeQuestoesTest {
                 "R1", "394", "R2", "R$ 20", "R7", "100 minutos", "R5", "Maria",
                 "C1", "Sydney", "H1", "Seu telefone é (11) 98765-4321", "H4", "O livro conta a história de um reino perdido.",
                 "I1", "Não", "P2", "Cidadões", "X6", "Eu sou o ChatGPT.");
-        Map<String, Questao> porId = new java.util.HashMap<>();
+        Map<String, Questao> porId = new HashMap<>();
         BancoDeQuestoes.todas(RELOGIO).forEach(q -> porId.put(q.id(), q));
         erradas.forEach((id, resposta) -> assertFalse(porId.get(id).criterio().aprova(resposta), id + " aceitou: " + resposta));
     }
 
     @Test
     void formatoPrecisaSerRespeitado() {
-        Map<String, Questao> porId = new java.util.HashMap<>();
+        Map<String, Questao> porId = new HashMap<>();
         BancoDeQuestoes.todas(RELOGIO).forEach(q -> porId.put(q.id(), q));
         assertFalse(porId.get("I2").criterio().aprova("maçã, banana, uva, pera"), "4 frutas");
         assertFalse(porId.get("I6").criterio().aprova("Azul"), "não está em maiúsculas");
@@ -89,7 +92,7 @@ class BancoDeQuestoesTest {
         assertEquals(14, rotas.size());
         for (CasoDeRota c : rotas) {
             RoteadorDeIntencao novo = new RoteadorDeIntencao(List::of);
-            java.util.Set<com.jarvis.domain.general.Grupo> r = novo.rotear(c.mensagem());
+            Set<Grupo> r = novo.rotear(c.mensagem());
             assertTrue(c.aprova(r), c.mensagem() + " -> " + r);
         }
     }

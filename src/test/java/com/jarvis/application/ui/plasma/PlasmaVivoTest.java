@@ -226,7 +226,6 @@ class PlasmaVivoTest {
         quadro(plasma);
     }
 
-        
     @Test
     void linhasDeVarreduraAlternamOBrilhoDasFileiras() {
         PlasmaVivo plasma = new PlasmaVivo(160, 90);

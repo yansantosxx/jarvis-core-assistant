@@ -8,16 +8,28 @@ import com.jarvis.domain.ambiente.Fakes.PerfilEmMemoria;
 import com.jarvis.domain.ambiente.Fakes.PessoasEmMemoria;
 import com.jarvis.domain.ambiente.Fakes.RelogioMutavel;
 import com.jarvis.domain.ambiente.Fakes.TranscritorFalso;
+import com.jarvis.domain.diario.Anotacao;
+import com.jarvis.domain.diario.DiarioDeConversas;
+import com.jarvis.domain.diario.DiarioRepository;
 import com.jarvis.domain.pessoa.Pergunta;
 import com.jarvis.domain.pessoa.Pessoa;
 import com.jarvis.domain.pessoa.PessoaService;
+import com.jarvis.domain.pessoa.Relacao;
 import com.jarvis.domain.pessoa.Tom;
 import com.jarvis.domain.voice.AudioFala;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -41,18 +53,18 @@ class EscutaAmbienteServiceTest {
     private final CiclosDeRotina ciclos = new CiclosDeRotina(relogio);
     private boolean ouvidoLocal = true;
     private boolean filtrarSensiveis = true;
-    private final java.util.List<com.jarvis.domain.diario.Anotacao> gravadas = new java.util.ArrayList<>();
-    private final com.jarvis.domain.diario.DiarioDeConversas diario = new com.jarvis.domain.diario.DiarioDeConversas(
-            new com.jarvis.domain.diario.DiarioRepository() {
-                public java.util.List<com.jarvis.domain.diario.Anotacao> listar() {
+    private final List<Anotacao> gravadas = new ArrayList<>();
+    private final DiarioDeConversas diario = new DiarioDeConversas(
+            new DiarioRepository() {
+                public List<Anotacao> listar() {
                     return gravadas;
                 }
 
-                public void salvar(java.util.List<com.jarvis.domain.diario.Anotacao> a) {
+                public void salvar(List<Anotacao> a) {
                     gravadas.clear();
                     gravadas.addAll(a);
                 }
-            }, relogio, java.util.List::of);
+            }, relogio, List::of);
 
     private EscutaAmbienteService servico(boolean permitida) {
         return new EscutaAmbienteService(captura, transcritor, leitor, perfil, perfilRepo, ciclos, ciclosRepo, pessoas,
@@ -146,13 +158,13 @@ class EscutaAmbienteServiceTest {
         assertEquals(0, perfil.amostras());
     }
 
-    private VozesConhecidas vozesEmMemoria(java.util.Map<String, VozesConhecidas.Voz> disco) {
+    private VozesConhecidas vozesEmMemoria(Map<String, VozesConhecidas.Voz> disco) {
         return new VozesConhecidas(new VozesConhecidas.Repositorio() {
-            public java.util.Map<String, VozesConhecidas.Voz> carregar() {
-                return new java.util.HashMap<>(disco);
+            public Map<String, VozesConhecidas.Voz> carregar() {
+                return new HashMap<>(disco);
             }
 
-            public void salvar(java.util.Map<String, VozesConhecidas.Voz> v) {
+            public void salvar(Map<String, VozesConhecidas.Voz> v) {
                 disco.clear();
                 disco.putAll(v);
             }
@@ -175,7 +187,7 @@ class EscutaAmbienteServiceTest {
     @Test
     void naFalaPeloBotaoReconheceOdonoEAPessoaApresentadaPeloNome() {
         calibrar();
-        java.util.Map<String, VozesConhecidas.Voz> disco = new java.util.HashMap<>();
+        Map<String, VozesConhecidas.Voz> disco = new HashMap<>();
         EscutaAmbienteService s = servico(true);
         s.usarVozesConhecidas(vozesEmMemoria(disco));
         Caracteristicas dela = AnalisadorDeVoz.analisar(Sinais.voz(F0_DE_OUTRA_PESSOA, 1.5, 0.3), Sinais.TAXA).orElseThrow();
@@ -222,8 +234,8 @@ class EscutaAmbienteServiceTest {
 
         assertEquals(0, transcritor.chamadas);
         assertTrue(ciclos.exportar().usuario().length > 0);
-        assertEquals(3, java.util.Arrays.stream(ciclos.exportar().usuario()).sum());
-        assertEquals(0, java.util.Arrays.stream(ciclos.exportar().outros()).sum());
+        assertEquals(3, Arrays.stream(ciclos.exportar().usuario()).sum());
+        assertEquals(0, Arrays.stream(ciclos.exportar().outros()).sum());
         assertEquals(1, ciclosRepo.gravacoes);
     }
 
@@ -235,7 +247,7 @@ class EscutaAmbienteServiceTest {
         s.processar(trecho(F0_DE_OUTRA_PESSOA, 3));
 
         assertEquals(0, transcritor.chamadas);
-        assertEquals(0, java.util.Arrays.stream(ciclos.exportar().outros()).sum());
+        assertEquals(0, Arrays.stream(ciclos.exportar().outros()).sum());
     }
 
     @Test
@@ -247,7 +259,7 @@ class EscutaAmbienteServiceTest {
 
         s.processar(trecho(F0_DE_OUTRA_PESSOA, 22));
         assertEquals(1, transcritor.chamadas);
-        assertEquals(22, java.util.Arrays.stream(ciclos.exportar().outros()).sum());
+        assertEquals(22, Arrays.stream(ciclos.exportar().outros()).sum());
 
         assertTrue(s.perguntas(true).isEmpty(), "ainda está no meio da conversa");
         relogio.avancar(Duration.ofMinutes(5));
@@ -305,7 +317,7 @@ class EscutaAmbienteServiceTest {
         s.processar(trecho(F0_DE_OUTRA_PESSOA, 22));
         relogio.avancar(Duration.ofMinutes(5));
 
-        assertEquals(22, java.util.Arrays.stream(ciclos.exportar().outros()).sum());
+        assertEquals(22, Arrays.stream(ciclos.exportar().outros()).sum());
         assertEquals(1, s.perguntas(true).size());
     }
 
@@ -368,7 +380,7 @@ class EscutaAmbienteServiceTest {
 
         assertEquals(1, gravadas.size());
         assertEquals("ambiente", gravadas.get(0).origem());
-        assertEquals(java.util.List.of("voz a"), gravadas.get(0).pessoas());
+        assertEquals(List.of("voz a"), gravadas.get(0).pessoas());
         assertTrue(gravadas.get(0).palavras().contains("viagem"), gravadas.get(0).palavras().toString());
     }
 
@@ -380,7 +392,7 @@ class EscutaAmbienteServiceTest {
         s.desligar();
 
         assertEquals(1, gravadas.size());
-        assertEquals(java.util.List.of("Maria"), gravadas.get(0).pessoas());
+        assertEquals(List.of("Maria"), gravadas.get(0).pessoas());
     }
 
     @Test
@@ -401,7 +413,7 @@ class EscutaAmbienteServiceTest {
 
     @Test
     void identificarAceitaSoALetraEPessoaJaCadastrada() {
-        pessoas.registrar("Maria", com.jarvis.domain.pessoa.Relacao.FAMILIA, null, null);
+        pessoas.registrar("Maria", Relacao.FAMILIA, null, null);
         EscutaAmbienteService s = comConversaDaVozA("conversa sobre o almoço de domingo", 30);
 
         s.identificarVoz("A", "maria");
@@ -483,8 +495,8 @@ class EscutaAmbienteServiceTest {
 
     // --- chamado por voz ------------------------------------------------------------------
 
-    private ComandoPorVoz comandoParaTeste(java.util.List<String> pedidos, java.util.concurrent.ScheduledExecutorService agendador) {
-        ComandoPorVoz comando = new ComandoPorVoz(agendador, java.time.Clock.systemUTC(), Duration.ofMillis(200));
+    private ComandoPorVoz comandoParaTeste(List<String> pedidos, ScheduledExecutorService agendador) {
+        ComandoPorVoz comando = new ComandoPorVoz(agendador, Clock.systemUTC(), Duration.ofMillis(200));
         comando.ouvir(new ComandoPorVoz.Ouvinte() {
             public void janelaAberta() {
             }
@@ -502,9 +514,9 @@ class EscutaAmbienteServiceTest {
     @Test
     void jarvisDitoPorVozQueOPerfilTomouPorOutraPessoaAindaChamaOJarvis() throws Exception {
         calibrar();
-        java.util.concurrent.ScheduledExecutorService agendador = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        ScheduledExecutorService agendador = Executors.newSingleThreadScheduledExecutor();
         try {
-            java.util.List<String> pedidos = new java.util.concurrent.CopyOnWriteArrayList<>();
+            List<String> pedidos = new CopyOnWriteArrayList<>();
             EscutaAmbienteService s = servico(true);
             s.usarComandoPorVoz(comandoParaTeste(pedidos, agendador));
             s.ligar();
@@ -526,10 +538,10 @@ class EscutaAmbienteServiceTest {
     @Test
     void cadaChamadoDoUsuarioAfinaOPerfilDaVoz() throws Exception {
         calibrar();
-        java.util.concurrent.ScheduledExecutorService agendador = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        ScheduledExecutorService agendador = Executors.newSingleThreadScheduledExecutor();
         try {
             EscutaAmbienteService s = servico(true);
-            s.usarComandoPorVoz(comandoParaTeste(new java.util.concurrent.CopyOnWriteArrayList<>(), agendador));
+            s.usarComandoPorVoz(comandoParaTeste(new CopyOnWriteArrayList<>(), agendador));
             s.ligar();
             int antes = perfil.amostras();
             transcritor.resposta = t -> "Jarvis, abre a agenda";
@@ -546,9 +558,9 @@ class EscutaAmbienteServiceTest {
     @Test
     void conversaDeOutraPessoaSemJarvisContinuaSoVirandoPalavrasChave() throws Exception {
         calibrar();
-        java.util.concurrent.ScheduledExecutorService agendador = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        ScheduledExecutorService agendador = Executors.newSingleThreadScheduledExecutor();
         try {
-            java.util.List<String> pedidos = new java.util.concurrent.CopyOnWriteArrayList<>();
+            List<String> pedidos = new CopyOnWriteArrayList<>();
             EscutaAmbienteService s = servico(true);
             s.usarComandoPorVoz(comandoParaTeste(pedidos, agendador));
             s.ligar();
@@ -570,13 +582,13 @@ class EscutaAmbienteServiceTest {
     @Test
     void quemFoiApresentadoEhReconhecidoDeNovoDepoisDeReabrirOJarvis() {
         calibrar();
-        java.util.Map<String, VozesConhecidas.Voz> disco = new java.util.HashMap<>();
+        Map<String, VozesConhecidas.Voz> disco = new HashMap<>();
         VozesConhecidas.Repositorio repo = new VozesConhecidas.Repositorio() {
-            public java.util.Map<String, VozesConhecidas.Voz> carregar() {
-                return new java.util.HashMap<>(disco);
+            public Map<String, VozesConhecidas.Voz> carregar() {
+                return new HashMap<>(disco);
             }
 
-            public void salvar(java.util.Map<String, VozesConhecidas.Voz> v) {
+            public void salvar(Map<String, VozesConhecidas.Voz> v) {
                 disco.clear();
                 disco.putAll(v);
             }
@@ -603,11 +615,11 @@ class EscutaAmbienteServiceTest {
         calibrar();
         EscutaAmbienteService s = servico(true);
         s.usarVozesConhecidas(new VozesConhecidas(new VozesConhecidas.Repositorio() {
-            public java.util.Map<String, VozesConhecidas.Voz> carregar() {
-                return java.util.Map.of("Natalia", new VozesConhecidas.Voz(150, 0.05, 5));
+            public Map<String, VozesConhecidas.Voz> carregar() {
+                return Map.of("Natalia", new VozesConhecidas.Voz(150, 0.05, 5));
             }
 
-            public void salvar(java.util.Map<String, VozesConhecidas.Voz> v) {
+            public void salvar(Map<String, VozesConhecidas.Voz> v) {
             }
         }));
         s.ligar();
@@ -618,8 +630,8 @@ class EscutaAmbienteServiceTest {
 
     // --- ensinar vozes por comando ---------------------------------------------------------
 
-    private ComandoPorVoz comandoSimples(java.util.concurrent.ScheduledExecutorService agendador) {
-        ComandoPorVoz comando = new ComandoPorVoz(agendador, java.time.Clock.systemUTC(), Duration.ofMillis(100));
+    private ComandoPorVoz comandoSimples(ScheduledExecutorService agendador) {
+        ComandoPorVoz comando = new ComandoPorVoz(agendador, Clock.systemUTC(), Duration.ofMillis(100));
         comando.ouvir(new ComandoPorVoz.Ouvinte() {
             public void janelaAberta() {
             }
@@ -636,7 +648,7 @@ class EscutaAmbienteServiceTest {
     @Test
     void essaEAMinhaVozEnsinaOPerfilComPesoDeVariasFalas() throws Exception {
         calibrar();
-        java.util.concurrent.ScheduledExecutorService agendador = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        ScheduledExecutorService agendador = Executors.newSingleThreadScheduledExecutor();
         try {
             EscutaAmbienteService s = servico(true);
             s.usarComandoPorVoz(comandoSimples(agendador));
@@ -658,16 +670,16 @@ class EscutaAmbienteServiceTest {
     @Test
     void essaVozEDaNataliaGravaAVozMesmoSemApresentacaoAntes() throws Exception {
         calibrar();
-        java.util.concurrent.ScheduledExecutorService agendador = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        ScheduledExecutorService agendador = Executors.newSingleThreadScheduledExecutor();
         try {
-            java.util.Map<String, VozesConhecidas.Voz> disco = new java.util.HashMap<>();
+            Map<String, VozesConhecidas.Voz> disco = new HashMap<>();
             EscutaAmbienteService s = servico(true);
             s.usarVozesConhecidas(new VozesConhecidas(new VozesConhecidas.Repositorio() {
-                public java.util.Map<String, VozesConhecidas.Voz> carregar() {
-                    return new java.util.HashMap<>(disco);
+                public Map<String, VozesConhecidas.Voz> carregar() {
+                    return new HashMap<>(disco);
                 }
 
-                public void salvar(java.util.Map<String, VozesConhecidas.Voz> v) {
+                public void salvar(Map<String, VozesConhecidas.Voz> v) {
                     disco.clear();
                     disco.putAll(v);
                 }
@@ -693,7 +705,7 @@ class EscutaAmbienteServiceTest {
     @Test
     void chamadoDeVozIndeterminadaNaoEnsinaOPerfilDoUsuario() throws Exception {
         calibrar();
-        java.util.concurrent.ScheduledExecutorService agendador = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+        ScheduledExecutorService agendador = Executors.newSingleThreadScheduledExecutor();
         try {
             EscutaAmbienteService s = servico(true);
             s.usarComandoPorVoz(comandoSimples(agendador));

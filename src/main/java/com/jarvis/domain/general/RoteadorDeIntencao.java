@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +42,7 @@ public class RoteadorDeIntencao {
 
     /** Pares palavra, peso, palavra, peso... (Map.of aceita no máximo 10 pares). */
     private static Map<String, Integer> mapa(Object... pares) {
-        Map<String, Integer> m = new java.util.HashMap<>();
+        Map<String, Integer> m = new HashMap<>();
         for (int i = 0; i < pares.length; i += 2) {
             m.put((String) pares[i], (Integer) pares[i + 1]);
         }

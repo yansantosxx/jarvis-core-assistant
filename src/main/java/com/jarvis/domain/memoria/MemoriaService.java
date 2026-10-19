@@ -1,6 +1,8 @@
 package com.jarvis.domain.memoria;
 
 import com.jarvis.domain.RegraDeNegocioException;
+import com.jarvis.domain.aprendizado.Aprendizado;
+import com.jarvis.domain.aprendizado.Evento;
 import com.jarvis.domain.texto.Textos;
 
 import java.time.Clock;
@@ -19,12 +21,11 @@ import java.util.Set;
  */
 public class MemoriaService {
 
-    private com.jarvis.domain.aprendizado.Aprendizado aprendizado = com.jarvis.domain.aprendizado.Aprendizado.NENHUM;
+    private Aprendizado aprendizado = Aprendizado.NENHUM;
 
-    public void usarAprendizado(com.jarvis.domain.aprendizado.Aprendizado aprendizado) {
+    public void usarAprendizado(Aprendizado aprendizado) {
         this.aprendizado = aprendizado;
     }
-
 
     public static final int TAMANHO_MAXIMO_DO_TEXTO = 300;
     public static final int QUANTIDADE_MAXIMA = 500;
@@ -75,7 +76,7 @@ public class MemoriaService {
         CategoriaMemoria tipo = categoria == null ? CategoriaMemoria.FATO : categoria;
         Memoria nova = new Memoria(proximoId(existentes), limpo, tipo, Instant.now(clock));
         repository.salvar(nova);
-        aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.MEMORIA_NOVA);
+        aprendizado.ocorreu(Evento.MEMORIA_NOVA);
         return new Resultado(nova, true);
     }
 

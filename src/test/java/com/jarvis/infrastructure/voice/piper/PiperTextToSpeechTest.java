@@ -2,17 +2,19 @@ package com.jarvis.infrastructure.voice.piper;
 
 import com.jarvis.domain.voice.AudioFala;
 import com.jarvis.domain.voice.FalhaDeVozException;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import javax.sound.sampled.AudioFileFormat;
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioInputStream;
-import javax.sound.sampled.AudioSystem;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import javax.sound.sampled.AudioFileFormat;
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -127,14 +129,14 @@ class PiperTextToSpeechTest {
         String frase = "Esta é uma frase de tamanho médio para o teste do Piper.";
         String texto = (frase + " ").repeat(12).strip();
 
-        java.util.List<String> trechos = PiperTextToSpeech.dividir(texto);
+        List<String> trechos = PiperTextToSpeech.dividir(texto);
 
-        org.junit.jupiter.api.Assertions.assertTrue(trechos.size() > 1);
+        Assertions.assertTrue(trechos.size() > 1);
         for (String t : trechos) {
-            org.junit.jupiter.api.Assertions.assertTrue(t.length() <= 220, t.length() + "");
-            org.junit.jupiter.api.Assertions.assertTrue(t.endsWith("."), t);
+            Assertions.assertTrue(t.length() <= 220, t.length() + "");
+            Assertions.assertTrue(t.endsWith("."), t);
         }
-        org.junit.jupiter.api.Assertions.assertEquals(1, PiperTextToSpeech.dividir("Oi, tudo bem?").size());
+        Assertions.assertEquals(1, PiperTextToSpeech.dividir("Oi, tudo bem?").size());
     }
 
     @Test
@@ -142,7 +144,7 @@ class PiperTextToSpeechTest {
         String texto = "palavra ".repeat(120).strip();
 
         for (String t : PiperTextToSpeech.dividir(texto)) {
-            org.junit.jupiter.api.Assertions.assertTrue(t.length() <= 221, t.length() + "");
+            Assertions.assertTrue(t.length() <= 221, t.length() + "");
         }
     }
 }

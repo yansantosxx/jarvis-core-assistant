@@ -1,6 +1,9 @@
 package com.jarvis.domain.texto;
 
+import com.jarvis.application.service.TextoParaFala;
 import com.jarvis.domain.aprendizado.AnaliseDeAprendizado;
+import com.jarvis.domain.aprendizado.Evento;
+import com.jarvis.domain.aprendizado.RegistroDeAprendizado;
 import com.jarvis.domain.texto.TabelasDeTexto.Prosa;
 import com.jarvis.domain.texto.TabelasDeTexto.Tabela;
 import org.junit.jupiter.api.Test;
@@ -45,13 +48,13 @@ class TabelasDeTextoTest {
     @Test
     void aVozFicaSoComOTextoEmVolta() {
         assertEquals("Preços de hoje:\nFim.", TabelasDeTexto.semTabelas(TEXTO));
-        assertFalse(com.jarvis.application.service.TextoParaFala.limpar(TEXTO).contains("Café"));
+        assertFalse(TextoParaFala.limpar(TEXTO).contains("Café"));
     }
 
     @Test
     void relatoriosDeAprendizadoTrazemTabelaParaATela() {
         Instant agora = Instant.parse("2026-10-19T02:13:00Z");
-        var a = new AnaliseDeAprendizado(List.of(new com.jarvis.domain.aprendizado.RegistroDeAprendizado.Registro(agora.minusSeconds(60), com.jarvis.domain.aprendizado.Evento.PESSOA_DETALHE)),
+        var a = new AnaliseDeAprendizado(List.of(new RegistroDeAprendizado.Registro(agora.minusSeconds(60), Evento.PESSOA_DETALHE)),
                 agora, ZoneId.of("America/Sao_Paulo"));
         String relatorio = a.relatorio(AnaliseDeAprendizado.Janela.HORA);
         assertTrue(TabelasDeTexto.temTabela(relatorio), relatorio);

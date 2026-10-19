@@ -1,14 +1,17 @@
 package com.jarvis.infrastructure.tool;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jarvis.domain.diario.DiarioDeConversas;
 import com.jarvis.domain.pessoa.PessoaService;
 import com.jarvis.domain.privacidade.PoliticaDePrivacidade;
+import com.jarvis.infrastructure.persistence.json.JsonDiarioRepository;
 import com.jarvis.infrastructure.persistence.json.JsonPessoaRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -20,7 +23,7 @@ class TenentePessoasToolsTest {
         PessoaService servico = new PessoaService(
                 new JsonPessoaRepository(new ObjectMapper(), pasta.resolve("pessoas.json")), Clock.systemUTC(), "Yan", true);
         return new TenentePessoasTools(servico, () -> cerebroLocal,
-                new com.jarvis.domain.diario.DiarioDeConversas(new com.jarvis.infrastructure.persistence.json.JsonDiarioRepository(new ObjectMapper(), pasta.resolve("diario.json")), Clock.systemUTC(), java.util.List::of));
+                new DiarioDeConversas(new JsonDiarioRepository(new ObjectMapper(), pasta.resolve("diario.json")), Clock.systemUTC(), List::of));
     }
 
     @Test

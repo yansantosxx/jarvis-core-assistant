@@ -5,14 +5,14 @@ import com.jarvis.domain.ambiente.DetectorDeFala;
 import com.jarvis.domain.ambiente.Trecho;
 import com.jarvis.domain.voice.FalhaDeVozException;
 
+import java.time.Clock;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.DataLine;
 import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.TargetDataLine;
-import java.time.Clock;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
 
 /**
  * Microfone aberto o tempo todo ({@code javax.sound.sampled}, PCM 16 bits mono). Um

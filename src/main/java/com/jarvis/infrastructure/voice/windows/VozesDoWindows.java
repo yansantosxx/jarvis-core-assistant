@@ -3,6 +3,7 @@ package com.jarvis.infrastructure.voice.windows;
 import com.jarvis.domain.voice.AudioFala;
 import com.jarvis.domain.voice.CatalogoDeVozes.VozLocal;
 import com.jarvis.domain.voice.FalhaDeVozException;
+import com.jarvis.infrastructure.voice.piper.PiperTextToSpeech;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -106,7 +107,7 @@ public class VozesDoWindows {
             executor.executar(List.of("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", SCRIPT_FALAR),
                     Map.of("JARVIS_VOZ", nome, "JARVIS_SAIDA", saida.toAbsolutePath().toString(),
                             "JARVIS_TEXTO", textoArq.toAbsolutePath().toString()));
-            return com.jarvis.infrastructure.voice.piper.PiperTextToSpeech.lerWavPublico(saida);
+            return PiperTextToSpeech.lerWavPublico(saida);
         } catch (IOException e) {
             throw new FalhaDeVozException("A voz do Windows \"" + nome + "\" falhou: " + e.getMessage()
                     + ". Confira se ela ainda está instalada (Configurações > Hora e idioma > Fala).", e);

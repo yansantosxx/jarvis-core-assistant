@@ -1,5 +1,7 @@
 package com.jarvis.domain.documento;
 
+import java.util.Locale;
+
 /**
  * A aparência do documento: o layout (A, B ou C, diferentes para orçamento e para proposta) e as cores.
  * A cor principal pinta faixas, destaques e marcadores; a cor dos campos pinta o cabeçalho das tabelas e o total
@@ -13,7 +15,7 @@ public record Estilo(Layout layout, String corPrincipal, String corDosCampos) {
         A, B, C;
 
         public static Layout de(String texto) {
-            String t = texto == null ? "" : texto.strip().toUpperCase(java.util.Locale.ROOT).replaceAll("^(LAYOUT|MODELO|OP[ÇC][ÃA]O)\\s*", "");
+            String t = texto == null ? "" : texto.strip().toUpperCase(Locale.ROOT).replaceAll("^(LAYOUT|MODELO|OP[ÇC][ÃA]O)\\s*", "");
             for (Layout l : values()) {
                 if (t.matches(l.name() + "(?![\\p{L}]).*")) {
                     return l;

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Monta, a cada mensagem, o que o General precisa saber sobre as pessoas ao redor do usuário,
@@ -42,7 +43,7 @@ public class ContextoPessoalService {
     }
 
     /** O nome do dono, quando ele já se apresentou. */
-    public java.util.Optional<String> nomeDoDono() {
+    public Optional<String> nomeDoDono() {
         return pessoas.nomeDoProtagonista();
     }
 

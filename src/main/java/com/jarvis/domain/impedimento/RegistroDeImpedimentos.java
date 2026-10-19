@@ -1,5 +1,7 @@
 package com.jarvis.domain.impedimento;
 
+import com.jarvis.domain.aprendizado.Aprendizado;
+import com.jarvis.domain.aprendizado.Evento;
 import com.jarvis.domain.memoria.FiltroDeSegredos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,6 +11,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -29,9 +32,9 @@ public class RegistroDeImpedimentos {
     private final Clock clock;
     private List<Impedimento> lista;
 
-    private com.jarvis.domain.aprendizado.Aprendizado aprendizado = com.jarvis.domain.aprendizado.Aprendizado.NENHUM;
+    private Aprendizado aprendizado = Aprendizado.NENHUM;
 
-    public void usarAprendizado(com.jarvis.domain.aprendizado.Aprendizado aprendizado) {
+    public void usarAprendizado(Aprendizado aprendizado) {
         this.aprendizado = aprendizado;
     }
 
@@ -50,7 +53,7 @@ public class RegistroDeImpedimentos {
             }
             repository.salvar(nova);
             lista = nova;
-            aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.FALHA);
+            aprendizado.ocorreu(Evento.FALHA);
         } catch (RuntimeException e) {
             log.warn("Não consegui anotar o impedimento: {}", e.getMessage());
         }
@@ -67,7 +70,7 @@ public class RegistroDeImpedimentos {
         if (ultimos.isEmpty()) {
             return "Não tenho nenhum impedimento anotado. Tudo o que você pediu até agora, ou deu certo, ou eu expliquei na hora o que faltava.";
         }
-        java.util.Collections.reverse(ultimos);
+        Collections.reverse(ultimos);
         ZoneId zona = clock.getZone();
         return "Últimos impedimentos (do mais novo para o mais antigo):\n" + ultimos.stream()
                 .map(i -> "- " + QUANDO.format(i.quando().atZone(zona)) + ", " + i.onde()

@@ -3,7 +3,6 @@ package com.jarvis.infrastructure.tool;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.habito.HabitosDeUso;
 import com.jarvis.domain.lembrete.LembreteService;
 import com.jarvis.domain.lembrete.RelogioMutavel;
@@ -14,7 +13,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.time.LocalDateTime;
-import java.util.EnumSet;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

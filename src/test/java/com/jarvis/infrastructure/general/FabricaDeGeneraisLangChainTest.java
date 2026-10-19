@@ -3,14 +3,18 @@ package com.jarvis.infrastructure.general;
 import com.jarvis.domain.general.GeneralJarvis;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
-import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.agent.tool.Tool;
+import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.ChatModel;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Proxy;
 import java.time.Clock;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -31,7 +35,7 @@ class FabricaDeGeneraisLangChainTest {
 
     /** O modelo nunca é chamado nestes testes; só precisa existir para montar o General. */
     private static ChatModel modeloFalso() {
-        return (ChatModel) java.lang.reflect.Proxy.newProxyInstance(ChatModel.class.getClassLoader(), new Class<?>[]{ChatModel.class},
+        return (ChatModel) Proxy.newProxyInstance(ChatModel.class.getClassLoader(), new Class<?>[]{ChatModel.class},
                 (proxy, metodo, argumentos) -> null);
     }
 
@@ -63,7 +67,7 @@ class FabricaDeGeneraisLangChainTest {
     void cadaGeneralRecebeSoAsFerramentasDosSeusGrupos() {
         FabricaDeGeneraisLangChain f = fabrica();
 
-        assertEquals(java.util.List.of(github), f.ferramentasDe(Set.of(Grupo.GITHUB)));
+        assertEquals(List.of(github), f.ferramentasDe(Set.of(Grupo.GITHUB)));
         assertEquals(2, f.ferramentasDe(EnumSet.of(Grupo.AGENDA, Grupo.GITHUB)).size());
         assertEquals(0, f.ferramentasDe(Set.of()).size());
     }
@@ -86,9 +90,9 @@ class FabricaDeGeneraisLangChainTest {
         }
         assertTrue(tudo.length() < 17_500, "regras de todos os grupos juntas: " + tudo.length());
         // na prática o roteador entrega no máximo 3 grupos: os 3 maiores + base precisam deixar folga na janela de 8192 tokens
-        int tresMaiores = java.util.Arrays.stream(Grupo.values())
+        int tresMaiores = Arrays.stream(Grupo.values())
                 .mapToInt(g -> LeitorDePrompts.ler("grupos/" + g.arquivo()).length())
-                .boxed().sorted(java.util.Comparator.reverseOrder()).limit(3).mapToInt(Integer::intValue).sum();
+                .boxed().sorted(Comparator.reverseOrder()).limit(3).mapToInt(Integer::intValue).sum();
         assertTrue(tresMaiores + LeitorDePrompts.ler("base").length() < 7_800, "3 maiores + base: " + (tresMaiores + LeitorDePrompts.ler("base").length()));
         assertTrue(LeitorDePrompts.ler("base").contains("JARVIS"));
         assertTrue(LeitorDePrompts.ler("sem-ferramentas").contains("não tem ferramentas") || LeitorDePrompts.ler("sem-ferramentas").contains("não tem"));

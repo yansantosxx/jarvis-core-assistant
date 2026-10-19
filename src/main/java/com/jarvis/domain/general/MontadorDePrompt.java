@@ -5,8 +5,10 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -91,7 +93,7 @@ public class MontadorDePrompt {
     private static List<Bloco> caber(List<Bloco> blocos, int disponivel) {
         List<Bloco> porTamanho = new ArrayList<>(blocos);
         porTamanho.sort(Comparator.comparingInt(b -> b.texto().length()));
-        java.util.Map<Bloco, Bloco> resultado = new java.util.IdentityHashMap<>();
+        Map<Bloco, Bloco> resultado = new IdentityHashMap<>();
         int restante = disponivel;
         int sobrecargaRestante = porTamanho.stream().mapToInt(MontadorDePrompt::sobrecarga).sum();
         for (int i = 0; i < porTamanho.size(); i++) {

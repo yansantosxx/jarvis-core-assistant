@@ -1,108 +1,119 @@
 package com.jarvis.infrastructure.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jarvis.application.service.Avaliador;
+import com.jarvis.application.service.HistoricoDeAvaliacoes;
 import com.jarvis.application.service.LimitesDoContextoPessoal;
 import com.jarvis.application.service.LimitesDoPrompt;
 import com.jarvis.domain.agenda.AgendaRepository;
 import com.jarvis.domain.agenda.AgendaService;
+import com.jarvis.domain.agente.Agente;
+import com.jarvis.domain.agente.Coordenador;
 import com.jarvis.domain.ambiente.CapturaContinua;
 import com.jarvis.domain.ambiente.CiclosDeRotina;
 import com.jarvis.domain.ambiente.CiclosRepository;
+import com.jarvis.domain.ambiente.ComandoPorVoz;
 import com.jarvis.domain.ambiente.EscutaAmbienteService;
 import com.jarvis.domain.ambiente.PerfilDeVoz;
 import com.jarvis.domain.ambiente.PerfilDeVozRepository;
 import com.jarvis.domain.ambiente.TranscritorDeTrecho;
+import com.jarvis.domain.ambiente.VozesConhecidas;
+import com.jarvis.domain.aprendizado.RegistroDeAprendizado;
+import com.jarvis.domain.avaliacao.Respondedor;
 import com.jarvis.domain.conhecimento.ConhecimentoRepository;
 import com.jarvis.domain.conhecimento.ConhecimentoService;
 import com.jarvis.domain.conhecimento.Embedder;
 import com.jarvis.domain.demanda.DemandaRepository;
 import com.jarvis.domain.demanda.DemandaService;
-import com.jarvis.domain.github.GitHubGateway;
-import com.jarvis.domain.memoria.MemoriaRepository;
-import com.jarvis.domain.pessoa.Indagador;
 import com.jarvis.domain.diario.DiarioDeConversas;
 import com.jarvis.domain.diario.DiarioRepository;
-import com.jarvis.infrastructure.backup.AgendadorDeBackup;
-import com.jarvis.infrastructure.backup.ServicoDeBackup;
-import com.jarvis.infrastructure.persistence.json.JsonDiarioRepository;
-import org.springframework.scheduling.annotation.EnableScheduling;
-import com.jarvis.domain.impedimento.RegistroDeImpedimentos;
-import com.jarvis.infrastructure.persistence.json.JsonImpedimentoRepository;
-import com.jarvis.infrastructure.tool.ToolSupport;
+import com.jarvis.domain.documento.Proposta;
+import com.jarvis.domain.documento.RascunhoDoDocumento;
 import com.jarvis.domain.financa.FinancaService;
-import com.jarvis.domain.habito.HabitosDeUso;
-import com.jarvis.domain.lembrete.AvisadorDeLembretes;
-import com.jarvis.domain.lembrete.LembreteRepository;
-import com.jarvis.domain.lembrete.LembreteService;
-import com.jarvis.infrastructure.arquivos.ServicoDeArquivos;
-import com.jarvis.infrastructure.documento.ServicoDeDocumentos;
-import com.jarvis.infrastructure.lembrete.AgendadorDeLembretes;
-import com.jarvis.infrastructure.lembrete.NotificadorDaInterface;
-import com.jarvis.infrastructure.mcp.PonteMcp;
-import com.jarvis.infrastructure.persistence.json.JsonFinancaRepository;
-import com.jarvis.infrastructure.persistence.json.JsonHabitosRepository;
-import com.jarvis.infrastructure.persistence.json.JsonLembreteRepository;
-import com.jarvis.infrastructure.tool.TenenteArquivosTools;
-import com.jarvis.infrastructure.tool.TenenteAnaliseTools;
-import com.jarvis.infrastructure.tool.TenenteDocumentosTools;
-import com.jarvis.infrastructure.tool.TenenteFinancasTools;
-import com.jarvis.infrastructure.tool.TenenteSandboxTools;
-import com.jarvis.infrastructure.tool.TenenteWebTools;
-import com.jarvis.infrastructure.tool.TenenteLembretesTools;
-import com.jarvis.domain.ambiente.ComandoPorVoz;
-import com.jarvis.domain.agente.Agente;
-import com.jarvis.domain.agente.Coordenador;
 import com.jarvis.domain.general.FabricaDeGenerais;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.MontadorDePrompt;
 import com.jarvis.domain.general.RoteadorDeIntencao;
+import com.jarvis.domain.github.GitHubGateway;
+import com.jarvis.domain.habito.HabitosDeUso;
+import com.jarvis.domain.impedimento.RegistroDeImpedimentos;
+import com.jarvis.domain.lembrete.AvisadorDeLembretes;
+import com.jarvis.domain.lembrete.LembreteRepository;
+import com.jarvis.domain.lembrete.LembreteService;
+import com.jarvis.domain.memoria.MemoriaRepository;
+import com.jarvis.domain.memoria.MemoriaService;
+import com.jarvis.domain.pessoa.Indagador;
 import com.jarvis.domain.pessoa.Pessoa;
 import com.jarvis.domain.pessoa.PessoaRepository;
-import com.jarvis.infrastructure.general.FabricaDeGeneraisLangChain;
-import com.jarvis.infrastructure.general.LeitorDePrompts;
-import com.jarvis.infrastructure.tool.TenenteAgendaTools;
-import com.jarvis.infrastructure.tool.TenenteAmbienteTools;
-import com.jarvis.infrastructure.tool.TenenteConhecimentoTools;
-import com.jarvis.infrastructure.tool.TenenteDemandasTools;
-import com.jarvis.infrastructure.tool.TenenteGitHubTools;
-import com.jarvis.infrastructure.tool.TenenteMemoriaTools;
-import com.jarvis.infrastructure.tool.TenentePessoasTools;
-import java.util.EnumMap;
-import java.util.Map;
 import com.jarvis.domain.pessoa.PessoaService;
 import com.jarvis.domain.privacidade.PoliticaDePrivacidade;
 import com.jarvis.domain.provedor.SeletorDeProvedor;
-import com.jarvis.domain.voice.LeitorDeAudio;
-import com.jarvis.domain.voice.SpeechToText;
-import com.jarvis.domain.memoria.MemoriaService;
 import com.jarvis.domain.voice.AtenuadorDeVolume;
 import com.jarvis.domain.voice.AudioPlayer;
-import com.jarvis.infrastructure.voice.audio.AtenuadorDeVolumeWindows;
-import com.jarvis.infrastructure.voice.audio.AtenuadorNulo;
+import com.jarvis.domain.voice.LeitorDeAudio;
 import com.jarvis.domain.voice.MicrophoneRecorder;
+import com.jarvis.domain.voice.SpeechToText;
 import com.jarvis.infrastructure.ambiente.JavaSoundCapturaContinua;
 import com.jarvis.infrastructure.ambiente.LeitorDeWav;
 import com.jarvis.infrastructure.ambiente.TranscritorDeTrechoWav;
+import com.jarvis.infrastructure.arquivos.ServicoDeArquivos;
+import com.jarvis.infrastructure.backup.AgendadorDeBackup;
+import com.jarvis.infrastructure.backup.ServicoDeBackup;
+import com.jarvis.infrastructure.conhecimento.AtualizadorDeFontesPublicas;
 import com.jarvis.infrastructure.conhecimento.EmbedderDesligado;
 import com.jarvis.infrastructure.conhecimento.IndexadorDaPasta;
 import com.jarvis.infrastructure.conhecimento.OllamaEmbedder;
 import com.jarvis.infrastructure.conhecimento.PastaDeConhecimento;
+import com.jarvis.infrastructure.documento.ServicoDeDocumentos;
+import com.jarvis.infrastructure.general.FabricaDeGeneraisLangChain;
+import com.jarvis.infrastructure.general.LeitorDePrompts;
 import com.jarvis.infrastructure.github.KohsukeGitHubGateway;
+import com.jarvis.infrastructure.lembrete.AgendadorDeLembretes;
+import com.jarvis.infrastructure.lembrete.NotificadorDaInterface;
+import com.jarvis.infrastructure.mcp.PonteMcp;
 import com.jarvis.infrastructure.persistence.json.JsonCiclosRepository;
 import com.jarvis.infrastructure.persistence.json.JsonConhecimentoRepository;
 import com.jarvis.infrastructure.persistence.json.JsonDemandaRepository;
+import com.jarvis.infrastructure.persistence.json.JsonDiarioRepository;
+import com.jarvis.infrastructure.persistence.json.JsonFinancaRepository;
+import com.jarvis.infrastructure.persistence.json.JsonHabitosRepository;
+import com.jarvis.infrastructure.persistence.json.JsonImpedimentoRepository;
+import com.jarvis.infrastructure.persistence.json.JsonLembreteRepository;
 import com.jarvis.infrastructure.persistence.json.JsonMemoriaRepository;
 import com.jarvis.infrastructure.persistence.json.JsonPerfilDeVozRepository;
 import com.jarvis.infrastructure.persistence.json.JsonPessoaRepository;
-import com.jarvis.infrastructure.provedor.PoliticaDoCerebro;
-import com.jarvis.infrastructure.seguranca.ProtecaoDeDiretorios;
+import com.jarvis.infrastructure.persistence.json.JsonVozesConhecidasRepository;
 import com.jarvis.infrastructure.persistence.memory.AgendaExemplo;
 import com.jarvis.infrastructure.persistence.memory.InMemoryAgendaRepository;
+import com.jarvis.infrastructure.provedor.PoliticaDoCerebro;
+import com.jarvis.infrastructure.sandbox.ExecutorDeProcesso;
+import com.jarvis.infrastructure.sandbox.ServicoDeSandbox;
+import com.jarvis.infrastructure.seguranca.ProtecaoDeDiretorios;
+import com.jarvis.infrastructure.tool.TenenteAgendaTools;
+import com.jarvis.infrastructure.tool.TenenteAmbienteTools;
+import com.jarvis.infrastructure.tool.TenenteAnaliseTools;
+import com.jarvis.infrastructure.tool.TenenteArquivosTools;
+import com.jarvis.infrastructure.tool.TenenteConhecimentoTools;
+import com.jarvis.infrastructure.tool.TenenteDemandasTools;
+import com.jarvis.infrastructure.tool.TenenteDocumentosTools;
+import com.jarvis.infrastructure.tool.TenenteFinancasTools;
+import com.jarvis.infrastructure.tool.TenenteGitHubTools;
+import com.jarvis.infrastructure.tool.TenenteLembretesTools;
+import com.jarvis.infrastructure.tool.TenenteMemoriaTools;
+import com.jarvis.infrastructure.tool.TenentePessoasTools;
+import com.jarvis.infrastructure.tool.TenenteSandboxTools;
+import com.jarvis.infrastructure.tool.TenenteWebTools;
+import com.jarvis.infrastructure.tool.ToolSupport;
+import com.jarvis.infrastructure.voice.audio.AtenuadorDeVolumeWindows;
+import com.jarvis.infrastructure.voice.audio.AtenuadorNulo;
 import com.jarvis.infrastructure.voice.audio.JavaSoundAudioPlayer;
 import com.jarvis.infrastructure.voice.audio.JavaSoundMicrophoneRecorder;
+import com.jarvis.infrastructure.web.ServicoDeWeb;
+import dev.langchain4j.data.message.SystemMessage;
+import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.memory.ChatMemory;
-import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
+import dev.langchain4j.model.chat.ChatModel;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -110,11 +121,16 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -150,7 +166,7 @@ public class JarvisConfiguration {
     MontadorDePrompt montadorDePrompt(JarvisProperties propriedades, Clock clock) {
         int orcamento = (int) (propriedades.cerebro().ollama().contexto() * 1.7);
         // qwen3 "pensa" antes de responder (lento demais para conversa por voz): o interruptor /no_think desliga isso
-        boolean semPensar = propriedades.cerebro().ollama().modelo().toLowerCase(java.util.Locale.ROOT).startsWith("qwen3");
+        boolean semPensar = propriedades.cerebro().ollama().modelo().toLowerCase(Locale.ROOT).startsWith("qwen3");
         return new MontadorDePrompt(semPensar
                 ? nome -> "base".equals(nome) ? LeitorDePrompts.ler(nome).strip() + "\n\n/no_think" : LeitorDePrompts.ler(nome)
                 : LeitorDePrompts::ler, clock, orcamento);
@@ -158,15 +174,15 @@ public class JarvisConfiguration {
 
     /** O teste de inteligência: pergunta direto ao modelo aceso, sozinho e sem memória, com as instruções do Jarvis. */
     @Bean
-    com.jarvis.application.service.Avaliador avaliador(ChatModel modelo, MontadorDePrompt montador, JarvisProperties propriedades, Clock clock) {
-        com.jarvis.domain.avaliacao.Respondedor respondedor = (instrucoes, pergunta) ->
-                modelo.chat(dev.langchain4j.data.message.SystemMessage.from(instrucoes), dev.langchain4j.data.message.UserMessage.from(pergunta))
+    Avaliador avaliador(ChatModel modelo, MontadorDePrompt montador, JarvisProperties propriedades, Clock clock) {
+        Respondedor respondedor = (instrucoes, pergunta) ->
+                modelo.chat(SystemMessage.from(instrucoes), UserMessage.from(pergunta))
                         .aiMessage().text();
         JarvisProperties.Cerebro c = propriedades.cerebro();
-        return new com.jarvis.application.service.Avaliador(respondedor,
-                () -> montador.montar(java.util.Set.of(), new MontadorDePrompt.Contexto(null, null, null, null, null)),
+        return new Avaliador(respondedor,
+                () -> montador.montar(Set.of(), new MontadorDePrompt.Contexto(null, null, null, null, null)),
                 () -> c.ativo() + ("ollama".equals(c.ativo()) ? ":" + c.ollama().modelo() : "claude".equals(c.ativo()) ? ":" + c.claude().modelo() : "groq".equals(c.ativo()) ? ":" + c.groq().modelo() : ""),
-                new com.jarvis.application.service.HistoricoDeAvaliacoes(Path.of(propriedades.avaliacao().arquivo())), clock);
+                new HistoricoDeAvaliacoes(Path.of(propriedades.avaliacao().arquivo())), clock);
     }
 
     @Bean
@@ -231,28 +247,28 @@ public class JarvisConfiguration {
     // --- Lembretes, hábitos, arquivos, finanças e pontes MCP -----------------------------------
 
     @Bean
-    com.jarvis.infrastructure.web.ServicoDeWeb servicoDeWeb(ObjectMapper mapper, JarvisProperties propriedades) {
-        return new com.jarvis.infrastructure.web.ServicoDeWeb(com.jarvis.infrastructure.web.ServicoDeWeb.baixadorPadrao(), mapper,
+    ServicoDeWeb servicoDeWeb(ObjectMapper mapper, JarvisProperties propriedades) {
+        return new ServicoDeWeb(ServicoDeWeb.baixadorPadrao(), mapper,
                 propriedades.web().googleApiKey(), propriedades.web().googleCseId(), propriedades.web().ativa());
     }
 
     @Bean
-    com.jarvis.infrastructure.conhecimento.AtualizadorDeFontesPublicas atualizadorDeFontesPublicas(
-            com.jarvis.domain.conhecimento.ConhecimentoService conhecimento, JarvisProperties propriedades,
+    AtualizadorDeFontesPublicas atualizadorDeFontesPublicas(
+            ConhecimentoService conhecimento, JarvisProperties propriedades,
             @Qualifier("jarvisExecutor") ExecutorService executor) {
         JarvisProperties.FontesPublicas f = propriedades.fontesPublicas();
-        var feeds = com.jarvis.infrastructure.conhecimento.AtualizadorDeFontesPublicas.deTextos(f.feeds());
+        var feeds = AtualizadorDeFontesPublicas.deTextos(f.feeds());
         if (feeds.isEmpty()) {
-            feeds = com.jarvis.infrastructure.conhecimento.AtualizadorDeFontesPublicas.padrao();
+            feeds = AtualizadorDeFontesPublicas.padrao();
         }
         // modo privado: nada de ir buscar coisa na internet por conta própria
         boolean ativo = f.ativo() && !propriedades.privacidade().somenteLocal() && propriedades.web().ativa();
-        return new com.jarvis.infrastructure.conhecimento.AtualizadorDeFontesPublicas(conhecimento,
-                com.jarvis.infrastructure.web.ServicoDeWeb.baixadorPadrao(), feeds, ativo, executor);
+        return new AtualizadorDeFontesPublicas(conhecimento,
+                ServicoDeWeb.baixadorPadrao(), feeds, ativo, executor);
     }
 
     @Bean
-    ApplicationRunner fontesPublicasAoAbrir(com.jarvis.infrastructure.conhecimento.AtualizadorDeFontesPublicas atualizador) {
+    ApplicationRunner fontesPublicasAoAbrir(AtualizadorDeFontesPublicas atualizador) {
         return argumentos -> atualizador.aoAbrir();
     }
 
@@ -298,21 +314,21 @@ public class JarvisConfiguration {
     }
 
     @Bean
-    com.jarvis.domain.documento.RascunhoDoDocumento rascunhoDoDocumento(Clock clock) {
-        return new com.jarvis.domain.documento.RascunhoDoDocumento(clock);
+    RascunhoDoDocumento rascunhoDoDocumento(Clock clock) {
+        return new RascunhoDoDocumento(clock);
     }
 
     @Bean
-    com.jarvis.domain.documento.Proposta.Parte emissorDosDocumentos(JarvisProperties propriedades) {
+    Proposta.Parte emissorDosDocumentos(JarvisProperties propriedades) {
         JarvisProperties.Documentos.Emissor e = propriedades.documentos().emissor();
-        return new com.jarvis.domain.documento.Proposta.Parte(e.nome(), e.documento(), e.contato(), e.endereco());
+        return new Proposta.Parte(e.nome(), e.documento(), e.contato(), e.endereco());
     }
 
     @Bean
-    com.jarvis.infrastructure.sandbox.ServicoDeSandbox servicoDeSandbox(JarvisProperties propriedades) {
+    ServicoDeSandbox servicoDeSandbox(JarvisProperties propriedades) {
         JarvisProperties.Sandbox s = propriedades.sandbox();
-        return new com.jarvis.infrastructure.sandbox.ServicoDeSandbox(Path.of(s.pasta()), s.imagem(), s.segundos(), s.memoria(), s.rede(), s.ativa(),
-                com.jarvis.infrastructure.sandbox.ExecutorDeProcesso.padrao(com.jarvis.infrastructure.sandbox.ServicoDeSandbox.MAXIMO_DE_SAIDA * 2));
+        return new ServicoDeSandbox(Path.of(s.pasta()), s.imagem(), s.segundos(), s.memoria(), s.rede(), s.ativa(),
+                ExecutorDeProcesso.padrao(ServicoDeSandbox.MAXIMO_DE_SAIDA * 2));
     }
 
     @Bean
@@ -334,7 +350,7 @@ public class JarvisConfiguration {
     @Bean
     AtenuadorDeVolume atenuadorDeVolume(JarvisProperties propriedades) {
         JarvisProperties.Audio.Atenuacao a = propriedades.audio().atenuacao();
-        boolean windows = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
+        boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
         if (!a.ativo() || !windows) {
             return new AtenuadorNulo();
         }
@@ -368,13 +384,13 @@ public class JarvisConfiguration {
     // --- Impedimentos ---------------------------------------------------------------------
 
     @Bean
-    com.jarvis.domain.aprendizado.RegistroDeAprendizado registroDeAprendizado(JarvisProperties propriedades, Clock clock) {
-        return new com.jarvis.domain.aprendizado.RegistroDeAprendizado(Path.of(propriedades.aprendizado().arquivo()), clock);
+    RegistroDeAprendizado registroDeAprendizado(JarvisProperties propriedades, Clock clock) {
+        return new RegistroDeAprendizado(Path.of(propriedades.aprendizado().arquivo()), clock);
     }
 
     @Bean
     RegistroDeImpedimentos registroDeImpedimentos(ObjectMapper mapper, JarvisProperties propriedades, Clock clock,
-                                                  com.jarvis.domain.aprendizado.RegistroDeAprendizado aprendizado) {
+                                                  RegistroDeAprendizado aprendizado) {
         RegistroDeImpedimentos registro = new RegistroDeImpedimentos(
                 new JsonImpedimentoRepository(mapper, Path.of(propriedades.impedimentos().arquivo())), clock);
         registro.usarAprendizado(aprendizado);
@@ -454,7 +470,7 @@ public class JarvisConfiguration {
     }
 
     @Bean
-    MemoriaService memoriaService(MemoriaRepository repositorio, Clock clock, com.jarvis.domain.aprendizado.RegistroDeAprendizado aprendizado) {
+    MemoriaService memoriaService(MemoriaRepository repositorio, Clock clock, RegistroDeAprendizado aprendizado) {
         MemoriaService servico = new MemoriaService(repositorio, clock);
         servico.usarAprendizado(aprendizado);
         return servico;
@@ -480,7 +496,7 @@ public class JarvisConfiguration {
 
     @Bean
     ConhecimentoService conhecimentoService(ConhecimentoRepository repositorio, Embedder embedder,
-                                            JarvisProperties propriedades, com.jarvis.domain.aprendizado.RegistroDeAprendizado aprendizado) {
+                                            JarvisProperties propriedades, RegistroDeAprendizado aprendizado) {
         JarvisProperties.Conhecimento c = propriedades.conhecimento();
         ConhecimentoService servico = new ConhecimentoService(repositorio, embedder, c.trechoCaracteres(), c.sobreposicao());
         servico.usarAprendizado(aprendizado);
@@ -515,7 +531,7 @@ public class JarvisConfiguration {
 
     @Bean
     PessoaService pessoaService(PessoaRepository repositorio, Clock clock, JarvisProperties propriedades,
-                                com.jarvis.domain.aprendizado.RegistroDeAprendizado aprendizado) {
+                                RegistroDeAprendizado aprendizado) {
         PessoaService servico = new PessoaService(repositorio, clock, propriedades.usuario().nome(),
                 propriedades.pessoas().bloquearDadosSensiveis());
         servico.usarAprendizado(aprendizado);
@@ -598,8 +614,8 @@ public class JarvisConfiguration {
         EscutaAmbienteService escuta = new EscutaAmbienteService(captura, transcritor, leitor, perfil, perfilRepository, ciclos,
                 ciclosRepository, pessoas, () -> seletorOuvido.ativo().gratuitoLocal(),
                 propriedades.ambiente().permitida(), propriedades.pessoas().bloquearDadosSensiveis(), executor, clock, diario);
-        escuta.usarVozesConhecidas(new com.jarvis.domain.ambiente.VozesConhecidas(
-                new com.jarvis.infrastructure.persistence.json.JsonVozesConhecidasRepository(mapper, Path.of(propriedades.ambiente().vozesConhecidas()))));
+        escuta.usarVozesConhecidas(new VozesConhecidas(
+                new JsonVozesConhecidasRepository(mapper, Path.of(propriedades.ambiente().vozesConhecidas()))));
         escuta.usarComandoPorVoz(new ComandoPorVoz(agendador, clock, Duration.ofSeconds(propriedades.ambiente().silencioSegundos())));
         return escuta;
     }
@@ -607,7 +623,7 @@ public class JarvisConfiguration {
     /** Relógio dos prazos do chamado por voz ("Jarvis, ..." + silêncio). */
     @Bean(name = "agendadorDeVoz", destroyMethod = "shutdownNow")
     ScheduledExecutorService agendadorDeVoz() {
-        return java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+        return Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "jarvis-prazo-de-voz");
             t.setDaemon(true);
             return t;

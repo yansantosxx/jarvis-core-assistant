@@ -3,6 +3,8 @@ package com.jarvis.domain.documento;
 import com.jarvis.domain.texto.Textos;
 
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Entende cores ditas por nome ("verde", "azul marinho") ou por código ("#0E7490", "0e7490", "#fa0"). */
@@ -42,14 +44,14 @@ public final class Cores {
         String limpo = texto.strip();
         String semHash = limpo.startsWith("#") ? limpo.substring(1) : limpo;
         if (semHash.matches("(?i)[0-9a-f]{6}") && (limpo.startsWith("#") || semHash.matches(".*\\d.*"))) {
-            return "#" + semHash.toUpperCase(java.util.Locale.ROOT);
+            return "#" + semHash.toUpperCase(Locale.ROOT);
         }
         if (semHash.matches("(?i)[0-9a-f]{3}") && limpo.startsWith("#")) {
             StringBuilder r = new StringBuilder("#");
             for (char c : semHash.toCharArray()) {
                 r.append(c).append(c);
             }
-            return r.toString().toUpperCase(java.util.Locale.ROOT);
+            return r.toString().toUpperCase(Locale.ROOT);
         }
         String nome = Textos.normalizar(limpo).replaceAll("\\b(cor|da|de|o|a|um|uma|tom)\\b", " ").replaceAll("\\s+", " ").strip();
         String achado = NOMES.get(nome);
@@ -68,8 +70,8 @@ public final class Cores {
         return achado;
     }
 
-    public static java.util.List<String> opcoes() {
-        return java.util.List.of("azul-petróleo", "azul", "azul-marinho", "turquesa", "verde", "vermelho", "bordô", "roxo", "rosa", "laranja",
+    public static List<String> opcoes() {
+        return List.of("azul-petróleo", "azul", "azul-marinho", "turquesa", "verde", "vermelho", "bordô", "roxo", "rosa", "laranja",
                 "dourado", "marrom", "grafite", "cinza");
     }
 }

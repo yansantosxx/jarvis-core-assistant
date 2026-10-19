@@ -1,5 +1,7 @@
 package com.jarvis.application.service;
 
+import com.jarvis.domain.texto.Textos;
+
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -61,6 +63,6 @@ final class ApresentacaoPorVoz {
     }
 
     private static String chave(String nome) {
-        return com.jarvis.domain.texto.Textos.normalizar(nome).replace('y', 'i').replaceAll("(.)\\1+", "$1").replaceAll("[^a-z]", "");
+        return Textos.normalizar(nome).replace('y', 'i').replaceAll("(.)\\1+", "$1").replaceAll("[^a-z]", "");
     }
 }

@@ -7,10 +7,12 @@ import com.jarvis.infrastructure.documento.ServicoDeDocumentos;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 
 /**
  * Gera uma proposta comercial e um orçamento de exemplo (dados fictícios) com o mesmo código que o Jarvis usa.
@@ -71,12 +73,12 @@ public final class PropostaDeExemplo {
         Proposta orcamento = new Proposta(Proposta.Tipo.ORCAMENTO, servico.proximoNumero(Proposta.Tipo.ORCAMENTO), LocalDate.of(2026, 10, 18), 7, emissor,
                 new Proposta.Parte("Padaria Pão & Prosa", "", "Seu Carlos  ·  (19) 98888-7777", ""),
                 "Identidade visual e cardápio digital",
-                "", java.util.List.of(),
+                "", List.of(),
                 LeitorDeCampos.itens("""
                         Logotipo com duas propostas e uma rodada de ajustes | 1 | 850,00
                         Cardápio digital com QR Code para as mesas | 1 | 600,00
                         Artes para redes sociais (modelos editáveis) | 6 artes | 70,00"""),
-                0, java.util.List.of(), "10 dias úteis.", "50% na aprovação e 50% na entrega.", java.util.List.of());
+                0, List.of(), "10 dias úteis.", "50% na aprovação e 50% na entrega.", List.of());
         String[] coresDoOrcamento = {"azul-petróleo", "verde", "laranja"};
         for (Estilo.Layout layout : Estilo.Layout.values()) {
             renomear(servico.salvar(orcamento, new Estilo(layout, coresDoOrcamento[layout.ordinal()], "")), "Orçamento - layout " + layout);
@@ -85,7 +87,7 @@ public final class PropostaDeExemplo {
 
     private static void renomear(Path arquivo, String nome) throws Exception {
         Path novo = arquivo.resolveSibling(nome + ".pdf");
-        Files.move(arquivo, novo, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.move(arquivo, novo, StandardCopyOption.REPLACE_EXISTING);
         System.out.println(novo);
     }
 }

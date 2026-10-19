@@ -5,6 +5,7 @@ import com.jarvis.domain.documento.Proposta;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -43,7 +44,7 @@ class GeradorDePropostaPdfTest {
         while (m.find()) {
             byte[] comprimido = m.group(1).getBytes(StandardCharsets.ISO_8859_1);
             ByteArrayOutputStream saida = new ByteArrayOutputStream();
-            try (InflaterInputStream in = new InflaterInputStream(new java.io.ByteArrayInputStream(comprimido))) {
+            try (InflaterInputStream in = new InflaterInputStream(new ByteArrayInputStream(comprimido))) {
                 in.transferTo(saida);
             }
             tudo.append(new String(saida.toByteArray(), MetricasHelvetica.WINDOWS_1252)).append('\n');

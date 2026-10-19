@@ -1,17 +1,21 @@
 package com.jarvis.domain.pessoa;
 
 import com.jarvis.domain.RegraDeNegocioException;
+import com.jarvis.domain.aprendizado.Aprendizado;
+import com.jarvis.domain.aprendizado.Evento;
 import com.jarvis.domain.memoria.FiltroDeSegredos;
 import com.jarvis.domain.texto.Textos;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,12 +29,11 @@ import java.util.stream.Collectors;
  */
 public class PessoaService {
 
-    private com.jarvis.domain.aprendizado.Aprendizado aprendizado = com.jarvis.domain.aprendizado.Aprendizado.NENHUM;
+    private Aprendizado aprendizado = Aprendizado.NENHUM;
 
-    public void usarAprendizado(com.jarvis.domain.aprendizado.Aprendizado aprendizado) {
+    public void usarAprendizado(Aprendizado aprendizado) {
         this.aprendizado = aprendizado;
     }
-
 
     public static final String ID_PROTAGONISTA = "PES-000";
     public static final int QUANTIDADE_MAXIMA = 200;
@@ -149,7 +152,7 @@ public class PessoaService {
         }
         repository.salvar(atualizada);
         if (nova) {
-            aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.PESSOA_NOVA);
+            aprendizado.ocorreu(Evento.PESSOA_NOVA);
         }
         return new Resultado(atualizada, nova);
     }
@@ -169,7 +172,7 @@ public class PessoaService {
         Pessoa pessoa = obterOuCriar(nome);
         Pessoa atualizada = promoverSeMerecer(pessoa.comTraco(limpar(traco, pessoa.protagonista()), MAXIMO_DE_TRACOS));
         repository.salvar(atualizada);
-        aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.PESSOA_DETALHE);
+        aprendizado.ocorreu(Evento.PESSOA_DETALHE);
         return atualizada;
     }
 
@@ -178,7 +181,7 @@ public class PessoaService {
         Pessoa pessoa = obterOuCriar(nome);
         Pessoa atualizada = promoverSeMerecer(pessoa.comCostume(limpar(costume, pessoa.protagonista()), MAXIMO_DE_COSTUMES));
         repository.salvar(atualizada);
-        aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.PESSOA_DETALHE);
+        aprendizado.ocorreu(Evento.PESSOA_DETALHE);
         return atualizada;
     }
 
@@ -196,7 +199,7 @@ public class PessoaService {
                 origem == null || origem.isBlank() ? "conversa" : origem);
         Pessoa atualizada = promoverSeMerecer(pessoa.comInteracao(interacao, MAXIMO_DE_INTERACOES));
         repository.salvar(atualizada);
-        aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.PESSOA_DETALHE);
+        aprendizado.ocorreu(Evento.PESSOA_DETALHE);
         return atualizada;
     }
 
@@ -290,7 +293,7 @@ public class PessoaService {
         if (interacoes.size() < REGISTROS_PARA_AFIRMAR_HABITO) {
             return null;
         }
-        java.util.Set<java.time.LocalDate> diasVistos = new java.util.HashSet<>();
+        Set<LocalDate> diasVistos = new HashSet<>();
         Instant primeira = interacoes.get(0).quando();
         Instant ultima = primeira;
         for (Interacao i : interacoes) {

@@ -1,5 +1,7 @@
 package com.jarvis.application.service;
 
+import com.jarvis.domain.texto.TabelasDeTexto;
+
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,8 +36,8 @@ public final class TextoParaFala {
             return "";
         }
         // tabelas são para os olhos: a voz fica com o texto em volta
-        String limpo = com.jarvis.domain.texto.TabelasDeTexto.semTabelas(texto);
-        boolean tinhaTabela = com.jarvis.domain.texto.TabelasDeTexto.temTabela(texto);
+        String limpo = TabelasDeTexto.semTabelas(texto);
+        boolean tinhaTabela = TabelasDeTexto.temTabela(texto);
         limpo = LINK_MARKDOWN.matcher(limpo).replaceAll("$1");
         limpo = LINHA_DE_FONTES.matcher(limpo).replaceAll(" ");
         limpo = LINHA_DE_GRAFICO.matcher(limpo).replaceAll(" ");

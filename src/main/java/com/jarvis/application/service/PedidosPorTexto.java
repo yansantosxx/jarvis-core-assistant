@@ -1,6 +1,11 @@
 package com.jarvis.application.service;
 
+import com.jarvis.domain.texto.Textos;
+
+import java.time.LocalDate;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -32,7 +37,7 @@ final class PedidosPorTexto {
     private static final Pattern ABERTURA_DE_PEDIDO = Pattern.compile(
             "(?iu)^[\\s,.:;-]*(?:(?:me\\s+)?(?:fala|fale|diz|diga|conta|conte|ensina|explica|mostra)|voc[êe]\\s+sabe|sabe|quero\\s+saber|gostaria\\s+de\\s+saber|"
                     + "queria\\s+saber|preciso\\s+saber|eu\\s+quero\\s+saber)(?![\\p{L}])[\\s,.:;-]*(?:me\\s+)?(?:o\\s+que\\s+)?(?:se\\s+)?");
-    private static final java.util.Set<String> SO_REFERENCIA = java.util.Set.of(
+    private static final Set<String> SO_REFERENCIA = Set.of(
             "descobre", "descobrir", "descubra", "isso", "isto", "aquilo", "ai", "aí", "e", "me", "responda", "responde", "diga", "diz",
             "fala", "fale", "por", "favor", "pf", "faca", "faça", "fazer", "uma", "um", "o", "a", "pra", "para", "mim", "que", "voce",
             "você", "quero", "eu", "pesquisa", "pesquisar", "pesquise", "na", "internet", "tudo", "assunto", "esse", "essa", "mesmo",
@@ -170,10 +175,10 @@ final class PedidosPorTexto {
 
     /** Perguntas sobre o que muda com o tempo viram pesquisa sozinhas: "me fala quando é o próximo jogo do Santos". */
     static Optional<String> consultaImplicita(String pergunta) {
-        return consultaImplicita(pergunta, java.time.LocalDate.now());
+        return consultaImplicita(pergunta, LocalDate.now());
     }
 
-    static Optional<String> consultaImplicita(String pergunta, java.time.LocalDate hoje) {
+    static Optional<String> consultaImplicita(String pergunta, LocalDate hoje) {
         if (pergunta == null) {
             return Optional.empty();
         }
@@ -214,7 +219,7 @@ final class PedidosPorTexto {
         if (s == null || s.isBlank()) {
             return true;
         }
-        for (String palavra : s.toLowerCase(java.util.Locale.ROOT).split("[^\\p{L}]+")) {
+        for (String palavra : s.toLowerCase(Locale.ROOT).split("[^\\p{L}]+")) {
             if (!palavra.isEmpty() && !SO_REFERENCIA.contains(palavra)) {
                 return false;
             }
@@ -250,14 +255,14 @@ final class PedidosPorTexto {
 
     /** "Faça o teste de inteligência", "me avalie", "meça a sua inteligência": roda o teste fixo. */
     public static boolean pedidoDeTesteDeInteligencia(String mensagem) {
-        String t = com.jarvis.domain.texto.Textos.normalizar(mensagem);
+        String t = Textos.normalizar(mensagem);
         return t.matches(".*\\b(teste|prova|avaliacao|benchmark)\\b.*\\b(inteligencia|qi|raciocinio)\\b.*")
                 || t.matches(".*\\b(me avalie|te avaliar|avalie voce|avaliar o jarvis|avalie o jarvis|meca (a )?sua inteligencia|medir (a )?sua inteligencia|quanto voce e inteligente|qual (e )?o seu qi)\\b.*");
     }
 
     /** "Cala a boca", "silêncio", "para de falar", "chega": corta a fala na hora, sem passar pelo modelo. */
     public static boolean pedidoParaCalar(String mensagem) {
-        String t = com.jarvis.domain.texto.Textos.normalizar(mensagem).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").strip();
+        String t = Textos.normalizar(mensagem).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").strip();
         if (t.isEmpty() || t.split(" ").length > 6) {
             return false;
         }
@@ -268,7 +273,7 @@ final class PedidosPorTexto {
 
     /** Perguntas que se beneficiam de o modelo pensar antes (conta, comparação, análise, explicação): o raciocínio liga só nelas. */
     public static boolean exigeRaciocinio(String mensagem) {
-        String t = com.jarvis.domain.texto.Textos.normalizar(mensagem);
+        String t = Textos.normalizar(mensagem);
         if (t.split("\\s+").length >= 25 || t.matches(".*\\d\\s*[-+*/x]\\s*\\d.*")) {
             return true;
         }
@@ -277,7 +282,7 @@ final class PedidosPorTexto {
 
     /** "O que você sabe sobre mim?", "quem sou eu?": a resposta vem do que está guardado, sem o modelo inventar. */
     public static boolean pedidoSobreMim(String mensagem) {
-        String t = com.jarvis.domain.texto.Textos.normalizar(mensagem).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").strip();
+        String t = Textos.normalizar(mensagem).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").strip();
         return t.matches("(jarvis )?((me )?(diga|fale|conte|mostre) )?(o que|oque|que) (voce )?(sabe|lembra|guardou|tem) (sobre|de|a respeito de) mim( jarvis)?")
                 || t.matches("(jarvis )?(quem (sou|eu sou) eu|voce sabe quem (eu )?(sou|sou eu))( jarvis)?");
     }
@@ -317,7 +322,7 @@ final class PedidosPorTexto {
 
     /** "O que você pode fazer?", "quais contas você pode verificar?": a resposta é a lista real de ações, sem o modelo inventar. */
     public static boolean pedidoDeCapacidades(String mensagem) {
-        String t = com.jarvis.domain.texto.Textos.normalizar(mensagem).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").strip();
+        String t = Textos.normalizar(mensagem).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").strip();
         if (t.split(" ").length > 12) {
             return false;
         }
