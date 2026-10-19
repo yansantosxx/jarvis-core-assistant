@@ -16,7 +16,7 @@ O padrão é **100% gratuito e local**: cérebro no Ollama (`qwen3:8b`), ouvido 
 | Interface | Sem prompt (clique para falar), movimento leve, orientação mínima; o prompt volta no menu. Sem buraco negro. |
 | Agentes | Pesquisa, Casa e Agenda, Memória e Pessoas, com Coordenador. Prontos para ganhar mais agentes. |
 | Treino | Coleta local de exemplos que você aprova ou corrige e scripts de QLoRA (`treino/`). |
-| Verificação | **598 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
+| Verificação | **600 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
 
 ![Arquitetura do Jarvis](docs/imagens/arquitetura.png)
 
@@ -92,7 +92,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 19 | Ajuste fino local: coleta de exemplos aprovados e scripts de QLoRA | Coleta testada; `treinar.py` nunca executado |
 | 18 | Identificação de quem fala (dono, pessoas apresentadas, desconhecidos) também no botão Falar | Concluída (só com vozes sintéticas) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **598 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **600 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -544,6 +544,8 @@ Qualquer outra voz do Piper (`.onnx` mais `.onnx.json`, em [rhasspy/piper-voices
 ### Voz mais grave ou mais aguda
 
 `jarvis.voz.piper.tom` (no `application.yml`) muda o tom da voz do Piper: **1.0** é a voz natural, **0.86** (padrão) é grave e imponente, **0.85** é bem grave, acima de 1 fica mais aguda. O ritmo da fala se mantém. Cada voz pronuncia o "r" de um jeito, então vale testar todas. Não consigo ouvir daqui: o ajuste fino é por ouvido.
+
+**Hábito só com evidência.** O Jarvis só diz que alguém "costuma aparecer" em certo horário com **6 ou mais registros, em 4 ou mais dias diferentes, ao longo de 14 dias ou mais**, com 80% no mesmo tipo de dia (útil ou fim de semana) e 60% na mesma faixa de 3 horas. Quando afirma, mostra a base ("visto em 8 registros, em 6 dias diferentes"). Três registros no mesmo dia não viram rotina. Hoje, com pouco histórico, isso quase sempre fica vazio: o Jarvis não fala de hábito até ter dado de verdade, e passa a falar sozinho quando o histórico chegar nesse mínimo. Os limites estão em `PessoaService` (`REGISTROS_PARA_AFIRMAR_HABITO` e vizinhos).
 
 **Agir em vez de oferecer.** Quando você conta um objetivo ("quero vender esse apartamento", "preciso abrir uma empresa"), o Jarvis pesquisa **como se faz**, grava a meta na memória e cria um lembrete do primeiro passo (amanhã às 9h se você não disser quando), e responde com o passo de hoje e os dois seguintes. "O que você pode fazer?" e "quais contas você pode verificar?" são respondidos com a **lista real de ações** (sem modelo, sem inventar): ele não vê banco nem extrato, e não vende, compra ou paga nada. A conversa sem ferramenta não manda mais "peça de novo citando o assunto" e a regra 15 proíbe terminar com "quer que eu...?".
 

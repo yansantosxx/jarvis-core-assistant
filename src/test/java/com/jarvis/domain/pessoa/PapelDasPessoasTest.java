@@ -99,14 +99,33 @@ class PapelDasPessoasTest {
     @Test
     void horarioTipicoMostraARotinaDeQuemApareceSempreNaMesmaHora() {
         servico.registrar("porteiro", null, null, null, Papel.FIGURANTE);
-        for (int d = 12; d <= 15; d++) {
+        for (int d : new int[]{1, 5, 8, 9, 13, 15}) {
             servico.registrarInteracao("porteiro", "bom dia", Tom.POSITIVO, "conversa", dia(d, "07:30"));
         }
 
         PessoaService.Dinamica dinamica = servico.dinamica(servico.buscar("porteiro").orElseThrow());
 
-        assertEquals("em dias úteis, por volta das 6h às 9h", dinamica.horarioTipico());
-        assertTrue(servico.ficha(servico.buscar("porteiro").orElseThrow()).contains("Costuma aparecer em dias úteis, por volta das 6h às 9h."));
+        assertEquals("em dias úteis, por volta das 6h às 9h (visto em 6 registros, em 6 dias diferentes)", dinamica.horarioTipico());
+        assertTrue(servico.ficha(servico.buscar("porteiro").orElseThrow()).contains("Costuma aparecer em dias úteis, por volta das 6h às 9h (visto em 6 registros"));
+    }
+
+    @Test
+    void tresRegistrosNoMesmoDiaNaoViramHabito() {
+        servico.registrar("avó", Relacao.FAMILIA, null, null);
+        for (String hora : new String[]{"15:10", "16:00", "17:30"}) {
+            servico.registrarInteracao("avó", "visita", Tom.POSITIVO, "conversa", dia(11, hora));
+        }
+        assertNull(servico.dinamica(servico.buscar("avó").orElseThrow()).horarioTipico(), "um dia só não é rotina");
+    }
+
+    @Test
+    void habitoSoComHistoricoLongoEDiasDiferentes() {
+        servico.registrar("vizinho", null, null, null, Papel.FIGURANTE);
+        // 6 registros mas em só 5 dias seguidos: falta tempo de histórico
+        for (int d : new int[]{5, 6, 7, 8, 9, 9}) {
+            servico.registrarInteracao("vizinho", "bom dia", Tom.NEUTRO, "conversa", dia(d, "07:30"));
+        }
+        assertNull(servico.dinamica(servico.buscar("vizinho").orElseThrow()).horarioTipico(), "menos de 14 dias de histórico");
     }
 
     @Test

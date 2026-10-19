@@ -276,9 +276,30 @@ public class PessoaService {
                 horarioTipico(ordenadas));
     }
 
-    /** Faixa de 3 horas e tipo de dia em que a pessoa mais aparece, se houver um padrão claro (3+ ocorrências). */
+    /** Evidência mínima para o Jarvis afirmar um hábito: pouca coisa não é rotina, é coincidência. */
+    public static final int REGISTROS_PARA_AFIRMAR_HABITO = 6;
+    public static final int DIAS_DIFERENTES_PARA_AFIRMAR_HABITO = 4;
+    public static final int DIAS_DE_HISTORICO_PARA_AFIRMAR_HABITO = 14;
+
+    /**
+     * Faixa de 3 horas e tipo de dia em que a pessoa mais aparece. Só afirma com muita certeza: 6 ou mais registros, em 4 ou mais
+     * dias diferentes, ao longo de 14 dias ou mais, com 80% no mesmo tipo de dia e 60% na mesma faixa. Sem isso devolve {@code null}
+     * (o Jarvis não fala de hábito). Quando afirma, diz em quantos registros se baseia.
+     */
     private String horarioTipico(List<Interacao> interacoes) {
-        if (interacoes.size() < 3) {
+        if (interacoes.size() < REGISTROS_PARA_AFIRMAR_HABITO) {
+            return null;
+        }
+        java.util.Set<java.time.LocalDate> diasVistos = new java.util.HashSet<>();
+        Instant primeira = interacoes.get(0).quando();
+        Instant ultima = primeira;
+        for (Interacao i : interacoes) {
+            diasVistos.add(i.quando().atZone(zona()).toLocalDate());
+            primeira = i.quando().isBefore(primeira) ? i.quando() : primeira;
+            ultima = i.quando().isAfter(ultima) ? i.quando() : ultima;
+        }
+        if (diasVistos.size() < DIAS_DIFERENTES_PARA_AFIRMAR_HABITO
+                || Duration.between(primeira, ultima).toDays() < DIAS_DE_HISTORICO_PARA_AFIRMAR_HABITO) {
             return null;
         }
         int[] porFaixa = new int[8];
@@ -297,10 +318,10 @@ public class PessoaService {
             }
         }
         double total = interacoes.size();
-        String dia = diasUteis / total >= 0.75 ? "em dias úteis" : (total - diasUteis) / total >= 0.75 ? "nos fins de semana" : "";
-        String faixa = porFaixa[melhor] / total >= 0.5 ? "por volta das " + (melhor * 3) + "h às " + (melhor * 3 + 3) + "h" : "";
+        String dia = diasUteis / total >= 0.8 ? "em dias úteis" : (total - diasUteis) / total >= 0.8 ? "nos fins de semana" : "";
+        String faixa = porFaixa[melhor] / total >= 0.6 ? "por volta das " + (melhor * 3) + "h às " + (melhor * 3 + 3) + "h" : "";
         String texto = (dia + (dia.isEmpty() || faixa.isEmpty() ? "" : ", ") + faixa).strip();
-        return texto.isEmpty() ? null : texto;
+        return texto.isEmpty() ? null : texto + " (visto em " + interacoes.size() + " registros, em " + diasVistos.size() + " dias diferentes)";
     }
 
     private static String tendencia(List<Interacao> ordenadas) {
