@@ -32,7 +32,9 @@ public final class TextoParaFala {
         if (texto == null) {
             return "";
         }
-        String limpo = LINK_MARKDOWN.matcher(texto).replaceAll("$1");
+        // tabelas são para os olhos: a voz fica com o texto em volta
+        String limpo = com.jarvis.domain.texto.TabelasDeTexto.semTabelas(texto);
+        limpo = LINK_MARKDOWN.matcher(limpo).replaceAll("$1");
         limpo = LINHA_DE_FONTES.matcher(limpo).replaceAll(" ");
         limpo = LINHA_DE_GRAFICO.matcher(limpo).replaceAll(" ");
         limpo = ENDERECO.matcher(limpo).replaceAll(" ");

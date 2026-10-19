@@ -16,7 +16,7 @@ O padrão é **100% gratuito e local**: cérebro no Ollama (`qwen3:8b`), ouvido 
 | Interface | Sem prompt (clique para falar), movimento leve, orientação mínima; o prompt volta no menu. Sem buraco negro. |
 | Agentes | Pesquisa, Casa e Agenda, Memória e Pessoas, com Coordenador. Prontos para ganhar mais agentes. |
 | Treino | Coleta local de exemplos que você aprova ou corrige e scripts de QLoRA (`treino/`). |
-| Verificação | **560 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
+| Verificação | **558 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
 
 ![Arquitetura do Jarvis](docs/imagens/arquitetura.png)
 
@@ -90,7 +90,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 19 | Ajuste fino local: coleta de exemplos aprovados e scripts de QLoRA | Coleta testada; `treinar.py` nunca executado |
 | 18 | Identificação de quem fala (dono, pessoas apresentadas, desconhecidos) também no botão Falar | Concluída (só com vozes sintéticas) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **560 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **558 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -440,7 +440,11 @@ Responda tudo de uma vez ou aos poucos; dizer "pular" ignora um campo opcional. 
 
 **Fontes públicas.** Ao abrir e a cada 6 horas, o Jarvis lê feeds públicos sem chave (Agência Brasil, G1, BBC Brasil, Hacker News), guarda as manchetes mais novas na base de conhecimento (`web:<fonte>`) e consulta quando a pergunta tiver a ver. O modelo **não é treinado** com isso: o texto entra no contexto na hora de responder (busca por embeddings do `nomic-embed-text`). Cada feed substitui a versão anterior. Para trocar a lista: `jarvis.fontes-publicas.feeds: ["Nome|https://endereco/rss"]`; para desligar: `jarvis.fontes-publicas.ativo: false`. Não roda no modo privado. O texto da internet é tratado como informação, nunca como ordem. Não foi testado com a internet de verdade, só com feeds de mentira.
 
-**Assuntos delicados.** O Jarvis reconhece por palavras-chave (sem modelo) assuntos delicados e extremamente delicados e pede ao modelo um cuidado extra; no extremo, a ordem inclui acolher, não dar método e apontar CVV 188, SAMU 192, 190, 180 e Disque 100. Os exemplos de treino desses assuntos vão para `data/privado/treino-delicado.jsonl`, e os do nível extremo só são guardados se a resposta apontar ajuda. Rotinas em `treino/delicados.md` e `treino/extremamente-delicados.md`. A triagem é simples e pode errar para os dois lados; não substitui um profissional.
+**Assuntos delicados.** Para o Jarvis são rotina: nenhuma triagem, nenhum aviso, nenhuma instrução extra no código. Há só roteiros de treino comuns em `treino/delicados.md` e `treino/extremamente-delicados.md`, com o tom esperado (seco e direto).
+
+## Visual ciberpunk e tabelas
+
+O visual é ciberpunk sujo: tons de fuligem e ferrugem, neon ciano, magenta e amarelo ácido, cantos retos, fonte monoespaçada (`jarvis.css`, bloco final). Respostas com tabela markdown (`| a | b |`) viram um painel holográfico que se inclina em direção ao mouse (3D), entra linha por linha e deixa o texto longo recolhido atrás de `[+] TEXTO`. A voz ignora as tabelas. Os relatórios de aprendizado ("quanto você aprendeu?", "vale a pena continuar o treinamento?") já saem em tabela. A personalidade do Jarvis passou a ser bruta e seca (`prompts/base.txt`, regra 14). Esta parte **não foi vista rodando**: o ambiente de desenvolvimento não tem JavaFX; só a lógica das tabelas foi testada.
 
 ## Quanto o Jarvis está aprendendo (Tenente Análise)
 

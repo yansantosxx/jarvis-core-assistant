@@ -123,7 +123,27 @@ public final class AnaliseDeAprendizado {
         r.append(compararCom(ultimoCompleto, mediaAnterior)).append('\n');
         r.append("Total na janela: ").append(pontos(total)).append(". ").append(oQueEntrou(j)).append('\n');
         r.append(hojeContraOntem());
+        double[] h = hojeNumeros();
+        r.append("\n| Período | Pontos | Comparação |\n|---|---|---|\n");
+        r.append("| Agora (").append(rotuloDoPeriodo(inicioAtual, j)).append(") | ").append(parcial).append(" | em andamento |\n");
+        r.append("| Último completo (").append(rotuloDoPeriodo(somar(inicioAtual, j, -1), j)).append(") | ").append(ultimoCompleto)
+                .append(" | média dos ").append(n - 2).append(" anteriores: ").append(formatar(mediaAnterior)).append(" |\n");
+        r.append("| Total na janela | ").append(total).append(" | ").append(oQueEntrou(j).replace("|", "/")).append(" |\n");
+        r.append("| Hoje até agora | ").append((int) h[0]).append(" | ontem ").append((int) h[1]).append(" · média 7 dias ").append(formatar(h[2])).append(" |\n");
         return r.toString();
+    }
+
+    /** {hoje até agora, ontem até a mesma hora, média dos 7 dias anteriores até a mesma hora} */
+    private double[] hojeNumeros() {
+        Instant inicioDeHoje = inicioDe(agora, Janela.DIA);
+        Instant inicioDeOntem = somar(inicioDeHoje, Janela.DIA, -1);
+        Duration decorrido = Duration.between(inicioDeHoje, agora);
+        double media7 = 0;
+        for (int d = 1; d <= 7; d++) {
+            Instant ini = somar(inicioDeHoje, Janela.DIA, -d);
+            media7 += pontosEntre(ini, ini.plus(decorrido));
+        }
+        return new double[]{pontosEntre(inicioDeHoje, agora), pontosEntre(inicioDeOntem, inicioDeOntem.plus(decorrido)), media7 / 7};
     }
 
     private String rotuloDoPeriodo(Instant inicio, Janela j) {
@@ -290,6 +310,12 @@ public final class AnaliseDeAprendizado {
                 : nota >= 70 ? "Veredito: vale a pena seguir; o ritmo e a qualidade estão bons, mas continue juntando exemplos até uns " + EXEMPLOS_PARA_UM_BOM_COMECO + " antes do ajuste fino.\n"
                 : nota >= 45 ? "Veredito: vale a pena continuar coletando; ainda é cedo para o ajuste fino. O que mais pesa contra: " + nomes[pior] + ".\n"
                 : "Veredito: ainda há pouco sinal para decidir. Continue se for usar o Jarvis no dia a dia; o que mais pesa contra: " + nomes[pior] + ".\n");
+        r.append("\n| Pilar | Nota | Situação |\n|---|---|---|\n");
+        r.append("| Volume | ").append(Math.round(volume)).append("/25 | ").append(exemplos).append(" exemplos |\n");
+        r.append("| Acerto | ").append(Math.round(qualidade)).append("/25 | ").append(amostraBoa ? Math.round(acerto * 100) + "% aprovadas em 14 dias" : "amostra pequena (" + amostra + " de 10)").append(" |\n");
+        r.append("| Estabilidade | ").append(Math.round(estabilidade)).append("/25 | ").append(conversasBastam ? formatar(falhasPor100) + " falhas por 100 conversas" : conversas + " de 20 conversas na semana").append(" |\n");
+        r.append("| Ritmo | ").append(Math.round(ritmo)).append("/25 | ").append(diasAtivos).append(" de 7 dias ativos |\n");
+        r.append("| NOTA | ").append(Math.round(nota)).append("/100 | ").append(nota >= 70 ? "vale seguir" : nota >= 45 ? "coletar mais" : "pouco sinal; pesa: " + nomes[pior]).append(" |\n\n");
         r.append("Alcance prático: o ajuste fino de um modelo pequeno com dados seus melhora o jeito de responder, o vocabulário, o uso das ferramentas e o que ele sabe sobre você; ")
                 .append("não aumenta o raciocínio nem o conhecimento geral. Esta nota é uma régua de acompanhamento e não mede inteligência: ")
                 .append("para saber se o treino funcionou, guarde 20 perguntas fixas e compare as respostas antes e depois.\n");

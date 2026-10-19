@@ -340,3 +340,220 @@
     -fx-font-size: 12px;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.9), 8, 0.5, 0, 0);
 }
+
+/* =====================================================================================
+   CIBERPUNK SUJO: sucata, neon e ferrugem. Esta parte vem por último e vence o visual anterior.
+   Paleta: ciano #05d9e8, magenta #ff2a6d, ácido #f9f002, ferrugem #3a2418, fuligem #0b0907.
+   ===================================================================================== */
+
+.root {
+    -fx-font-family: "Consolas", "Lucida Console", "Courier New", monospace;
+    -fx-font-size: 13px;
+}
+
+.title {
+    -fx-text-fill: #f9f002;
+    -fx-font-size: 20px;
+    -fx-letter-spacing: 3px;
+    -fx-effect: dropshadow(gaussian, rgba(255, 42, 109, 0.95), 10, 0.45, 2, 0), dropshadow(gaussian, rgba(5, 217, 232, 0.8), 6, 0.35, -2, 0);
+}
+
+.status {
+    -fx-text-fill: #05d9e8;
+}
+
+.resumo, .painel-ajuda, .estado {
+    -fx-text-fill: rgba(5, 217, 232, 0.6);
+}
+
+.menu-botao {
+    -fx-background-color: rgba(11, 9, 7, 0.75);
+    -fx-background-radius: 0;
+    -fx-border-color: #ff2a6d;
+    -fx-border-width: 1;
+}
+
+.menu-botao:hover,
+.menu-botao.aberto {
+    -fx-background-color: rgba(255, 42, 109, 0.35);
+    -fx-effect: dropshadow(gaussian, rgba(255, 42, 109, 0.85), 14, 0.3, 0, 0);
+}
+
+.linha-menu {
+    -fx-background-color: #05d9e8;
+    -fx-background-radius: 0;
+}
+
+.scroll-pane.painel-menu {
+    -fx-background-color: rgba(11, 9, 7, 0.92);
+    -fx-background-radius: 0;
+    -fx-border-color: #3a2418 #ff2a6d #05d9e8 #3a2418;
+    -fx-border-width: 1 2 2 1;
+}
+
+.painel-titulo { -fx-text-fill: #f9f002; }
+.peca-titulo { -fx-text-fill: #05d9e8; }
+
+.scroll-bar .thumb {
+    -fx-background-color: rgba(255, 42, 109, 0.6);
+    -fx-background-radius: 0;
+}
+
+.button.lampada, .button.secundario {
+    -fx-background-radius: 0;
+    -fx-border-color: #3a2418;
+    -fx-border-width: 1;
+}
+
+.button.lampada.acesa {
+    -fx-border-color: #f9f002;
+    -fx-effect: dropshadow(gaussian, rgba(249, 240, 2, 0.6), 10, 0.2, 0, 0);
+}
+
+/* --- Conversa: chapas de metal com borda de neon ---------------------------------------- */
+
+.bolha {
+    -fx-background-radius: 0;
+    -fx-padding: 8 12 8 12;
+}
+
+.bolha-texto {
+    -fx-text-fill: #d9fbff;
+}
+
+.bolha-hora {
+    -fx-text-fill: rgba(249, 240, 2, 0.55);
+    -fx-font-size: 10px;
+}
+
+.bolha-voce {
+    -fx-background-color: rgba(58, 36, 24, 0.88);
+    -fx-border-color: #ff2a6d;
+    -fx-border-width: 0 3 0 0;
+}
+
+.bolha-jarvis {
+    -fx-background-color: rgba(11, 9, 7, 0.90);
+    -fx-border-color: #05d9e8;
+    -fx-border-width: 0 0 0 3;
+    -fx-effect: dropshadow(gaussian, rgba(5, 217, 232, 0.35), 12, 0.1, 0, 0);
+}
+
+.bolha-sistema {
+    -fx-background-color: rgba(11, 9, 7, 0.7);
+    -fx-border-color: #f9f002;
+    -fx-border-width: 1 0 1 0;
+}
+
+.bolha-sistema .bolha-texto {
+    -fx-text-fill: #f9f002;
+}
+
+.capsula {
+    -fx-background-color: rgba(11, 9, 7, 0.92);
+    -fx-background-radius: 0;
+    -fx-border-color: #05d9e8;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(5, 217, 232, 0.5), 14, 0.1, 0, 0);
+}
+
+.campo-prompt, .campo-prompt:focused {
+    -fx-text-fill: #05d9e8;
+    -fx-prompt-text-fill: rgba(5, 217, 232, 0.4);
+}
+
+.button.pilula {
+    -fx-background-color: rgba(58, 36, 24, 0.9);
+    -fx-background-radius: 0;
+    -fx-text-fill: #05d9e8;
+    -fx-border-color: #05d9e8;
+    -fx-border-width: 1;
+}
+
+.button.pilula:hover {
+    -fx-background-color: rgba(5, 217, 232, 0.3);
+    -fx-text-fill: #ffffff;
+}
+
+.button.pilula.principal {
+    -fx-background-color: rgba(255, 42, 109, 0.85);
+    -fx-text-fill: #0b0907;
+    -fx-border-color: #ff2a6d;
+    -fx-effect: dropshadow(gaussian, rgba(255, 42, 109, 0.8), 14, 0.2, 0, 0);
+}
+
+.button.pilula.principal:hover {
+    -fx-background-color: #f9f002;
+    -fx-border-color: #f9f002;
+}
+
+.button.pilula.gravando {
+    -fx-background-color: #f9f002;
+    -fx-text-fill: #0b0907;
+    -fx-border-color: #f9f002;
+}
+
+.aviso {
+    -fx-background-color: rgba(11, 9, 7, 0.85);
+    -fx-background-radius: 0;
+    -fx-border-color: #f9f002;
+    -fx-text-fill: #f9f002;
+}
+
+/* --- Tabelas: painel holográfico que se inclina com o mouse ---------------------------- */
+
+.tabela-legenda {
+    -fx-text-fill: #f9f002;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(249, 240, 2, 0.5), 6, 0.2, 0, 0);
+}
+
+.tabela-grafico {
+    -fx-text-fill: #ff2a6d;
+    -fx-font-size: 16px;
+    -fx-effect: dropshadow(gaussian, rgba(255, 42, 109, 0.8), 8, 0.3, 0, 0);
+}
+
+.tabela-cyber {
+    -fx-background-color: rgba(5, 217, 232, 0.06);
+    -fx-border-color: #05d9e8;
+    -fx-border-width: 1;
+    -fx-padding: 2;
+    -fx-effect: dropshadow(gaussian, rgba(5, 217, 232, 0.7), 18, 0.15, 0, 0);
+}
+
+.tabela-celula {
+    -fx-padding: 5 9 5 9;
+    -fx-border-color: rgba(5, 217, 232, 0.18);
+    -fx-border-width: 0 0 1 0;
+}
+
+.tabela-cabecalho {
+    -fx-background-color: rgba(255, 42, 109, 0.25);
+    -fx-text-fill: #ff2a6d;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-border-color: #ff2a6d;
+}
+
+.tabela-rotulo { -fx-text-fill: #05d9e8; }
+.tabela-valor { -fx-text-fill: #e8fdff; }
+.tabela-zebra { -fx-background-color: rgba(255, 255, 255, 0.04); }
+
+.tabela-total {
+    -fx-background-color: rgba(249, 240, 2, 0.15);
+    -fx-text-fill: #f9f002;
+    -fx-font-weight: bold;
+}
+
+.tabela-botao {
+    -fx-text-fill: #05d9e8;
+    -fx-font-size: 11px;
+    -fx-cursor: hand;
+    -fx-padding: 2 0 2 0;
+}
+
+.tabela-botao:hover {
+    -fx-text-fill: #f9f002;
+}
