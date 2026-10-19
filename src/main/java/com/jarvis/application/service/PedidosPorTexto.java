@@ -274,4 +274,11 @@ final class PedidosPorTexto {
         }
         return t.matches(".*\\b(calcul\\w*|compar\\w*|analis\\w*|planej\\w*|estrateg\\w*|raciocin\\w*|logica|resolva|resolver|prove|passo a passo|por que|porque|pros e contras|diferenca entre|vale a pena|qual (e )?(o )?melhor|explique|explica|quanto (e|da|fica|sera|custa)|quantos? \\w+ (sao|tem|cabem))\\b.*");
     }
+
+    /** "O que você sabe sobre mim?", "quem sou eu?": a resposta vem do que está guardado, sem o modelo inventar. */
+    public static boolean pedidoSobreMim(String mensagem) {
+        String t = com.jarvis.domain.texto.Textos.normalizar(mensagem).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").strip();
+        return t.matches("(jarvis )?((me )?(diga|fale|conte|mostre) )?(o que|oque|que) (voce )?(sabe|lembra|guardou|tem) (sobre|de|a respeito de) mim( jarvis)?")
+                || t.matches("(jarvis )?(quem (sou|eu sou) eu|voce sabe quem (eu )?(sou|sou eu))( jarvis)?");
+    }
 }

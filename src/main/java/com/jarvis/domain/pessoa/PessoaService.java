@@ -62,7 +62,7 @@ public class PessoaService {
 
     private final PessoaRepository repository;
     private final Clock clock;
-    private final String nomeDoUsuario;
+    private volatile String nomeDoUsuario;
     private final boolean bloquearDadosSensiveis;
 
     public PessoaService(PessoaRepository repository, Clock clock, String nomeDoUsuario, boolean bloquearDadosSensiveis) {
@@ -70,6 +70,39 @@ public class PessoaService {
         this.clock = Objects.requireNonNull(clock, "clock");
         this.nomeDoUsuario = nomeDoUsuario == null || nomeDoUsuario.isBlank() ? "Você" : nomeDoUsuario.strip();
         this.bloquearDadosSensiveis = bloquearDadosSensiveis;
+    }
+
+    private static String chaveDeNome(String nome) {
+        return Textos.normalizar(nome).replace('y', 'i').replaceAll("(.)\\1+", "$1").replaceAll("[^a-z]", "");
+    }
+
+    /** O nome do dono, se já foi dito; "Você" (o padrão) quer dizer que ainda não sei. */
+    public Optional<String> nomeDoProtagonista() {
+        return "Você".equals(nomeDoUsuario) ? Optional.empty() : Optional.of(nomeDoUsuario);
+    }
+
+    /**
+     * Grava o nome do dono na ficha do protagonista (vale depois de reabrir) e apaga a ficha vazia (sem relação, traços nem costumes) que
+     * foi criada por engano com esse mesmo nome, quando a voz dele foi confundida com a de outra pessoa.
+     */
+    public synchronized Pessoa definirNomeDoProtagonista(String nome) {
+        String limpo = nome == null ? "" : nome.strip();
+        if (limpo.isEmpty()) {
+            throw new RegraDeNegocioException("Qual é o seu nome?");
+        }
+        List<Pessoa> todas = repository.listarTodas();
+        Pessoa atual = protagonistaDe(todas);
+        for (Pessoa p : todas) {
+            if (!p.protagonista() && chaveDeNome(p.nome()).equals(chaveDeNome(limpo)) && p.relacao() == Relacao.INDEFINIDA
+                    && p.tracos().isEmpty() && p.costumes().isEmpty()) {
+                repository.remover(p.id());
+            }
+        }
+        this.nomeDoUsuario = limpo;
+        Pessoa renomeada = new Pessoa(atual.id(), limpo, atual.relacao(), atual.papel(), atual.arquetipo(), atual.universo(),
+                atual.tracos(), atual.costumes(), atual.interacoes(), atual.criadaEm());
+        repository.salvar(renomeada);
+        return renomeada;
     }
 
     // --- Cadastro -------------------------------------------------------------------------

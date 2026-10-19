@@ -33,7 +33,34 @@ final class ApresentacaoPorVoz {
         return Optional.empty();
     }
 
+    private static final Pattern NOME_DO_DONO = Pattern.compile(
+            "(?iu)(?<![\\p{L}])(?:eu\\s+sou|meu\\s+nome\\s+é|me\\s+chamo|pode\\s+me\\s+chamar\\s+de)\\s+(?:a\\s+|o\\s+|de\\s+)?((?-i:\\p{Lu}\\p{L}{2,}))(?![\\p{L}])");
+
+    /** "Eu sou o Ian", "meu nome é Ian", "me chamo Ian": quem fala se apresentando em primeira pessoa. */
+    static Optional<String> nomeDoDono(String frase) {
+        if (frase == null || frase.length() > 80) {
+            return Optional.empty();
+        }
+        Matcher m = NOME_DO_DONO.matcher(frase.replaceFirst("(?iu)^\\s*jarvis[\\s,.!?:;-]*", ""));
+        while (m.find()) {
+            String nome = m.group(1);
+            if (!NAO_E_NOME.contains(nome.toLowerCase())) {
+                return Optional.of(nome.substring(0, 1).toUpperCase() + nome.substring(1).toLowerCase());
+            }
+        }
+        return Optional.empty();
+    }
+
     static boolean falaDeSiMesmo(String frase) {
         return frase != null && SOBRE_SI.matcher(frase).find();
+    }
+
+    /** Ian, Yan e Iann são o mesmo nome para quem escuta: o Whisper escreve do jeito que ouve. */
+    static boolean mesmoNome(String a, String b) {
+        return a != null && b != null && chave(a).equals(chave(b));
+    }
+
+    private static String chave(String nome) {
+        return com.jarvis.domain.texto.Textos.normalizar(nome).replace('y', 'i').replaceAll("(.)\\1+", "$1").replaceAll("[^a-z]", "");
     }
 }

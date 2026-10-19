@@ -302,4 +302,17 @@ class PessoaServiceTest {
         assertTrue(servico.perguntas().stream().anyMatch(p -> p.chave().equals("pessoa:PES-001:universo")));
         assertNotNull(servico.protagonista());
     }
+
+    @Test
+    void nomeDoDonoFicaGravadoEApagaAFichaCriadaPorEngano() {
+        PessoaService semNome = new PessoaService(new RepositorioEmMemoria(), relogio, null, true);
+        assertFalse(semNome.nomeDoProtagonista().isPresent());
+        semNome.registrar("Ian", Relacao.INDEFINIDA, Arquetipo.INDEFINIDO, "");   // visita criada por engano
+
+        semNome.definirNomeDoProtagonista("Ian");
+
+        assertEquals("Ian", semNome.nomeDoProtagonista().orElseThrow());
+        assertEquals("Ian", semNome.protagonista().nome());
+        assertEquals(1, semNome.listar().stream().filter(p -> p.nome().equals("Ian")).count());
+    }
 }

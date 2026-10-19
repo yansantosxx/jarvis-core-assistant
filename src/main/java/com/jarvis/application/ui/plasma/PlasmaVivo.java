@@ -83,12 +83,6 @@ public final class PlasmaVivo {
     private float[] campo = new float[0];
     private final float[][] paletaAtual = new float[4][3];
     private final float[][] neonAtual = new float[2][3];
-    // Cor do olho por modo: vermelho de máquina quando ocioso; as demais seguem o estado
-    private static final float[][] OLHOS = {{255, 34, 44}, {70, 255, 130}, {205, 80, 255}, {255, 175, 35}};
-    private static final float DURACAO_DO_PISCAR = 0.20f;
-    private final float[] olhoAtual = {OLHOS[0][0], OLHOS[0][1], OLHOS[0][2]};
-    private float proximoPiscar = 2.5f;
-    private float piscarRestante;
     private final java.util.Random acaso = new java.util.Random(7);
     private float proximoGlitch = 3.5f;
     private float glitchRestante;
@@ -271,17 +265,6 @@ public final class PlasmaVivo {
             for (int c = 0; c < 3; c++) {
                 neonAtual[i][c] += (NEONS[m][i][c] - neonAtual[i][c]) * passo;
             }
-        }
-
-        for (int c = 0; c < 3; c++) {
-            olhoAtual[c] += (OLHOS[m][c] - olhoAtual[c]) * passo;
-        }
-        // O olho pisca sozinho (a placa de metal desce e sobe) e, às vezes, junto com uma falha
-        piscarRestante = Math.max(0f, piscarRestante - dt);
-        proximoPiscar -= dt;
-        if (proximoPiscar <= 0f) {
-            piscarRestante = DURACAO_DO_PISCAR;
-            proximoPiscar = 3f + acaso.nextFloat() * 6f;
         }
 
         // Falha digital: de vez em quando (e num pico de voz, às vezes) algumas faixas escorregam por um instante
@@ -485,119 +468,9 @@ public final class PlasmaVivo {
             }
         });
 
-        desenharOlho(pixels, w, h, (cx / asp + 1f) * 0.5f * w, (cy + 1f) * 0.5f * h, f, niv, asp);
         desenharHiperCubo(pixels, w, h, (cx / asp + 1f) * 0.5f * w, (cy + 1f) * 0.5f * h, f, niv, respiracao);
         desenharAneis(pixels, w, h, (cx / asp + 1f) * 0.5f * w, (cy + 1f) * 0.5f * h, f, niv);
         posProcessar(pixels, w, h, f, niv);
-    }
-
-    // --- O olho: uma lente de máquina com íris de lâminas, pupila que dilata com a voz e pálpebra de metal -------
-
-    private void desenharOlho(int[] px, int w, int h, float cxp, float cyp, float f, float niv, float asp) {
-        final float raio = 0.25f * h * (1f + 0.03f * niv);
-        final int x0 = Math.max(0, (int) (cxp - raio * 1.7f));
-        final int x1 = Math.min(w - 1, (int) (cxp + raio * 1.7f));
-        final int y0 = Math.max(0, (int) (cyp - raio * 1.7f));
-        final int y1 = Math.min(h - 1, (int) (cyp + raio * 1.7f));
-        if (x1 < x0 || y1 < y0) {
-            return;
-        }
-        final float olhaX = Math.max(-1f, Math.min(1f, cursorX / asp)) * presenca;
-        final float olhaY = Math.max(-1f, Math.min(1f, cursorY)) * presenca;
-        final float ox = olhaX * raio * 0.24f;
-        final float oy = olhaY * raio * 0.24f;
-        final float fechamento = piscarRestante > 0f ? sen((float) Math.PI * (1f - piscarRestante / DURACAO_DO_PISCAR)) : 0f;
-        final float abertura = 1f - 0.97f * fechamento;
-        final float pupila = raio * (0.16f + 0.07f * niv);
-        final float irisFora = raio * 0.74f;
-        final float giro = f * 0.5f;
-        final float cr = olhoAtual[0];
-        final float cg = olhoAtual[1];
-        final float cb = olhoAtual[2];
-        IntStream.rangeClosed(y0, y1).parallel().forEach(py -> {
-            for (int pxl = x0; pxl <= x1; pxl++) {
-                float dx = pxl + 0.5f - cxp;
-                float dy = py + 0.5f - cyp;
-                float d = (float) Math.sqrt(dx * dx + dy * dy);
-                if (d > raio * 1.7f) {
-                    continue;
-                }
-                float r;
-                float g;
-                float b;
-                if (d >= raio) {   // brilho que vaza da lente para a massa
-                    float halo = (float) Math.exp(-(d - raio) / (raio * 0.22f)) * 0.5f;
-                    int p = px[py * w + pxl];
-                    r = ((p >> 16) & 0xFF) + cr * halo;
-                    g = ((p >> 8) & 0xFF) + cg * halo;
-                    b = (p & 0xFF) + cb * halo;
-                } else {
-                    float dn = d / raio;
-                    float ang = angulo(dy, dx);
-                    if (dn > 0.90f) {   // o aro de metal, com parafusos e luz vinda de cima à esquerda
-                        float luz = 0.42f + 0.38f * cos(ang - 0.8f);
-                        float parafuso = sen(ang * 8f) > 0.94f ? 0.6f : 0f;
-                        r = 62f * luz + 90f * parafuso;
-                        g = 72f * luz + 95f * parafuso;
-                        b = 88f * luz + 100f * parafuso;
-                        if (dn > 0.96f) {
-                            r += cr * 0.85f;
-                            g += cg * 0.85f;
-                            b += cb * 0.85f;
-                        }
-                    } else {
-                        float ix = dx - ox;
-                        float iy = dy - oy;
-                        float di = (float) Math.sqrt(ix * ix + iy * iy);
-                        float ai = angulo(iy, ix);
-                        float vaza = 0.12f * (1f - dn);
-                        r = 5f + cr * vaza;
-                        g = 5f + cg * vaza;
-                        b = 9f + cb * vaza;
-                        if (di < irisFora) {
-                            float t = Math.max(0f, Math.min(1f, (di - pupila) / (irisFora - pupila)));
-                            float estrias = 0.55f + 0.45f * sen(ai * 22f + f * 1.2f);
-                            float aneis = 0.75f + 0.25f * sen(di / raio * 60f - f * 3f);
-                            float lamina = 0.50f + 0.50f * Math.abs(sen(3f * (ai - giro)));   // seis lâminas que giram
-                            float brilho = (0.30f + 0.70f * (1f - t)) * estrias * aneis * lamina * 1.7f;
-                            r = cr * brilho;
-                            g = cg * brilho;
-                            b = cb * brilho;
-                            if (t > 0.93f) {
-                                r += cr * 0.8f;
-                                g += cg * 0.8f;
-                                b += cb * 0.8f;
-                            }
-                        }
-                        if (di < pupila) {   // pupila: preta, com um anel quente na borda
-                            float quente = di > pupila * 0.78f ? 1.4f : 0f;
-                            r = 2f + cr * quente;
-                            g = 2f + cg * quente;
-                            b = 3f + cb * quente;
-                        }
-                        float sx = ix + pupila * 0.45f;
-                        float sy = iy + pupila * 0.45f;
-                        if (sx * sx + sy * sy < pupila * pupila * 0.07f) {   // o reflexo na lente
-                            r = 255f;
-                            g = 255f;
-                            b = 255f;
-                        }
-                        float varre = (float) Math.exp(-Math.pow(dy / raio - 0.9f * sen(f * 1.4f), 2) / 0.004) * 0.35f;
-                        r += cr * varre * 0.7f;
-                        g += cg * varre * 0.7f;
-                        b += cb * varre * 0.7f;
-                    }
-                    float lid = Math.abs(dy) / (raio * 0.95f);
-                    if (lid > abertura) {   // a pálpebra de metal
-                        float borda = lid - abertura < 0.05f ? 1f : 0f;
-                        r = 34f + cr * 0.9f * borda;
-                        g = 40f + cg * 0.9f * borda;
-                        b = 52f + cb * 0.9f * borda;
-                    }
-                }
-                px[py * w + pxl] = empacotar(r, g, b);
-            }
-        });
     }
 
     // --- O hipercubo: um tesseract (cubo de 4 dimensões) girando nos planos que só existem na quarta ----------

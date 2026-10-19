@@ -42,4 +42,20 @@ class ApresentacaoPorVozTest {
         assertFalse(JarvisApplicationService.pareceNarracaoDeFerramenta("Anotei que você é o criador do Jarvis."));
         assertFalse(JarvisApplicationService.pareceNarracaoDeFerramenta(null));
     }
+
+    @Test
+    void reconheceOdonoSeApresentandoEmPrimeiraPessoa() {
+        assertEquals(Optional.of("Ian"), ApresentacaoPorVoz.nomeDoDono("Eu sou o Ian."));
+        assertEquals(Optional.of("Yan"), ApresentacaoPorVoz.nomeDoDono("Jarvis, meu nome é Yan"));
+        assertEquals(Optional.of("Yan"), ApresentacaoPorVoz.nomeDoDono("Pode me chamar de Yan"));
+        assertEquals(Optional.empty(), ApresentacaoPorVoz.nomeDoDono("É a Natalia"));
+        assertEquals(Optional.empty(), ApresentacaoPorVoz.nomeDoDono("Eu sou o criador do Jarvis"));
+    }
+
+    @Test
+    void ianEYanSaoOMesmoNome() {
+        assertTrue(ApresentacaoPorVoz.mesmoNome("Ian", "Yan"));
+        assertTrue(ApresentacaoPorVoz.mesmoNome("Yan", "yann"));
+        assertFalse(ApresentacaoPorVoz.mesmoNome("Ian", "Natalia"));
+    }
 }

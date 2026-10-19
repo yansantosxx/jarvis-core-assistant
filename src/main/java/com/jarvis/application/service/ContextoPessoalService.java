@@ -41,6 +41,15 @@ public class ContextoPessoalService {
         this.limites = limites;
     }
 
+    /** O nome do dono, quando ele já se apresentou. */
+    public java.util.Optional<String> nomeDoDono() {
+        return pessoas.nomeDoProtagonista();
+    }
+
+    public void definirNomeDoDono(String nome) {
+        pessoas.definirNomeDoProtagonista(nome);
+    }
+
     public ContextoPessoal montar() {
         try {
             boolean aberto = politica.dadosDePessoasPodemIrParaOCerebro();

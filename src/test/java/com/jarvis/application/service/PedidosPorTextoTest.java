@@ -156,4 +156,12 @@ class PedidosPorTextoTest {
         assertFalse(PedidosPorTexto.exigeRaciocinio("Bom dia"));
         assertFalse(PedidosPorTexto.exigeRaciocinio("Quais compromissos eu tenho hoje?"));
     }
+
+    @Test
+    void reconhecePedidoSobreOUsuario() {
+        for (String f : new String[]{"O que você sabe sobre mim?", "Jarvis, o que você sabe de mim", "quem sou eu?", "me diga o que você sabe sobre mim"}) {
+            assertTrue(PedidosPorTexto.pedidoSobreMim(f), f);
+        }
+        assertFalse(PedidosPorTexto.pedidoSobreMim("o que você sabe sobre o Santos?"));
+    }
 }

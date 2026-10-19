@@ -148,6 +148,9 @@ public class JarvisApplicationService {
             return "Só ouvi barulho, não entendi um pedido. Pode repetir?";
         }
         pergunta = semRuido;
+        if (PedidosPorTexto.pedidoSobreMim(pergunta)) {
+            return oQueSeiSobreOUsuario();
+        }
         // "cala a boca", "silêncio", "para de falar": corta a voz na hora, sem modelo
         if (PedidosPorTexto.pedidoParaCalar(pergunta)) {
             interromperFala();
@@ -198,6 +201,16 @@ public class JarvisApplicationService {
                 return e.getMessage();
             }
         }
+        // "eu sou o Ian": é o dono se apresentando. Guarda o nome (memória e ficha) e aprende a voz, em vez de tratá-lo como visita
+        Optional<String> nomeDoDono = ApresentacaoPorVoz.nomeDoDono(pergunta);
+        if (nomeDoDono.isPresent() && pergunta.split("\\s+").length <= 12) {
+            Optional<String> atual = contextoPessoal.nomeDoDono();
+            boolean mesmoNome = atual.map(n -> ApresentacaoPorVoz.mesmoNome(n, nomeDoDono.get())).orElse(false);
+            boolean vozDoDono = quem.isEmpty() || quem.get().falante() == com.jarvis.domain.ambiente.Falante.USUARIO;
+            if (atual.isEmpty() || mesmoNome || vozDoDono) {
+                return registrarDono(nomeDoDono.get(), quem);
+            }
+        }
         Optional<String> nomeConhecido = quem.flatMap(q -> q.nome() != null ? Optional.of(q.nome())
                 : q.rotulo() == null ? Optional.<String>empty() : escutaAmbiente.nomeDaVoz(q.rotulo()));
         if (quem.isPresent() && quem.get().falante() != com.jarvis.domain.ambiente.Falante.USUARIO && nomeConhecido.isEmpty()) {
@@ -212,9 +225,9 @@ public class JarvisApplicationService {
                 }
             }
         }
-        String anotado = anotarAutomaticamente(pergunta, quem);
+        String anotado = anotarAutomaticamente(pergunta, quem, nomeConhecido);
         Previa previa = pesquisaPrevia(pergunta);
-        String paraOModelo = pergunta + notaParaOModelo(quem, nomeConhecido, anotado) + previa.instrucao();
+        String paraOModelo = pergunta + notaParaOModelo(quem, nomeConhecido, anotado, ehONomeDoDono(nomeConhecido)) + previa.instrucao();
         com.jarvis.domain.general.TurnoDeConversa.reiniciar();
         try {
             // 1) quais Tenentes esta mensagem pede (sem modelo); 2) só o contexto que eles usam; 3) um General equipado só com eles
@@ -308,9 +321,49 @@ public class JarvisApplicationService {
         return resposta != null && NARRACAO.matcher(resposta).find();
     }
 
+    /** A voz foi reconhecida com o nome do próprio dono (ex.: ficou gravada como "Ian" por engano): é ele, não uma visita. */
+    private boolean ehONomeDoDono(Optional<String> nome) {
+        return nome.isPresent() && contextoPessoal.nomeDoDono()
+                .map(d -> ApresentacaoPorVoz.mesmoNome(d, nome.get()))
+                .orElse(false);
+    }
+
+    private String registrarDono(String nome, Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem) {
+        contextoPessoal.definirNomeDoDono(nome);
+        memoria.lembrar("O nome do dono do Jarvis (o usuário) é " + nome + ".", com.jarvis.domain.memoria.CategoriaMemoria.FATO);
+        boolean guardouAVoz = false;
+        if (quem.isPresent()) {
+            try {
+                escutaAmbiente.ensinarMinhaVoz(quem.get());
+                aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.VOZ_APRENDIDA);
+                guardouAVoz = true;
+            } catch (RuntimeException e) {
+                log.debug("Não aprendi a voz do dono: {}", e.getMessage());
+            }
+        }
+        return "Anotado, " + nome + ". Seu nome " + (guardouAVoz ? "e a sua voz ficam" : "fica") + " guardados, inclusive depois de reabrir.";
+    }
+
+    /** "O que você sabe sobre mim?": o que está de fato guardado, sem o modelo completar com invenção. */
+    private String oQueSeiSobreOUsuario() {
+        String nome = contextoPessoal.nomeDoDono().orElse(null);
+        String perfil = memoria.perfil(limites.caracteresDoPerfil());
+        StringBuilder r = new StringBuilder();
+        if (nome != null) {
+            r.append("Seu nome é ").append(nome).append(". ");
+        }
+        if (memoria.listar().isEmpty()) {
+            r.append(nome == null ? "Ainda não sei nada sobre você. Diga \"eu sou ...\" ou \"anote que ...\"." : "Fora isso, não tenho nada anotado.");
+            return r.toString();
+        }
+        return r.append("Isto é tudo o que tenho anotado, nada além:\n").append(perfil)
+                .append("\nSe algo estiver errado, diga \"esqueça ...\" que eu apago.").toString();
+    }
+
     /** Guarda sozinho, na memória, o que o dono diz sobre si ("eu sou...", "meu nome é..."); sem depender do modelo. */
-    private String anotarAutomaticamente(String pergunta, Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem) {
-        boolean doDono = quem.isEmpty() || quem.get().falante() == com.jarvis.domain.ambiente.Falante.USUARIO;
+    private String anotarAutomaticamente(String pergunta, Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem,
+                                         Optional<String> nomeConhecido) {
+        boolean doDono = quem.isEmpty() || quem.get().falante() == com.jarvis.domain.ambiente.Falante.USUARIO || ehONomeDoDono(nomeConhecido);
         if (!doDono || !ApresentacaoPorVoz.falaDeSiMesmo(pergunta)) {
             return null;
         }
@@ -403,10 +456,11 @@ public class JarvisApplicationService {
     }
 
     private static String notaParaOModelo(Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem,
-                                          Optional<String> nomeConhecido, String anotado) {
+                                          Optional<String> nomeConhecido, String anotado, boolean donoPeloNome) {
         StringBuilder nota = new StringBuilder();
         if (quem.isPresent()) {
-            nota.append(nomeConhecido.isPresent()
+            nota.append(donoPeloNome ? "\n(Quem falou: o dono, voz reconhecida pelo timbre.)"
+                    : nomeConhecido.isPresent()
                     ? "\n(Quem falou: " + nomeConhecido.get() + ", uma pessoa que você já conhece pela voz; trate-a pelo nome.)"
                     : quem.get().falante() == com.jarvis.domain.ambiente.Falante.INDETERMINADO
                     ? "\n(Quem falou: não tenho certeza pela voz. Se for importante saber, pergunte o nome da pessoa; ela pode dizer \"essa voz é da Fulana\" ou \"essa é a minha voz\" para eu aprender.)"
