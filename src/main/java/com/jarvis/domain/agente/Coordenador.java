@@ -110,7 +110,9 @@ public class Coordenador {
         // Etapa 3: o coordenador escreve a resposta falada
         String mensagem = "PEDIDO DO USUÁRIO: " + pergunta + "\n\nRELATÓRIOS DOS AGENTES:\n" + juntar(relatorios)
                 + "\n\n(Responda ao usuário numa conversa natural, em 1 a 3 frases curtas: diga o dado que ele queria e o que foi feito. "
-                + "Cite no máximo o nome do site. Se algum agente falhou, explique o motivo com sinceridade e diga o que ele pode fazer.)";
+                + "Cite no máximo o nome do site. Se algum agente falhou, explique o motivo com sinceridade e diga o que ele pode fazer. "
+                + "Nunca fale de agentes, relatórios ou termos internos (como TRACO, COSTUME, INTERACAO), nunca diga que \"outro agente\" cuida de algo "
+                + "e nunca termine com \"quer que eu...?\". Se um documento ficou em andamento, diga só a próxima pergunta dele.)";
         String texto = principal.para(EnumSet.noneOf(Grupo.class)).conversar(mensagem, SISTEMA_SEM_FERRAMENTAS);
         return new Resultado(texto, relatorios);
     }
@@ -145,7 +147,7 @@ public class Coordenador {
                 }
                 default -> {
                     tarefa.append("\n\nFaça SÓ a parte do pedido que é de memória, pessoas ou documentos, usando as ferramentas. "
-                            + "Escreva um relatório curto do que foi feito ou encontrado; as outras partes do pedido são de outros agentes.");
+                            + "Escreva um relatório curto do que foi feito ou encontrado; ignore em silêncio o que não for da sua parte e nunca comente sobre outras partes ou outros agentes.");
                     sistema = sistemaDe.apply(grupos) + "\n\n" + agente.papel();
                 }
             }

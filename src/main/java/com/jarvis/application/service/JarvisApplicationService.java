@@ -314,6 +314,10 @@ public class JarvisApplicationService {
             ultimoTurno = new UltimoTurno(pergunta, texto, grupos.stream().map(Enum::name).sorted().toList());
             diario.registrarMensagemDoUsuario(pergunta); // palavras-chave em disco; nunca falha
             registrarHabito(grupos);
+            if (rascunhoDeDocumento != null && rascunhoDeDocumento.ativo() && !texto.contains("cancelar documento")) {
+                // há um orçamento ou proposta em andamento: a frase seguinte do usuário vai para ele, então ele precisa saber disso
+                texto = texto + "\n\nDocumento em andamento: responda à pergunta acima, diga \"pular\" para o que não quiser ou \"cancelar documento\" para sair.";
+            }
             return texto;
         } catch (RuntimeException e) {
             // se o modelo falhou, o usuário não fica com a música baixa e ouve o que houve e o que fazer, não um erro cru
@@ -356,8 +360,27 @@ public class JarvisApplicationService {
                 .orElse(false);
     }
 
+    /** Mudou a grafia do nome (Ian -> Yan): apaga as anotações antigas que dizem o nome errado, para ele não voltar a falar. */
+    private void esquecerNomeAntigo(String antigo) {
+        java.util.regex.Pattern errado = java.util.regex.Pattern.compile("(?iu)(?<![\\p{L}])" + java.util.regex.Pattern.quote(antigo) + "(?![\\p{L}])");
+        java.util.regex.Pattern ehDeNome = java.util.regex.Pattern.compile("(?iu)(?<![\\p{L}])(nome|sou|chamo|chama|chamar)(?![\\p{L}])");
+        for (var m : memoria.listar()) {
+            if (errado.matcher(m.texto()).find() && ehDeNome.matcher(m.texto()).find()) {
+                try {
+                    memoria.esquecer(m.id());
+                } catch (RuntimeException e) {
+                    log.debug("Não apaguei a anotação antiga {}: {}", m.id(), e.getMessage());
+                }
+            }
+        }
+    }
+
     private String registrarDono(String nome, Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem) {
+        String antigo = contextoPessoal.nomeDoDono().orElse(null);
         contextoPessoal.definirNomeDoDono(nome);
+        if (antigo != null && !antigo.equals(nome) && ApresentacaoPorVoz.mesmoNome(antigo, nome)) {
+            esquecerNomeAntigo(antigo);
+        }
         memoria.lembrar("O nome do dono do Jarvis (o usuário) é " + nome + ".", com.jarvis.domain.memoria.CategoriaMemoria.FATO);
         boolean guardouAVoz = false;
         if (quem.isPresent()) {
@@ -369,7 +392,7 @@ public class JarvisApplicationService {
                 log.debug("Não aprendi a voz do dono: {}", e.getMessage());
             }
         }
-        return "Anotado, " + nome + ". Seu nome " + (guardouAVoz ? "e a sua voz ficam" : "fica") + " guardados, inclusive depois de reabrir.";
+        return "Anotado, " + nome + ". " + (guardouAVoz ? "Seu nome e a sua voz ficam guardados" : "Seu nome fica guardado") + ", inclusive depois de reabrir.";
     }
 
     /** "O que você sabe sobre mim?": o que está de fato guardado, sem o modelo completar com invenção. */
