@@ -55,7 +55,7 @@ class CoordenadorTest {
             assertTrue(Agente.de(g) != null, g.name());
         }
         Map<Agente, Set<Grupo>> plano = Agente.dividir(EnumSet.of(Grupo.AGENDA, Grupo.WEB, Grupo.PESSOAS));
-        assertEquals(EnumSet.allOf(Agente.class), plano.keySet());
+        assertEquals(EnumSet.of(Agente.PESQUISA, Agente.CASA_E_AGENDA, Agente.MEMORIA_E_PESSOAS), plano.keySet());
         assertEquals(Set.of(Grupo.AGENDA), plano.get(Agente.CASA_E_AGENDA));
 
         assertFalse(Coordenador.precisaDeVarios(EnumSet.of(Grupo.AGENDA, Grupo.LEMBRETES), false));

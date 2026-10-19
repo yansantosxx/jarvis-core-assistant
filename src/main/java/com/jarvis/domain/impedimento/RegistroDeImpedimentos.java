@@ -29,6 +29,12 @@ public class RegistroDeImpedimentos {
     private final Clock clock;
     private List<Impedimento> lista;
 
+    private com.jarvis.domain.aprendizado.Aprendizado aprendizado = com.jarvis.domain.aprendizado.Aprendizado.NENHUM;
+
+    public void usarAprendizado(com.jarvis.domain.aprendizado.Aprendizado aprendizado) {
+        this.aprendizado = aprendizado;
+    }
+
     public RegistroDeImpedimentos(ImpedimentoRepository repository, Clock clock) {
         this.repository = repository;
         this.clock = clock;
@@ -44,6 +50,7 @@ public class RegistroDeImpedimentos {
             }
             repository.salvar(nova);
             lista = nova;
+            aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.FALHA);
         } catch (RuntimeException e) {
             log.warn("Não consegui anotar o impedimento: {}", e.getMessage());
         }

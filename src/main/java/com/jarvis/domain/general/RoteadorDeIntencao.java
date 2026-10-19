@@ -93,6 +93,10 @@ public class RoteadorDeIntencao {
         sinais(Grupo.DOCUMENTOS,
                 mapa("orcamento", 4, "orcamentos", 4, "proposta", 4, "propostas", 4, "pdf", 2, "cotacao", 1, "comercial", 2, "cliente", 1),
                 mapa("orcament", 4, "propost", 4));
+        sinais(Grupo.ANALISE,
+                mapa("aprendendo", 3, "aprendeu", 3, "aprendizado", 4, "aprendizagem", 4, "treinamento", 3, "treinando", 3, "evolucao", 3,
+                        "evoluindo", 3, "progresso", 2, "metrica", 3, "metricas", 3, "desempenho", 2, "alcance", 2),
+                mapa());
         sinais(Grupo.WEB,
                 mapa("google", 4, "internet", 3, "web", 3, "site", 2, "sites", 2, "noticia", 3, "noticias", 3, "wikipedia", 4,
                         "calorias", 3, "caloria", 3, "cotacao", 1, "dolar", 1, "clima", 1, "previsao", 1, "net", 1, "online", 2,

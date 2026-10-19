@@ -67,6 +67,21 @@ public class JarvisApplicationService {
     private final ExemplosDeTreino exemplos;
     /** O último par pergunta/resposta (e os assuntos) que o usuário pode aprovar ou corrigir para o treino. */
     private volatile UltimoTurno ultimoTurno;
+    private com.jarvis.domain.aprendizado.Aprendizado aprendizado = com.jarvis.domain.aprendizado.Aprendizado.NENHUM;
+    private PainelDeAprendizado painel;
+    private com.jarvis.domain.documento.RascunhoDoDocumento rascunhoDeDocumento;
+
+    /** Liga o registro do aprendizado e o painel que o analisa (opcionais: sem eles o Jarvis funciona igual, só não mede). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void conectarAprendizado(com.jarvis.domain.aprendizado.RegistroDeAprendizado registro, PainelDeAprendizado painel) {
+        this.aprendizado = registro;
+        this.painel = painel;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void conectarDocumentos(com.jarvis.domain.documento.RascunhoDoDocumento rascunho) {
+        this.rascunhoDeDocumento = rascunho;
+    }
 
     private record UltimoTurno(String pergunta, String resposta, java.util.List<String> grupos) {
     }
@@ -128,6 +143,11 @@ public class JarvisApplicationService {
         if (treino.isPresent()) {
             return treino.get();
         }
+        // "quanto você aprendeu?" / "vale a pena continuar o treinamento?": os números vêm do registro, sem passar pelo modelo
+        Optional<String> analise = tratarAnalise(pergunta);
+        if (analise.isPresent()) {
+            return analise.get();
+        }
         // quem fez o chamado por voz (se foi por voz): o dono, ou uma voz desconhecida que pode se apresentar
         Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem =
                 escutaAmbiente.consumirQuemChamou(java.time.Duration.ofSeconds(30));
@@ -136,11 +156,13 @@ public class JarvisApplicationService {
                 boolean juntoComUmPedido = pergunta.split("\\s+").length > 12;   // "essa é a minha voz, ... me ajude a listar...": ensina e também responde
                 if (PedidosPorTexto.essaEMinhaVoz(pergunta)) {
                     String confirmacao = escutaAmbiente.ensinarMinhaVoz(quem.get());
+                    aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.VOZ_APRENDIDA);
                     return juntoComUmPedido ? confirmacao + "\n\n" + conversar(pergunta) : confirmacao;
                 }
                 Optional<String> deQuem = PedidosPorTexto.essaVozEDe(pergunta);
                 if (deQuem.isPresent()) {
                     String confirmacao = escutaAmbiente.ensinarVozDe(quem.get(), deQuem.get());
+                    aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.VOZ_APRENDIDA);
                     return juntoComUmPedido ? confirmacao + "\n\n" + conversar(pergunta) : confirmacao;
                 }
             } catch (com.jarvis.domain.RegraDeNegocioException e) {
@@ -154,6 +176,7 @@ public class JarvisApplicationService {
             if (apresentacao.isPresent()) {
                 try {
                     escutaAmbiente.ensinarVozDe(quem.get(), apresentacao.get());
+                    aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.VOZ_APRENDIDA);
                     return "Prazer, " + apresentacao.get() + "! Guardei a sua voz e vou reconhecer você sempre, inclusive depois de reabrir o Jarvis. Em que posso ajudar?";
                 } catch (RuntimeException e) {
                     log.warn("Não consegui registrar a voz apresentada: {}", e.getMessage());
@@ -166,7 +189,7 @@ public class JarvisApplicationService {
         com.jarvis.domain.general.TurnoDeConversa.reiniciar();
         try {
             // 1) quais Tenentes esta mensagem pede (sem modelo); 2) só o contexto que eles usam; 3) um General equipado só com eles
-            Set<Grupo> grupos = roteador.rotear(pergunta);
+            Set<Grupo> grupos = comDocumentoEmAndamento(roteador.rotear(pergunta));
             boolean conversaLivre = grupos.isEmpty();
             boolean precisaDePessoas = true; // as pessoas da vida do usuário entram em toda conversa: importam para a rotina e para todo o resto
             ContextoPessoalService.ContextoPessoal pessoal = precisaDePessoas ? contextoPessoal.montar() : null;
@@ -225,6 +248,7 @@ public class JarvisApplicationService {
                 return "Não consegui fazer isso: " + motivo + ", então nada foi feito. " + passo;
             }
             lembrarPergunta(pergunta);
+            aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.CONVERSA);
             ultimoTurno = new UltimoTurno(pergunta, texto, grupos.stream().map(Enum::name).sorted().toList());
             diario.registrarMensagemDoUsuario(pergunta); // palavras-chave em disco; nunca falha
             registrarHabito(grupos);
@@ -364,6 +388,39 @@ public class JarvisApplicationService {
         return nota.toString();
     }
 
+    /** Enquanto um orçamento ou proposta está sendo montado, o Tenente Documentos acompanha cada resposta, mesmo as que não citam o assunto. */
+    private Set<Grupo> comDocumentoEmAndamento(Set<Grupo> grupos) {
+        if (rascunhoDeDocumento == null || !rascunhoDeDocumento.ativo() || grupos.contains(Grupo.DOCUMENTOS)) {
+            return grupos;
+        }
+        java.util.Set<Grupo> uniao = new java.util.LinkedHashSet<>();
+        uniao.add(Grupo.DOCUMENTOS);
+        uniao.addAll(grupos);
+        return java.util.Collections.unmodifiableSet(java.util.EnumSet.copyOf(uniao.stream().limit(RoteadorDeIntencao.MAXIMO_DE_GRUPOS).toList()));
+    }
+
+    private Optional<String> tratarAnalise(String pergunta) {
+        if (painel == null) {
+            return Optional.empty();
+        }
+        Optional<PedidosPorTexto.PedidoDeAnalise> pedido = PedidosPorTexto.pedidoDeAnalise(pergunta);
+        if (pedido.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(switch (pedido.get()) {
+                case DEZ_MINUTOS -> painel.relatorio(com.jarvis.domain.aprendizado.AnaliseDeAprendizado.Janela.DEZ_MINUTOS);
+                case HORA -> painel.relatorio(com.jarvis.domain.aprendizado.AnaliseDeAprendizado.Janela.HORA);
+                case DIA -> painel.relatorio(com.jarvis.domain.aprendizado.AnaliseDeAprendizado.Janela.DIA);
+                case VALE_A_PENA -> painel.valeAPenaContinuar();
+                case GERAL -> painel.visaoGeral();
+            });
+        } catch (RuntimeException e) {
+            log.warn("Não consegui montar a análise do aprendizado", e);
+            return Optional.of("Não consegui montar a análise do aprendizado agora: " + e.getMessage());
+        }
+    }
+
     private Optional<String> tratarExemploDeTreino(String pergunta) {
         boolean aprova = PedidosPorTexto.aprovaARespostaAnterior(pergunta);
         Optional<String> certa = aprova ? Optional.empty() : PedidosPorTexto.respostaCertaDitada(pergunta);
@@ -376,6 +433,7 @@ public class JarvisApplicationService {
         }
         try {
             int total = exemplos.guardar(turno.pergunta(), certa.orElse(turno.resposta()), turno.grupos(), aprova ? "boa" : "corrigida");
+            aprendizado.ocorreu(aprova ? com.jarvis.domain.aprendizado.Evento.EXEMPLO_APROVADO : com.jarvis.domain.aprendizado.Evento.EXEMPLO_CORRIGIDO);
             return Optional.of("Guardei como exemplo " + (aprova ? "a resposta" : "a sua correção") + ", só neste computador. Já são " + total
                     + (total == 1 ? " exemplo" : " exemplos") + " (para um ajuste fino, o ideal são de 200 a 500 bons).");
         } catch (RuntimeException e) {

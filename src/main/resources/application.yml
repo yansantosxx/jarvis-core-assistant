@@ -56,6 +56,9 @@ jarvis:
     pasta: ${JARVIS_ARQUIVOS_PASTA:arquivos}   # o Jarvis so enxerga esta pasta; nao apaga nada
   financas:
     arquivo: data/privado/financas.json
+  # Registro do que o Jarvis aprende (so tipo e momento; alimenta a analise "quanto voce aprendeu")
+  aprendizado:
+    arquivo: data/privado/aprendizado.log
   # Orcamentos e propostas comerciais em PDF. Sem "pasta", salva em Downloads do usuario.
   documentos:
     pasta: ${JARVIS_DOCUMENTOS_PASTA:}

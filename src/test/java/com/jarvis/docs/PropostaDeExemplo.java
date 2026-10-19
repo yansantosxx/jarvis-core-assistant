@@ -1,5 +1,6 @@
 package com.jarvis.docs;
 
+import com.jarvis.domain.documento.Estilo;
 import com.jarvis.domain.documento.LeitorDeCampos;
 import com.jarvis.domain.documento.Proposta;
 import com.jarvis.infrastructure.documento.ServicoDeDocumentos;
@@ -62,8 +63,10 @@ public final class PropostaDeExemplo {
                         Os custos da API oficial do WhatsApp (conversas) e do provedor de IA são pagos diretamente pela clínica, conforme o uso.
                         O valor não inclui alterações de escopo; novas funções serão orçadas à parte.
                         Os dados dos pacientes ficam em servidor no Brasil e não são usados para treinar modelos de terceiros."""));
-        Path pdf = servico.salvar(proposta);
-        System.out.println(pdf);
+        String[] cores = {"azul-petróleo", "grafite", "roxo"};
+        for (Estilo.Layout layout : Estilo.Layout.values()) {
+            renomear(servico.salvar(proposta, new Estilo(layout, cores[layout.ordinal()], "")), "Proposta comercial - layout " + layout);
+        }
 
         Proposta orcamento = new Proposta(Proposta.Tipo.ORCAMENTO, servico.proximoNumero(Proposta.Tipo.ORCAMENTO), LocalDate.of(2026, 10, 18), 7, emissor,
                 new Proposta.Parte("Padaria Pão & Prosa", "", "Seu Carlos  ·  (19) 98888-7777", ""),
@@ -74,6 +77,15 @@ public final class PropostaDeExemplo {
                         Cardápio digital com QR Code para as mesas | 1 | 600,00
                         Artes para redes sociais (modelos editáveis) | 6 artes | 70,00"""),
                 0, java.util.List.of(), "10 dias úteis.", "50% na aprovação e 50% na entrega.", java.util.List.of());
-        System.out.println(servico.salvar(orcamento));
+        String[] coresDoOrcamento = {"azul-petróleo", "verde", "laranja"};
+        for (Estilo.Layout layout : Estilo.Layout.values()) {
+            renomear(servico.salvar(orcamento, new Estilo(layout, coresDoOrcamento[layout.ordinal()], "")), "Orçamento - layout " + layout);
+        }
+    }
+
+    private static void renomear(Path arquivo, String nome) throws Exception {
+        Path novo = arquivo.resolveSibling(nome + ".pdf");
+        Files.move(arquivo, novo, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        System.out.println(novo);
     }
 }

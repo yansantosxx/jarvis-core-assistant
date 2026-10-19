@@ -1,5 +1,6 @@
 package com.jarvis.infrastructure.documento;
 
+import com.jarvis.domain.documento.Estilo;
 import com.jarvis.domain.documento.Proposta;
 
 import java.io.IOException;
@@ -40,7 +41,11 @@ public class ServicoDeDocumentos {
     }
 
     public Path salvar(Proposta proposta) {
-        byte[] pdf = GeradorDePropostaPdf.gerar(proposta);
+        return salvar(proposta, Estilo.padrao());
+    }
+
+    public Path salvar(Proposta proposta, Estilo estilo) {
+        byte[] pdf = GeradorDePropostaPdf.gerar(proposta, estilo);
         try {
             Files.createDirectories(pasta);
             String base = proposta.tipo().rotulo() + " - " + nomeSeguro(proposta.cliente().nome()) + " - " + proposta.emissao();

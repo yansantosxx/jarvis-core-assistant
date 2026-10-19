@@ -25,6 +25,13 @@ import java.util.stream.Collectors;
  */
 public class PessoaService {
 
+    private com.jarvis.domain.aprendizado.Aprendizado aprendizado = com.jarvis.domain.aprendizado.Aprendizado.NENHUM;
+
+    public void usarAprendizado(com.jarvis.domain.aprendizado.Aprendizado aprendizado) {
+        this.aprendizado = aprendizado;
+    }
+
+
     public static final String ID_PROTAGONISTA = "PES-000";
     public static final int QUANTIDADE_MAXIMA = 200;
     public static final int MAXIMO_DE_TRACOS = 12;
@@ -108,6 +115,9 @@ public class PessoaService {
             atualizada = atualizada.comUniverso(universoLimpo);
         }
         repository.salvar(atualizada);
+        if (nova) {
+            aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.PESSOA_NOVA);
+        }
         return new Resultado(atualizada, nova);
     }
 
@@ -126,6 +136,7 @@ public class PessoaService {
         Pessoa pessoa = obterOuCriar(nome);
         Pessoa atualizada = promoverSeMerecer(pessoa.comTraco(limpar(traco, pessoa.protagonista()), MAXIMO_DE_TRACOS));
         repository.salvar(atualizada);
+        aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.PESSOA_DETALHE);
         return atualizada;
     }
 
@@ -134,6 +145,7 @@ public class PessoaService {
         Pessoa pessoa = obterOuCriar(nome);
         Pessoa atualizada = promoverSeMerecer(pessoa.comCostume(limpar(costume, pessoa.protagonista()), MAXIMO_DE_COSTUMES));
         repository.salvar(atualizada);
+        aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.PESSOA_DETALHE);
         return atualizada;
     }
 
@@ -151,6 +163,7 @@ public class PessoaService {
                 origem == null || origem.isBlank() ? "conversa" : origem);
         Pessoa atualizada = promoverSeMerecer(pessoa.comInteracao(interacao, MAXIMO_DE_INTERACOES));
         repository.salvar(atualizada);
+        aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.PESSOA_DETALHE);
         return atualizada;
     }
 

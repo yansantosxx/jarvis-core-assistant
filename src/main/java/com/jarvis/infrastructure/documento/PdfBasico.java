@@ -22,14 +22,17 @@ final class PdfBasico {
     static final double ALTURA = 841.89;
 
     enum Fonte {
-        REGULAR("F1", false), NEGRITO("F2", true), ITALICO("F3", false);
+        REGULAR("F1", false, false), NEGRITO("F2", true, false), ITALICO("F3", false, false),
+        SERIFADA("F4", false, true), SERIFADA_NEGRITO("F5", true, true);
 
         private final String nome;
         private final boolean negrito;
+        private final boolean serifada;
 
-        Fonte(String nome, boolean negrito) {
+        Fonte(String nome, boolean negrito, boolean serifada) {
             this.nome = nome;
             this.negrito = negrito;
+            this.serifada = serifada;
         }
     }
 
@@ -37,6 +40,24 @@ final class PdfBasico {
         static Cor hex(String rgb) {
             int v = Integer.parseInt(rgb.replace("#", ""), 16);
             return new Cor(((v >> 16) & 0xFF) / 255.0, ((v >> 8) & 0xFF) / 255.0, (v & 0xFF) / 255.0);
+        }
+
+        /** Mistura com outra cor: 0 = esta, 1 = a outra. */
+        Cor misturar(Cor outra, double parte) {
+            return new Cor(r + (outra.r - r) * parte, g + (outra.g - g) * parte, b + (outra.b - b) * parte);
+        }
+
+        Cor escurecer(double parte) {
+            return misturar(new Cor(0, 0, 0), parte);
+        }
+
+        Cor clarear(double parte) {
+            return misturar(new Cor(1, 1, 1), parte);
+        }
+
+        /** Brilho percebido, de 0 (preto) a 1 (branco). */
+        double luminancia() {
+            return 0.299 * r + 0.587 * g + 0.114 * b;
         }
 
         private String componentes() {
@@ -134,7 +155,8 @@ final class PdfBasico {
     // --- Medidas e quebra de linha -----------------------------------------------------
 
     double largura(String texto, Fonte fonte, double corpo) {
-        return MetricasHelvetica.largura(limpar(texto), fonte.negrito, corpo);
+        return fonte.serifada ? MetricasHelvetica.larguraSerifada(limpar(texto), fonte.negrito, corpo)
+                : MetricasHelvetica.largura(limpar(texto), fonte.negrito, corpo);
     }
 
     /** Quebra o texto em linhas que cabem na largura (respeita \n); uma palavra maior que a largura é partida. */
@@ -186,23 +208,25 @@ final class PdfBasico {
             List<Integer> posicoes = new ArrayList<>();
             escrever(saida, "%PDF-1.4\n%âãÏÓ\n");
             int quantidade = paginas.size();
-            // 1 catálogo, 2 páginas, 3-5 fontes, 6 informações; depois, para cada página, o objeto da página e o do conteúdo
+            // 1 catálogo, 2 páginas, 3-7 fontes, 8 informações; depois, para cada página, o objeto da página e o do conteúdo
             objeto(saida, posicoes, "<< /Type /Catalog /Pages 2 0 R >>");
             StringBuilder filhos = new StringBuilder();
             for (int i = 0; i < quantidade; i++) {
-                filhos.append(7 + 2 * i).append(" 0 R ");
+                filhos.append(9 + 2 * i).append(" 0 R ");
             }
             objeto(saida, posicoes, "<< /Type /Pages /Kids [" + filhos + "] /Count " + quantidade + " >>");
             objeto(saida, posicoes, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
             objeto(saida, posicoes, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
             objeto(saida, posicoes, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>");
+            objeto(saida, posicoes, "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>");
+            objeto(saida, posicoes, "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>");
             String data = "D:" + DateTimeFormatter.ofPattern("yyyyMMddHHmmss", Locale.ROOT).withZone(ZoneOffset.UTC).format(criacao) + "Z";
             objeto(saida, posicoes, "<< /Title " + literal(limpar(titulo)) + " /Author " + literal(limpar(autor)) + " /Subject " + literal(limpar(assunto))
                     + " /Creator (Jarvis) /Producer (Jarvis) /CreationDate (" + data + ") >>");
             for (int i = 0; i < quantidade; i++) {
-                int conteudo = 8 + 2 * i;
+                int conteudo = 10 + 2 * i;
                 objeto(saida, posicoes, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + num(LARGURA) + " " + num(ALTURA) + "] "
-                        + "/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents " + conteudo + " 0 R >>");
+                        + "/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R /F5 7 0 R >> >> /Contents " + conteudo + " 0 R >>");
                 byte[] comprimido = comprimir(paginas.get(i).toString().getBytes(MetricasHelvetica.WINDOWS_1252));
                 posicoes.add(saida.size());
                 escrever(saida, (posicoes.size()) + " 0 obj\n<< /Length " + comprimido.length + " /Filter /FlateDecode >>\nstream\n");
@@ -214,7 +238,7 @@ final class PdfBasico {
             for (int posicao : posicoes) {
                 escrever(saida, String.format(Locale.ROOT, "%010d 00000 n \n", posicao));
             }
-            escrever(saida, "trailer\n<< /Size " + (posicoes.size() + 1) + " /Root 1 0 R /Info 6 0 R >>\nstartxref\n" + inicioDaTabela + "\n%%EOF\n");
+            escrever(saida, "trailer\n<< /Size " + (posicoes.size() + 1) + " /Root 1 0 R /Info 8 0 R >>\nstartxref\n" + inicioDaTabela + "\n%%EOF\n");
             return saida.toByteArray();
         } catch (IOException e) {
             throw new UncheckedIOException(e);

@@ -43,6 +43,7 @@ import com.jarvis.infrastructure.persistence.json.JsonFinancaRepository;
 import com.jarvis.infrastructure.persistence.json.JsonHabitosRepository;
 import com.jarvis.infrastructure.persistence.json.JsonLembreteRepository;
 import com.jarvis.infrastructure.tool.TenenteArquivosTools;
+import com.jarvis.infrastructure.tool.TenenteAnaliseTools;
 import com.jarvis.infrastructure.tool.TenenteDocumentosTools;
 import com.jarvis.infrastructure.tool.TenenteFinancasTools;
 import com.jarvis.infrastructure.tool.TenenteWebTools;
@@ -160,10 +161,10 @@ public class JarvisConfiguration {
                                         TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
                                         TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                                         TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
-                                        TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteWebTools web,
+                                        TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web,
                                         PonteMcp ponte) {
         return new FabricaDeGeneraisLangChain(modelo, memoria,
-                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, web),
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web),
                 ponte::provedor);
     }
 
@@ -177,10 +178,10 @@ public class JarvisConfiguration {
                             TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
                             TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                             TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
-                            TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteWebTools web,
+                            TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web,
                             PonteMcp ponte, @Qualifier("jarvisExecutor") ExecutorService executor) {
         Map<Grupo, Object> ferramentas =
-                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, web);
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web);
         Map<Agente, FabricaDeGenerais> fabricas = new EnumMap<>(Agente.class);
         for (Agente agente : Agente.values()) {
             fabricas.put(agente, new FabricaDeGeneraisLangChain(modelo, MessageWindowChatMemory.withMaxMessages(8), ferramentas, ponte::provedor));
@@ -193,7 +194,7 @@ public class JarvisConfiguration {
                                                              TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                                                              TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
                                                              TenenteArquivosTools arquivos, TenenteFinancasTools financas,
-                                                             TenenteDocumentosTools documentos, TenenteWebTools web) {
+                                                             TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web) {
         Map<Grupo, Object> ferramentas = new EnumMap<>(Grupo.class);
         ferramentas.put(Grupo.AGENDA, agenda);
         ferramentas.put(Grupo.DEMANDAS, demandas);
@@ -206,6 +207,7 @@ public class JarvisConfiguration {
         ferramentas.put(Grupo.ARQUIVOS, arquivos);
         ferramentas.put(Grupo.FINANCAS, financas);
         ferramentas.put(Grupo.DOCUMENTOS, documentos);
+        ferramentas.put(Grupo.ANALISE, analise);
         ferramentas.put(Grupo.WEB, web);
         return ferramentas;
     }
@@ -257,6 +259,11 @@ public class JarvisConfiguration {
     ServicoDeDocumentos servicoDeDocumentos(JarvisProperties propriedades, Clock clock) {
         String pasta = propriedades.documentos().pasta();
         return new ServicoDeDocumentos(pasta.isBlank() ? Path.of(System.getProperty("user.home"), "Downloads") : Path.of(pasta), clock);
+    }
+
+    @Bean
+    com.jarvis.domain.documento.RascunhoDoDocumento rascunhoDoDocumento(Clock clock) {
+        return new com.jarvis.domain.documento.RascunhoDoDocumento(clock);
     }
 
     @Bean
@@ -318,9 +325,16 @@ public class JarvisConfiguration {
     // --- Impedimentos ---------------------------------------------------------------------
 
     @Bean
-    RegistroDeImpedimentos registroDeImpedimentos(ObjectMapper mapper, JarvisProperties propriedades, Clock clock) {
+    com.jarvis.domain.aprendizado.RegistroDeAprendizado registroDeAprendizado(JarvisProperties propriedades, Clock clock) {
+        return new com.jarvis.domain.aprendizado.RegistroDeAprendizado(Path.of(propriedades.aprendizado().arquivo()), clock);
+    }
+
+    @Bean
+    RegistroDeImpedimentos registroDeImpedimentos(ObjectMapper mapper, JarvisProperties propriedades, Clock clock,
+                                                  com.jarvis.domain.aprendizado.RegistroDeAprendizado aprendizado) {
         RegistroDeImpedimentos registro = new RegistroDeImpedimentos(
                 new JsonImpedimentoRepository(mapper, Path.of(propriedades.impedimentos().arquivo())), clock);
+        registro.usarAprendizado(aprendizado);
         ToolSupport.registrarImpedimentosEm(registro); // recusas e falhas das ferramentas também são anotadas
         return registro;
     }
@@ -397,8 +411,10 @@ public class JarvisConfiguration {
     }
 
     @Bean
-    MemoriaService memoriaService(MemoriaRepository repositorio, Clock clock) {
-        return new MemoriaService(repositorio, clock);
+    MemoriaService memoriaService(MemoriaRepository repositorio, Clock clock, com.jarvis.domain.aprendizado.RegistroDeAprendizado aprendizado) {
+        MemoriaService servico = new MemoriaService(repositorio, clock);
+        servico.usarAprendizado(aprendizado);
+        return servico;
     }
 
     @Bean
@@ -421,9 +437,11 @@ public class JarvisConfiguration {
 
     @Bean
     ConhecimentoService conhecimentoService(ConhecimentoRepository repositorio, Embedder embedder,
-                                            JarvisProperties propriedades) {
+                                            JarvisProperties propriedades, com.jarvis.domain.aprendizado.RegistroDeAprendizado aprendizado) {
         JarvisProperties.Conhecimento c = propriedades.conhecimento();
-        return new ConhecimentoService(repositorio, embedder, c.trechoCaracteres(), c.sobreposicao());
+        ConhecimentoService servico = new ConhecimentoService(repositorio, embedder, c.trechoCaracteres(), c.sobreposicao());
+        servico.usarAprendizado(aprendizado);
+        return servico;
     }
 
     @Bean
@@ -453,9 +471,12 @@ public class JarvisConfiguration {
     }
 
     @Bean
-    PessoaService pessoaService(PessoaRepository repositorio, Clock clock, JarvisProperties propriedades) {
-        return new PessoaService(repositorio, clock, propriedades.usuario().nome(),
+    PessoaService pessoaService(PessoaRepository repositorio, Clock clock, JarvisProperties propriedades,
+                                com.jarvis.domain.aprendizado.RegistroDeAprendizado aprendizado) {
+        PessoaService servico = new PessoaService(repositorio, clock, propriedades.usuario().nome(),
                 propriedades.pessoas().bloquearDadosSensiveis());
+        servico.usarAprendizado(aprendizado);
+        return servico;
     }
 
     @Bean

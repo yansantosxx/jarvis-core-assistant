@@ -14,6 +14,7 @@ public final class TextoParaFala {
 
     private static final Pattern LINK_MARKDOWN = Pattern.compile("\\[([^\\]]+)]\\([^)]*\\)");
     private static final Pattern LINHA_DE_FONTES = Pattern.compile("(?imu)^\\s*(?:fontes?|links?|sites?|refer[êe]ncias?)\\s*:.*$");
+    private static final Pattern LINHA_DE_GRAFICO = Pattern.compile("(?imu)^\\s*gr[áa]fico\\s*:.*$");
     private static final Pattern ENDERECO = Pattern.compile("(?iu)\\b(?:https?://|www\\.)[^\\s)\\]>\"']+");
     private static final Pattern DOMINIO = Pattern.compile(
             "(?iu)(?<![\\p{L}\\p{N}@.])(?:[a-z0-9-]+\\.)+(?:com|org|net|gov|edu|io|app|dev|info|br|pt|es|us|uk|ai|tv|me)(?:\\.[a-z]{2})?(?:/[^\\s)\\]>\"']*)?(?![\\p{L}\\p{N}])");
@@ -33,6 +34,7 @@ public final class TextoParaFala {
         }
         String limpo = LINK_MARKDOWN.matcher(texto).replaceAll("$1");
         limpo = LINHA_DE_FONTES.matcher(limpo).replaceAll(" ");
+        limpo = LINHA_DE_GRAFICO.matcher(limpo).replaceAll(" ");
         limpo = ENDERECO.matcher(limpo).replaceAll(" ");
         limpo = EMAIL.matcher(limpo).replaceAll(" ");
         limpo = DOMINIO.matcher(limpo).replaceAll(m -> Matcher.quoteReplacement(nomeDoSite(m.group())));

@@ -48,6 +48,12 @@ class RoteadorDeIntencaoTest {
     }
 
     @Test
+    void perguntaSobreAprendizadoVaiParaAAnalise() {
+        assertTrue(rotear("como está o seu aprendizado hoje?").contains(Grupo.ANALISE));
+        assertTrue(rotear("vale a pena continuar o treinamento?").contains(Grupo.ANALISE));
+    }
+
+    @Test
     void nomesCurtosDemaisNaoViramGatilho() {
         assertTrue(rotear("yo, tudo bem?").isEmpty());
     }

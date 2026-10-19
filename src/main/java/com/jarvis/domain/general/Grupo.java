@@ -17,6 +17,8 @@ public enum Grupo {
     FINANCAS("financas"),
     /** Orçamentos e propostas comerciais em PDF. */
     DOCUMENTOS("documentos"),
+    /** Quanto o Jarvis está aprendendo e se vale a pena continuar o treinamento. */
+    ANALISE("analise"),
     /** Pesquisa na internet e leitura de páginas. */
     WEB("web"),
     /** Ferramentas de servidores MCP externos (e-mail, calendário, web...), só as configuradas pelo usuário. */

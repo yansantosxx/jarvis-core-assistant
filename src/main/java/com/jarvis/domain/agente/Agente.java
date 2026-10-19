@@ -21,11 +21,15 @@ public enum Agente {
     /** Agenda, lembretes, luzes e ambiente, demandas, finanças, arquivos, GitHub e pontes externas. */
     CASA_E_AGENDA("Casa e Agenda",
             EnumSet.of(Grupo.AGENDA, Grupo.AMBIENTE, Grupo.LEMBRETES, Grupo.DEMANDAS, Grupo.FINANCAS, Grupo.ARQUIVOS,
-                    Grupo.DOCUMENTOS, Grupo.GITHUB, Grupo.EXTERNO),
+                    Grupo.GITHUB, Grupo.EXTERNO),
             "Você é o agente CASA E AGENDA do Jarvis. Seu trabalho é agir na rotina do usuário: agenda, lembretes, ambiente, demandas, finanças e arquivos."),
 
+    /** Orçamentos e propostas comerciais: conduz a entrevista, monta o PDF e refaz com outro layout ou cor. */
+    DOCUMENTOS("Documentos", EnumSet.of(Grupo.DOCUMENTOS),
+            "Você é o agente DOCUMENTOS do Jarvis. Seu trabalho é montar orçamentos e propostas comerciais em PDF: perguntar o que falta, anotar as respostas e gerar o arquivo."),
+
     /** Memória, pessoas da vida do usuário e documentos dele. */
-    MEMORIA_E_PESSOAS("Memória e Pessoas", EnumSet.of(Grupo.MEMORIA, Grupo.PESSOAS, Grupo.CONHECIMENTO),
+    MEMORIA_E_PESSOAS("Memória e Pessoas", EnumSet.of(Grupo.MEMORIA, Grupo.PESSOAS, Grupo.CONHECIMENTO, Grupo.ANALISE),
             "Você é o agente MEMÓRIA E PESSOAS do Jarvis. Seu trabalho é lembrar, anotar e consultar o que se sabe sobre o usuário, as pessoas da vida dele e os documentos dele.");
 
     private final String rotulo;

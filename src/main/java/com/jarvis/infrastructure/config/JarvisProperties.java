@@ -32,6 +32,7 @@ public record JarvisProperties(
         @DefaultValue Arquivos arquivos,
         @DefaultValue Financas financas,
         @DefaultValue Documentos documentos,
+        @DefaultValue Aprendizado aprendizado,
         @DefaultValue Web web,
         @DefaultValue Mcp mcp,
         @DefaultValue Privacidade privacidade) {
@@ -53,6 +54,10 @@ public record JarvisProperties(
 
     /** Pasta onde o Jarvis pode ler, buscar e organizar arquivos. Nada fora dela é tocado. */
     public record Arquivos(@DefaultValue("arquivos") String pasta) {
+    }
+
+    /** Onde o Jarvis anota quando aprende algo (só o tipo e o momento, nunca o conteúdo). */
+    public record Aprendizado(@DefaultValue("data/privado/aprendizado.log") String arquivo) {
     }
 
     /** Orçamentos e propostas em PDF: onde salvar (Downloads) e os dados de quem emite, que vão no cabeçalho. */

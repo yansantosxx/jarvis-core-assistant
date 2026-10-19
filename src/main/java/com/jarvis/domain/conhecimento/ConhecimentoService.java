@@ -29,6 +29,13 @@ import java.util.stream.Stream;
  */
 public class ConhecimentoService {
 
+    private com.jarvis.domain.aprendizado.Aprendizado aprendizado = com.jarvis.domain.aprendizado.Aprendizado.NENHUM;
+
+    public void usarAprendizado(com.jarvis.domain.aprendizado.Aprendizado aprendizado) {
+        this.aprendizado = aprendizado;
+    }
+
+
     public static final String PREFIXO_ARQUIVO = "arquivo:";
     public static final String PREFIXO_NOTA = "nota:";
 
@@ -86,6 +93,7 @@ public class ConhecimentoService {
         }
         String fonte = PREFIXO_NOTA + nome;
         indexar(fonte, corpo, new Circuito());
+        aprendizado.ocorreu(com.jarvis.domain.aprendizado.Evento.NOTA);
         return listarFontes().stream().filter(f -> f.nome().equals(fonte)).findFirst().orElseThrow();
     }
 

@@ -16,7 +16,7 @@ O padrão é **100% gratuito e local**: cérebro no Ollama (`qwen3:8b`), ouvido 
 | Interface | Sem prompt (clique para falar), movimento leve, orientação mínima; o prompt volta no menu. Sem buraco negro. |
 | Agentes | Pesquisa, Casa e Agenda, Memória e Pessoas, com Coordenador. Prontos para ganhar mais agentes. |
 | Treino | Coleta local de exemplos que você aprova ou corrige e scripts de QLoRA (`treino/`). |
-| Verificação | **532 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
+| Verificação | **545 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
 
 ![Arquitetura do Jarvis](docs/imagens/arquitetura.png)
 
@@ -85,11 +85,12 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 15 | Pesquisa persistente na web, fala natural e vocabulário do dono no reconhecimento | Concluída (testada com respostas simuladas) |
 | 16 | Interface sem prompt (clique para falar), buraco negro, orientação mínima na tela | Concluída (nunca aberta no JavaFX real) |
 | 17 | Agentes nativos (Pesquisa, Casa e Agenda, Memória e Pessoas) com Coordenador | Concluída (nunca rodou com o modelo real) |
-| 20 | Orçamentos e propostas comerciais em PDF, salvos em Downloads | Concluída (PDF gerado e conferido por imagem; o pedido por voz nunca foi testado com o modelo real) |
+| 21 | Análise do aprendizado (pontos por 10 min, hora e dia; nota "vale a pena continuar?") | Concluída (números testados; os registros começam vazios) |
+| 20 | Orçamentos e propostas em PDF com entrevista, layouts A/B/C e cores, salvos em Downloads | Concluída (seis layouts gerados e conferidos por imagem; a entrevista com o modelo real nunca foi testada) |
 | 19 | Ajuste fino local: coleta de exemplos aprovados e scripts de QLoRA | Coleta testada; `treinar.py` nunca executado |
 | 18 | Identificação de quem fala (dono, pessoas apresentadas, desconhecidos) também no botão Falar | Concluída (só com vozes sintéticas) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **532 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **545 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -372,9 +373,10 @@ Os agentes são **nativos**: a lógica é do próprio projeto (`domain/agente`),
 |---|---|
 | **Pesquisa** | a web: lê várias páginas e entrega o dado exato (o `PesquisadorPersistente` faz a leitura; o agente resume o relatório) |
 | **Casa e Agenda** | agenda, lembretes, ambiente, demandas, finanças, arquivos, GitHub e pontes externas |
-| **Memória e Pessoas** | memória, pessoas da sua vida e documentos |
+| **Documentos** | orçamentos e propostas em PDF: faz a entrevista, anota as respostas e gera o arquivo |
+| **Memória e Pessoas** | memória, pessoas da sua vida, documentos e a análise do aprendizado |
 
-Além do General com Tenentes (um modelo com grupos de ferramentas), pedidos que tocam em **mais de um assunto** passam por esses agentes, coordenados. O **Coordenador** decide: um assunto só = resposta direta (mais rápida). Dois ou mais = os agentes independentes trabalham **ao mesmo tempo** (Pesquisa e Memória e Pessoas), a Casa e Agenda **espera** a Pesquisa (precisa do dado achado para marcar o jogo, por exemplo) e, no fim, uma chamada sem ferramentas escreve a resposta falada a partir dos relatórios. Cada agente tem memória curta própria (8 mensagens), então não embaralham a conversa. Se um agente falha, o relatório diz o motivo e a resposta final explica com sinceridade. Na tela, a orientação mostra "agentes trabalhando…".
+Além do General com Tenentes (um modelo com grupos de ferramentas), pedidos que tocam em **mais de um assunto** passam por esses agentes, coordenados. O **Coordenador** decide: um assunto só = resposta direta (mais rápida). Dois ou mais = os agentes independentes trabalham **ao mesmo tempo** (Pesquisa, Documentos e Memória e Pessoas), a Casa e Agenda **espera** a Pesquisa (precisa do dado achado para marcar o jogo, por exemplo) e, no fim, uma chamada sem ferramentas escreve a resposta falada a partir dos relatórios. Cada agente tem memória curta própria (8 mensagens), então não embaralham a conversa. Se um agente falha, o relatório diz o motivo e a resposta final explica com sinceridade. Na tela, a orientação mostra "agentes trabalhando…".
 
 **Como acrescentar um agente:** (1) uma entrada nova em `Agente` com nome, o conjunto de `Grupo` de ferramentas dele e a frase do papel; (2) se precisar de ferramentas novas, um Tenente novo e um `Grupo` correspondente (o `JarvisConfiguration` cria a fábrica de cada agente sozinho a partir do enum); (3) se ele depende do resultado de outro, ajustar a ordem no `Coordenador`; (4) um teste no `CoordenadorTest`.
 
@@ -399,16 +401,70 @@ Você pode treinar um modelo pequeno com exemplos **seus**, sem enviar nada para
 
 ## Orçamentos e propostas em PDF (Tenente Documentos)
 
-Peça por voz ou texto: *"faz um orçamento para a Padaria Pão e Prosa, logotipo 850 e cardápio digital 600"* ou *"monta uma proposta comercial de atendimento no WhatsApp para a Clínica Vida, desenvolvimento 40 horas a 190, prazo de 6 semanas"*. O Jarvis monta o documento e salva o PDF na pasta **Downloads** (nunca sobrescreve: o segundo arquivo do mesmo cliente no mesmo dia vira "(2)").
+Peça por voz ou texto: *"faz um orçamento para a Padaria Pão e Prosa"* ou *"monta uma proposta comercial de atendimento no WhatsApp"*. O Jarvis **não sai gerando**: ele entrevista você, em blocos curtos, e só monta o PDF depois que você confirmar o resumo. O arquivo vai para a pasta **Downloads** (nunca sobrescreve: o segundo do mesmo cliente no mesmo dia vira "(2)").
 
-![Primeira página de uma proposta comercial gerada pelo Jarvis](docs/imagens/proposta-exemplo.png)
+**A entrevista** (quem controla o que já foi respondido é o código, não o modelo pequeno, então ele não se perde nem esquece de perguntar):
 
-- **Orçamento**: cabeçalho, quem recebe, tabela de itens com quantidade e valor, desconto, total e condições. Fica em uma página quando cabe.
-- **Proposta comercial**: tudo isso mais apresentação, escopo, cronograma por etapas, observações e um bloco de aceite com as duas assinaturas. Tabelas longas quebram de página repetindo o cabeçalho; todas as páginas têm numeração.
-- **Os valores são em centavos** (a conta do total nunca erra por vírgula), e o Jarvis não inventa preço: se faltar o valor de um item, ele pergunta.
-- **Seus dados no cabeçalho**: configure `JARVIS_EMISSOR_NOME`, `JARVIS_EMISSOR_DOCUMENTO` (CNPJ ou CPF), `JARVIS_EMISSOR_CONTATO` e `JARVIS_EMISSOR_ENDERECO` (ou `jarvis.documentos.emissor.*` no `application.yml`). Sem o nome, o PDF sai sem cabeçalho de empresa e o Jarvis avisa. `JARVIS_DOCUMENTOS_PASTA` troca a pasta de saída.
-- **Sem biblioteca de PDF**: o arquivo é escrito pelo próprio projeto (`PdfBasico`, com as fontes padrão Helvetica), então não há dependência nova nem licença a conferir.
-- **Exemplos reais** gerados pelo mesmo código, com dados fictícios: [proposta comercial](docs/exemplos/Proposta%20comercial%20-%20Cl%C3%ADnica%20Vida%20%26%20Movimento%20-%202026-10-18.pdf) e [orçamento](docs/exemplos/Or%C3%A7amento%20-%20Padaria%20P%C3%A3o%20%26%20Prosa%20-%202026-10-18.pdf). Para regerar: `java -cp target/classes:target/test-classes com.jarvis.docs.PropostaDeExemplo docs/exemplos`.
+| Bloco | Orçamento | Proposta comercial |
+|---|---|---|
+| 1 | cliente, contato, título | cliente, contato, título |
+| 2 | itens e desconto | apresentação e escopo |
+| 3 | prazo, pagamento, validade, observações | itens e desconto |
+| 4 | layout e cores | cronograma (etapas) |
+| 5 | | prazo, pagamento, validade, observações |
+| 6 | | layout e cores |
+
+Responda tudo de uma vez ou aos poucos; dizer "pular" ignora um campo opcional. Itens vão como `descrição | quantidade | valor`, por exemplo `Desenvolvimento | 40 horas | 190,00`. O Jarvis não inventa preço, prazo nem condição.
+
+**Layouts** (diferentes para cada tipo; escolha A, B ou C):
+
+| Orçamento | Proposta comercial |
+|---|---|
+| **A** Clássico: cartões de cliente e total, tabela com cabeçalho escuro e zebra<br>**B** Minimalista: fundo branco, título serifado, só filetes<br>**C** Faixa colorida: cabeçalho em faixa cheia e indicadores | **A** Executivo: faixa lateral, seções numeradas, aceite com assinaturas<br>**B** Com capa: capa inteira e páginas internas editoriais<br>**C** Moderno: grande faixa com o título dentro, indicadores e tabelas em tom claro |
+
+![Os três layouts do orçamento](docs/imagens/layouts-orcamento.png)
+
+![Os três layouts da proposta comercial](docs/imagens/layouts-proposta.png)
+
+**Cores:** a *cor principal* pinta faixas, marcadores e destaques; a *cor dos campos* pinta o cabeçalho das tabelas e o total (sem ela, usa um tom mais escuro da principal). Diga o nome (azul-petróleo, azul, azul-marinho, turquesa, verde, vermelho, bordô, roxo, rosa, laranja, dourado, marrom, grafite, cinza) ou um código como `#0E7490`. O texto sobre as cores se ajusta sozinho para continuar legível, mesmo com uma cor clara.
+
+**Refazer:** depois de gerar, peça "agora no layout C, em roxo" e o Jarvis gera outro arquivo com os mesmos dados (vale por 10 minutos).
+
+- **É um agente nativo** (`Agente.DOCUMENTOS`): tem as ferramentas `iniciarDocumento`, `preencherDocumento`, `situacaoDoDocumento`, `gerarDocumento` e `cancelarDocumento`, e enquanto um documento está em andamento o Jarvis mantém o Tenente Documentos ligado mesmo quando a resposta não cita o assunto ("sim", "R$ 850 o logotipo...").
+- **Os valores são em centavos** (a conta do total nunca erra por vírgula).
+- **Seus dados no cabeçalho:** `JARVIS_EMISSOR_NOME`, `JARVIS_EMISSOR_DOCUMENTO` (CNPJ ou CPF), `JARVIS_EMISSOR_CONTATO` e `JARVIS_EMISSOR_ENDERECO` (ou `jarvis.documentos.emissor.*`). Sem o nome, o PDF sai sem cabeçalho de empresa e o Jarvis avisa. `JARVIS_DOCUMENTOS_PASTA` troca a pasta de saída.
+- **Sem biblioteca de PDF:** o arquivo é escrito pelo próprio projeto (`PdfBasico`, fontes padrão Helvetica e Times), sem dependência nova nem licença a conferir.
+- **Exemplos reais** (dados fictícios, os seis layouts) em [`docs/exemplos/`](docs/exemplos/). Para regerar: `java -cp target/classes:target/test-classes com.jarvis.docs.PropostaDeExemplo docs/exemplos`.
+
+## Quanto o Jarvis está aprendendo (Tenente Análise)
+
+Pergunte: *"quanto você aprendeu hoje?"*, *"como está o seu aprendizado nos últimos 10 minutos?"* ou *"vale a pena continuar o treinamento?"*. A resposta vem direto dos números (sem passar pelo modelo, então não inventa).
+
+**O que conta.** Cada coisa que ele aprende vale pontos; um exemplo que você corrigiu ensina mais que um detalhe solto:
+
+| Evento | Pontos |
+|---|---|
+| resposta corrigida por você ("o certo era: ...") | 5 |
+| resposta aprovada ("essa resposta foi boa") | 4 |
+| fato novo sobre você, pessoa nova | 3 cada |
+| voz aprendida, nota ou documento | 2 cada |
+| detalhe sobre uma pessoa | 1 |
+| conversa respondida / falha registrada | 0 (só entram nas taxas) |
+
+**Os períodos.** Os pontos são somados a cada **10 minutos** (últimas 3 horas), por **hora** (24 horas) e por **dia** (14 dias), alinhados ao relógio, e comparados com os períodos anteriores: o último período completo contra a média dos anteriores, e hoje contra ontem na mesma hora e contra a média dos 7 dias anteriores. Sai um gráfico de barras na tela (a voz não lê o gráfico).
+
+**Vale a pena continuar?** Uma nota de 0 a 100, em quatro pilares de 25 pontos:
+
+1. **Volume**: exemplos aprovados ou corrigidos, até 300 (abaixo de 50 o ajuste fino quase não muda nada; perto de 1000 fica consistente).
+2. **Acerto**: porcentagem aprovada entre as avaliadas nos últimos 14 dias, comparada com os 14 anteriores (precisa de 10 avaliações).
+3. **Estabilidade**: falhas a cada 100 conversas na última semana, contra a semana anterior (precisa de 20 conversas).
+4. **Ritmo**: em quantos dos últimos 7 dias ele aprendeu algo.
+
+Com 70 ou mais **e** 300 exemplos, o veredito é testar o ajuste fino; com 70 ou mais e menos exemplos, continuar juntando; entre 45 e 69, continuar coletando; abaixo disso, pouco sinal para decidir. Ele sempre diz qual pilar mais pesa contra.
+
+**O que isto não é.** É uma régua de acompanhamento, não uma medida de inteligência: ela só enxerga o que você aprovou, corrigiu ou o que falhou. O alcance prático de um ajuste fino em modelo pequeno com dados seus é melhorar o jeito de responder, o vocabulário, o uso das ferramentas e o que ele sabe sobre você; não aumenta o raciocínio nem o conhecimento geral. Para saber se o treino funcionou de verdade, guarde 20 perguntas fixas e compare as respostas antes e depois.
+
+O registro fica em `data/privado/aprendizado.log` (só o tipo e o momento de cada evento, nunca o conteúdo) e começa a contar a partir da atualização.
 
 ## Lembretes e hábitos (Tenente Lembretes)
 

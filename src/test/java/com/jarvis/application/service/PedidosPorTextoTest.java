@@ -109,4 +109,16 @@ class PedidosPorTextoTest {
         assertEquals(Optional.of("principais notícias e acontecimentos de outubro de 2026"),
                 PedidosPorTexto.consultaImplicita("Quero que você seja autodidata e entenda o que está acontecendo neste ano.", hoje));
     }
+
+    @Test
+    void entendePerguntasSobreOAprendizado() {
+        assertEquals(Optional.of(PedidosPorTexto.PedidoDeAnalise.GERAL), PedidosPorTexto.pedidoDeAnalise("Jarvis, quanto você aprendeu?"));
+        assertEquals(Optional.of(PedidosPorTexto.PedidoDeAnalise.DIA), PedidosPorTexto.pedidoDeAnalise("como está o seu aprendizado hoje?"));
+        assertEquals(Optional.of(PedidosPorTexto.PedidoDeAnalise.HORA), PedidosPorTexto.pedidoDeAnalise("me mostra o aprendizado hora a hora"));
+        assertEquals(Optional.of(PedidosPorTexto.PedidoDeAnalise.DEZ_MINUTOS), PedidosPorTexto.pedidoDeAnalise("quanto você aprendeu nos últimos 10 minutos?"));
+        assertEquals(Optional.of(PedidosPorTexto.PedidoDeAnalise.VALE_A_PENA), PedidosPorTexto.pedidoDeAnalise("vale a pena continuar o meu treinamento?"));
+        assertTrue(PedidosPorTexto.pedidoDeAnalise("aprende a minha voz").isEmpty());
+        assertTrue(PedidosPorTexto.pedidoDeAnalise("você aprendeu o meu nome?").isEmpty());
+        assertTrue(PedidosPorTexto.pedidoDeAnalise("qual é a previsão do tempo").isEmpty());
+    }
 }

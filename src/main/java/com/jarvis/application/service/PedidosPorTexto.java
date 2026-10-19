@@ -72,6 +72,39 @@ final class PedidosPorTexto {
         return m.find() ? Optional.of(m.group(1).strip()) : Optional.empty();
     }
 
+    /** O que a pergunta sobre o aprendizado quer ver. */
+    enum PedidoDeAnalise { GERAL, DEZ_MINUTOS, HORA, DIA, VALE_A_PENA }
+
+    private static final Pattern VALE_A_PENA = Pattern.compile(
+            "(?iu)(?:vale\\s+a\\s+pena\\s+(?:eu\\s+)?(?:continu|seguir|insist|manter)\\p{L}*|(?:est[áa]|t[áa])\\s+valendo\\s+a\\s+pena|alcance\\s+pr[áa]tico)");
+    private static final Pattern APRENDIZADO = Pattern.compile("(?iu)(?<![\\p{L}])(?:aprendeu|aprendendo|aprendizado|aprendizagem)(?![\\p{L}])");
+    private static final Pattern QUER_MEDIDA = Pattern.compile(
+            "(?iu)(?<![\\p{L}])(?:quanto|como\\s+(?:est[áa]|anda|t[áa])|relat[óo]rio|m[ée]tricas?|an[áa]lise|progresso|evolu[çc][ãa]o|ritmo|desempenho|me\\s+(?:diz|fala|mostra))(?![\\p{L}])");
+    private static final Pattern DEZ_MINUTOS = Pattern.compile("(?iu)(?:10\\s*min|dez\\s+minutos|minutos?)");
+    private static final Pattern POR_HORA = Pattern.compile("(?iu)(?<![\\p{L}])(?:horas?|hora\\s+a\\s+hora)(?![\\p{L}])");
+    private static final Pattern POR_DIA = Pattern.compile("(?iu)(?<![\\p{L}])(?:hoje|ontem|dias?|semana)(?![\\p{L}])");
+
+    /** "Quanto você aprendeu hoje?", "como está seu aprendizado a cada 10 minutos?", "vale a pena continuar o treinamento?" */
+    static Optional<PedidoDeAnalise> pedidoDeAnalise(String pergunta) {
+        if (pergunta == null || pergunta.length() > 200) {
+            return Optional.empty();
+        }
+        String texto = pergunta.replaceFirst(INICIO_CHAMADA, "").strip();
+        if (VALE_A_PENA.matcher(texto).find() && texto.matches("(?isu).*(?:trein|aprend|jarvis|ajuste|projeto|continuar|seguir).*")) {
+            return Optional.of(PedidoDeAnalise.VALE_A_PENA);
+        }
+        if (!APRENDIZADO.matcher(texto).find() || !QUER_MEDIDA.matcher(texto).find()) {
+            return Optional.empty();
+        }
+        if (DEZ_MINUTOS.matcher(texto).find()) {
+            return Optional.of(PedidoDeAnalise.DEZ_MINUTOS);
+        }
+        if (POR_HORA.matcher(texto).find()) {
+            return Optional.of(PedidoDeAnalise.HORA);
+        }
+        return Optional.of(POR_DIA.matcher(texto).find() ? PedidoDeAnalise.DIA : PedidoDeAnalise.GERAL);
+    }
+
     private PedidosPorTexto() {
     }
 
