@@ -9,7 +9,7 @@
   <img alt="Spring Boot 3.5.13" src="https://img.shields.io/badge/Spring%20Boot-3.5.13-6DB33F">
   <img alt="LangChain4j 1.22.0" src="https://img.shields.io/badge/LangChain4j-1.22.0-1C3C3C">
   <img alt="JavaFX" src="https://img.shields.io/badge/UI-JavaFX-3a7bd5">
-  <img alt="624 testes" src="https://img.shields.io/badge/testes-624%20unit%C3%A1rios-brightgreen">
+  <img alt="625 testes" src="https://img.shields.io/badge/testes-625%20unit%C3%A1rios-brightgreen">
   <img alt="Local primeiro" src="https://img.shields.io/badge/IA-local%20primeiro-blueviolet">
 </p>
 
@@ -72,7 +72,7 @@ Um **General** conversa com você e aciona **Tenentes** (grupos de ferramentas: 
 | Voz | Whisper com vocabulário seu; Piper em trechos curtos com efeito de robô opcional; botão **Calar**, tecla Esc. |
 | Interface | Plasma em tela cheia (cubo de 4 dimensões, anéis, falha digital), sem prompt por padrão. |
 | Treino | Coleta de exemplos aprovados ou corrigidos por você e scripts de QLoRA (`treino/`). |
-| Verificação | **624 testes unitários** (240 classes de produção, 101 de teste), rodados fora do Maven. |
+| Verificação | **625 testes unitários** (240 classes de produção, 101 de teste), rodados fora do Maven. |
 
 **Nunca rodou de verdade a partir do ambiente de desenvolvimento:** JavaFX, Ollama, microfone, Whisper, Piper, internet, Docker, `scripts/*.ps1` no Windows, `treino/treinar.py` e as pontes MCP. Tudo isso foi testado com versões simuladas; a conferência final é na sua máquina (veja [Verificação e limites honestos](#verifica%C3%A7%C3%A3o-e-limites-honestos)).
 
@@ -780,7 +780,7 @@ Regra de dependência: a única exceção pragmática no `domain` são as anota�
 
 ## Verificação e limites honestos
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade, o leitor de áudio do Piper (com executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`), a escuta ambiente (com sinais sintéticos), o orçamento de prompts, os hábitos, a limpeza da memória e a sandbox (com um Docker de mentira: comando montado, travas, limites e mensagens de erro): **624 testes unitários**. Rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade, o leitor de áudio do Piper (com executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`), a escuta ambiente (com sinais sintéticos), o orçamento de prompts, os hábitos, a limpeza da memória e a sandbox (com um Docker de mentira: comando montado, travas, limites e mensagens de erro): **625 testes unitários**. Rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que só dá para conferir na sua máquina:** o `mvn` com as dependências reais (LangChain4j 1.22.0), a conversa real com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX, o microfone e as caixas de som, a separação de vozes com pessoas de verdade, o `icacls` e os scripts `scripts/*.ps1` no Windows, o Docker de verdade, o `treino/treinar.py` e as pontes MCP (a parte mais incerta: a biblioteca é chamada por reflexão).
 

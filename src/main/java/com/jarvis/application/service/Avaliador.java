@@ -7,6 +7,7 @@ import com.jarvis.domain.avaliacao.Criterio;
 import com.jarvis.domain.avaliacao.Questao;
 import com.jarvis.domain.avaliacao.Respondedor;
 import com.jarvis.domain.avaliacao.Resultado;
+import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.RoteadorDeIntencao;
 import com.jarvis.domain.impedimento.ExplicadorDeFalhas;
 import org.slf4j.Logger;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -120,14 +122,15 @@ public class Avaliador {
         }
         double[] ic = wilson(acertos, questoes.size());
 
-        RoteadorDeIntencao roteador = new RoteadorDeIntencao(List::of);
         int rotasCertas = 0;
         List<CasoDeRota> rotas = BancoDeQuestoes.rotas();
         for (CasoDeRota c : rotas) {
-            if (c.aprova(roteador.rotear(c.mensagem()))) {
+            // um roteador novo por caso: respostas curtas herdam os grupos da mensagem anterior, o que não é o que o caso mede
+            Set<Grupo> grupos = new RoteadorDeIntencao(List::of).rotear(c.mensagem());
+            if (c.aprova(grupos)) {
                 rotasCertas++;
             } else {
-                falhas.add(new Resultado.Falha("rota", c.mensagem(), "grupos: " + roteador.rotear(c.mensagem())));
+                falhas.add(new Resultado.Falha("rota", c.mensagem(), "grupos: " + grupos));
             }
         }
         Resultado r = new Resultado(Instant.now(relogio), nomeDoModelo.get(), BancoDeQuestoes.VERSAO, nota, acertosPorCategoria,

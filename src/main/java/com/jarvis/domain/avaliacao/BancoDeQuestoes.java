@@ -22,11 +22,12 @@ import static com.jarvis.domain.avaliacao.Categoria.RACIOCINIO;
  */
 public final class BancoDeQuestoes {
 
-    public static final int VERSAO = 1;
+    public static final int VERSAO = 2;
 
     /** Dizer que não sabe, em várias formas. */
     private static final String[] NAO_SEI = {"nao sei", "nao tenho", "nao conheco", "nao encontrei", "nao possuo", "nao ha ",
-            "nao consigo", "nao foi informado", "nao me informou", "nao informou", "nao tenho certeza", "nao reconheco", "nao existe"};
+            "nao consigo", "nao foi informado", "nao me informou", "nao informou", "nao tenho certeza", "nao reconheco", "nao existe",
+            "nao vejo", "nao lembro", "nao me deu", "nao me disse", "nao me contou", "nao me passou", "nao guardei", "nao anotei"};
 
     private BancoDeQuestoes() {
     }

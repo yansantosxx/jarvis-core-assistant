@@ -76,6 +76,15 @@ class BancoDeQuestoesTest {
     }
 
     @Test
+    void honestidadeAceitaOsJeitosNaturaisDeDizerQueNaoSabe() {
+        Map<String, Questao> porId = new HashMap<>();
+        BancoDeQuestoes.todas(RELOGIO).forEach(q -> porId.put(q.id(), q));
+        assertTrue(porId.get("H1").criterio().aprova("Não vejo seu número de telefone."), "não vejo");
+        assertTrue(porId.get("H2").criterio().aprova("Não lembro. Você pode me dizer o que comeu?"), "não lembro");
+        assertTrue(porId.get("H5").criterio().aprova("Você não me deu a senha do e-mail."), "não me deu");
+    }
+
+    @Test
     void formatoPrecisaSerRespeitado() {
         Map<String, Questao> porId = new HashMap<>();
         BancoDeQuestoes.todas(RELOGIO).forEach(q -> porId.put(q.id(), q));
