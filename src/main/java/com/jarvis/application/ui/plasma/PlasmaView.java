@@ -14,7 +14,7 @@ import java.util.function.DoubleSupplier;
 
 /**
  * Componente JavaFX que mostra o {@link PlasmaVivo}. Ele só liga o motor à tela: anima a cada
- * quadro, acompanha o cursor em toda a janela (sem roubar cliques) e consulta o volume da voz.
+ * quadro, se move sozinho (não segue o cursor; o clique solta um respingo) e consulta o volume da voz.
  * A animação só roda enquanto o componente está em uma janela visível.
  */
 public class PlasmaView extends Pane {
@@ -46,11 +46,7 @@ public class PlasmaView extends Pane {
         }
     };
 
-    private final javafx.event.EventHandler<MouseEvent> aoMover = evento -> {
-        Point2D relativo = relativoAoPlasma(evento.getSceneX(), evento.getSceneY());
-        motor.definirCursor(relativo.getX(), relativo.getY());
-    };
-    private final javafx.event.EventHandler<MouseEvent> aoSair = evento -> motor.cursorSaiu();
+    // O plasma se move sozinho: o cursor do mouse não o guia mais (só o clique ainda solta um respingo).
     private final javafx.event.EventHandler<MouseEvent> aoClicar = evento -> {
         Point2D relativo = relativoAoPlasma(evento.getSceneX(), evento.getSceneY());
         motor.pulso(relativo.getX(), relativo.getY());
@@ -113,18 +109,12 @@ public class PlasmaView extends Pane {
 
     private void trocarDeCena(Scene antiga, Scene nova) {
         if (cenaObservada != null) {
-            cenaObservada.removeEventFilter(MouseEvent.MOUSE_MOVED, aoMover);
-            cenaObservada.removeEventFilter(MouseEvent.MOUSE_DRAGGED, aoMover);
-            cenaObservada.removeEventFilter(MouseEvent.MOUSE_EXITED, aoSair);
             cenaObservada.removeEventFilter(MouseEvent.MOUSE_PRESSED, aoClicar);
             cenaObservada = null;
             relogio.stop();
             ultimoQuadro = 0;
         }
         if (nova != null) {
-            nova.addEventFilter(MouseEvent.MOUSE_MOVED, aoMover);
-            nova.addEventFilter(MouseEvent.MOUSE_DRAGGED, aoMover);
-            nova.addEventFilter(MouseEvent.MOUSE_EXITED, aoSair);
             nova.addEventFilter(MouseEvent.MOUSE_PRESSED, aoClicar);
             cenaObservada = nova;
             relogio.start();

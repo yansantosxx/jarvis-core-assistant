@@ -175,15 +175,32 @@ class PlasmaVivoTest {
     }
 
     @Test
-    void cursorMudaOQuadro() {
-        PlasmaVivo sem = new PlasmaVivo(96, 54);
-        PlasmaVivo com = new PlasmaVivo(96, 54);
-        com.definirCursor(0.7, -0.4);
-        for (int i = 0; i < 30; i++) {
-            sem.avancar(1 / 30.0);
-            com.avancar(1 / 30.0);
+    void semNinguemGuiandoOCentroPasseiaSozinho() {
+        PlasmaVivo plasma = new PlasmaVivo(96, 54);
+        int[] a = quadro(plasma);
+        double[] brilhoPorFaixa = new double[2];
+        for (int passo = 0; passo < 2; passo++) {
+            for (int i = 0; i < 120; i++) {
+                plasma.avancar(1 / 30.0);
+            }
+            int[] q = quadro(plasma);
+            double esquerda = 0;
+            double direita = 0;
+            for (int y = 0; y < 54; y++) {
+                for (int x = 0; x < 96; x++) {
+                    int p = q[y * 96 + x];
+                    double b = ((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF);
+                    if (x < 48) {
+                        esquerda += b;
+                    } else {
+                        direita += b;
+                    }
+                }
+            }
+            brilhoPorFaixa[passo] = esquerda / (esquerda + direita);
         }
-        assertNotEquals(Arrays.hashCode(quadro(sem)), Arrays.hashCode(quadro(com)));
+        assertTrue(Math.abs(brilhoPorFaixa[0] - brilhoPorFaixa[1]) > 0.002, "a massa devia ter andado de um lado para o outro sozinha");
+        assertNotEquals(Arrays.hashCode(a), Arrays.hashCode(quadro(plasma)));
     }
 
     @Test

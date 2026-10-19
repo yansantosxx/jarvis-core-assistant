@@ -105,6 +105,7 @@ public final class PlasmaVivo {
     private float cursorX;
     private float cursorY;
     private float presencaAlvo;
+    private float ultimoCursorExterno = -100f;
     private float presenca;
     private float tempoDesdeRespingo = 10f;
 
@@ -157,10 +158,12 @@ public final class PlasmaVivo {
         this.cursorAlvoX = (float) nx;
         this.cursorAlvoY = (float) ny;
         this.presencaAlvo = 1f;
+        this.ultimoCursorExterno = tempo;
     }
 
     public void cursorSaiu() {
         this.presencaAlvo = 0f;
+        this.ultimoCursorExterno = -100f;
     }
 
     /** Clique: um respingo nasce no ponto clicado. */
@@ -222,7 +225,13 @@ public final class PlasmaVivo {
         gamaAtual += (GAMA[m] - gamaAtual) * suave;
         fase += dt * (velocidadeAtual + 0.4f * nivel);
 
-        float segue = Math.min(1f, dt * 6f);
+        // Sem ninguém guiando, ele se move sozinho: o "ponto de curiosidade" passeia pela tela num caminho que nunca repete
+        if (tempo - ultimoCursorExterno > 2f) {
+            cursorAlvoX = 0.80f * sen(fase * 0.29f) + 0.25f * sen(fase * 0.71f + 1.3f);
+            cursorAlvoY = 0.60f * sen(fase * 0.23f + 2.0f) + 0.22f * sen(fase * 0.53f);
+            presencaAlvo = 1f;
+        }
+        float segue = Math.min(1f, dt * (tempo - ultimoCursorExterno > 2f ? 1.2f : 6f));
         cursorX += (cursorAlvoX - cursorX) * segue;
         cursorY += (cursorAlvoY - cursorY) * segue;
         presenca += (presencaAlvo - presenca) * Math.min(1f, dt * 4f);
