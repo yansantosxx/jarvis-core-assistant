@@ -170,6 +170,8 @@ class PedidosPorTextoTest {
         assertEquals("como vender esse apartamento em Caldas Novas passo a passo",
                 PedidosPorTexto.objetivo("Tenho um apartamento em Caldas Novas. Quero vender esse apartamento em Caldas Novas.").orElseThrow());
         assertTrue(PedidosPorTexto.objetivo("Eu preciso abrir uma empresa de eventos").isPresent());
+        assertEquals("como ganhar dinheiro passo a passo",
+                PedidosPorTexto.objetivo("Preciso ganhar dinheiro Jarvis, como é que a gente faz para ganhar dinheiro?").orElseThrow());
         assertFalse(PedidosPorTexto.objetivo("Quero criar um lembrete para amanhã").isPresent());
         assertFalse(PedidosPorTexto.objetivo("Quero criar uma demanda nova").isPresent());
         assertFalse(PedidosPorTexto.objetivo("Quero saber o placar do jogo").isPresent());

@@ -288,7 +288,7 @@ final class PedidosPorTexto {
                     + "|negociar|financiar|regularizar|emprestar|quitar|poupar|economizar)(?![\\p{L}])[^.!?\\n]*)");
     private static final Pattern ASSUNTO_DO_JARVIS = Pattern.compile(
             "(?iu)(?<![\\p{L}])(?:lembret\\p{L}*|agenda|demanda\\p{L}*|or[çc]amento|proposta|pasta|arquivo\\p{L}*|mem[óo]ria|github|reposit[óo]rio|voz|escuta"
-                    + "|treino|treinamento|documento|tabela|gr[áa]fico|compromisso|jarvis|pessoa|prompt|c[óo]digo|projeto\\s+jarvis)(?![\\p{L}])");
+                    + "|treino|treinamento|documento|tabela|gr[áa]fico|compromisso|pessoa|prompt|c[óo]digo|projeto\\s+jarvis)(?![\\p{L}])");
 
     /**
      * "Quero vender esse apartamento em Caldas Novas", "preciso abrir uma empresa": um objetivo do usuário no mundo,
@@ -303,7 +303,8 @@ final class PedidosPorTexto {
         if (!m.find()) {
             return Optional.empty();
         }
-        String alvo = m.group(1).strip().replaceAll("\\s+", " ");
+        // "ganhar dinheiro Jarvis, como é que a gente faz": tira o chamado e fica só com o objetivo, até a primeira vírgula
+        String alvo = m.group(1).replaceAll("(?iu)(?<![\\p{L}])jarvis(?![\\p{L}])", " ").split(",")[0].strip().replaceAll("\\s+", " ");
         if (alvo.split(" ").length < 2) {
             return Optional.empty();
         }

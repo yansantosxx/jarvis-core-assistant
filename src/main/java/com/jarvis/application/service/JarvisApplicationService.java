@@ -515,7 +515,7 @@ public class JarvisApplicationService {
                     : nomeConhecido.isPresent()
                     ? "\n(Quem falou: " + nomeConhecido.get() + ", uma pessoa que você já conhece pela voz; trate-a pelo nome.)"
                     : quem.get().falante() == com.jarvis.domain.ambiente.Falante.INDETERMINADO
-                    ? "\n(Quem falou: não tenho certeza pela voz. Se for importante saber, pergunte o nome da pessoa; ela pode dizer \"essa voz é da Fulana\" ou \"essa é a minha voz\" para eu aprender.)"
+                    ? "\n(Quem falou: não tenho certeza pela voz. Responda ao pedido normalmente e NÃO pergunte quem está falando.)"
                     : quem.get().falante() == com.jarvis.domain.ambiente.Falante.OUTRO
                     ? "\n(Quem falou: uma voz que não reconheço como a do dono; se disser o nome, o Jarvis registra a voz sozinho.)"
                     : "\n(Quem falou: o dono, voz reconhecida pelo timbre.)");
