@@ -137,4 +137,23 @@ class PedidosPorTextoTest {
         assertEquals(PedidosPorTexto.PedidoDeAnalise.DIA, PedidosPorTexto.pedidoDeAnalise("Jarvis, o quanto você está mais inteligente hoje?").orElseThrow());
         assertFalse(PedidosPorTexto.pedidoDeAnalise("Meça a temperatura da sala").isPresent());
     }
+
+    @Test
+    void reconhecePedidoParaCalar() {
+        for (String f : new String[]{"cala a boca", "Cala a boca, Jarvis!", "silêncio", "para de falar", "Jarvis, chega", "pare de falar agora", "calado"}) {
+            assertTrue(PedidosPorTexto.pedidoParaCalar(f), f);
+        }
+        for (String f : new String[]{"pare a escuta ambiente", "o silêncio da biblioteca é bom para estudar", "chega de saudade é uma música de quem?", "para quem é essa reunião"}) {
+            assertFalse(PedidosPorTexto.pedidoParaCalar(f), f);
+        }
+    }
+
+    @Test
+    void soPerguntasDificeisLigamORaciocinio() {
+        assertTrue(PedidosPorTexto.exigeRaciocinio("Quanto é 17 * 23?"));
+        assertTrue(PedidosPorTexto.exigeRaciocinio("Compare o Ollama com o LM Studio"));
+        assertTrue(PedidosPorTexto.exigeRaciocinio("Por que o céu é azul?"));
+        assertFalse(PedidosPorTexto.exigeRaciocinio("Bom dia"));
+        assertFalse(PedidosPorTexto.exigeRaciocinio("Quais compromissos eu tenho hoje?"));
+    }
 }

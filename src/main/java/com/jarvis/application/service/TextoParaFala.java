@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
  */
 public final class TextoParaFala {
 
-    static final int LIMITE_DE_CARACTERES = 1200;
+    static final int LIMITE_DE_CARACTERES = 420;
+    static final int LIMITE_COM_TABELA = 160;
 
     private static final Pattern LINK_MARKDOWN = Pattern.compile("\\[([^\\]]+)]\\([^)]*\\)");
     private static final Pattern LINHA_DE_FONTES = Pattern.compile("(?imu)^\\s*(?:fontes?|links?|sites?|refer[êe]ncias?)\\s*:.*$");
@@ -34,6 +35,7 @@ public final class TextoParaFala {
         }
         // tabelas são para os olhos: a voz fica com o texto em volta
         String limpo = com.jarvis.domain.texto.TabelasDeTexto.semTabelas(texto);
+        boolean tinhaTabela = com.jarvis.domain.texto.TabelasDeTexto.temTabela(texto);
         limpo = LINK_MARKDOWN.matcher(limpo).replaceAll("$1");
         limpo = LINHA_DE_FONTES.matcher(limpo).replaceAll(" ");
         limpo = LINHA_DE_GRAFICO.matcher(limpo).replaceAll(" ");
@@ -60,8 +62,13 @@ public final class TextoParaFala {
             frases.append(l);
         }
         limpo = frases.toString().replaceAll("\\s+", " ").replaceAll(":\\s*\\.", ".").strip();
+        if (tinhaTabela) {
+            // resposta com tabela: a voz só abre o assunto e manda olhar a tela, nunca lê o relatório
+            String abertura = limpo.length() > LIMITE_COM_TABELA ? cortarNoFimDeUmaFrase(limpo, LIMITE_COM_TABELA) : limpo;
+            return (abertura.isEmpty() ? "" : abertura + " ") + "Os detalhes estão na tela.";
+        }
         if (limpo.length() > LIMITE_DE_CARACTERES) {
-            limpo = cortarNoFimDeUmaFrase(limpo);
+            limpo = cortarNoFimDeUmaFrase(limpo, LIMITE_DE_CARACTERES);
         }
         return limpo;
     }
@@ -78,8 +85,8 @@ public final class TextoParaFala {
         return nome.isEmpty() ? "" : Character.toUpperCase(nome.charAt(0)) + nome.substring(1);
     }
 
-    private static String cortarNoFimDeUmaFrase(String texto) {
-        String trecho = texto.substring(0, LIMITE_DE_CARACTERES);
+    private static String cortarNoFimDeUmaFrase(String texto, int limite) {
+        String trecho = texto.substring(0, limite);
         int fim = Math.max(trecho.lastIndexOf(". "), Math.max(trecho.lastIndexOf("! "), trecho.lastIndexOf("? ")));
         return (fim > 0 ? trecho.substring(0, fim + 1) : trecho).trim();
     }

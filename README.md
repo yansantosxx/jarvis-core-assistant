@@ -16,7 +16,7 @@ O padrão é **100% gratuito e local**: cérebro no Ollama (`qwen3:8b`), ouvido 
 | Interface | Sem prompt (clique para falar), movimento leve, orientação mínima; o prompt volta no menu. Sem buraco negro. |
 | Agentes | Pesquisa, Casa e Agenda, Memória e Pessoas, com Coordenador. Prontos para ganhar mais agentes. |
 | Treino | Coleta local de exemplos que você aprova ou corrige e scripts de QLoRA (`treino/`). |
-| Verificação | **587 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
+| Verificação | **591 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
 
 ![Arquitetura do Jarvis](docs/imagens/arquitetura.png)
 
@@ -94,7 +94,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 19 | Ajuste fino local: coleta de exemplos aprovados e scripts de QLoRA | Coleta testada; `treinar.py` nunca executado |
 | 18 | Identificação de quem fala (dono, pessoas apresentadas, desconhecidos) também no botão Falar | Concluída (só com vozes sintéticas) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **587 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **591 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -546,6 +546,12 @@ Qualquer outra voz do Piper (`.onnx` mais `.onnx.json`, em [rhasspy/piper-voices
 ### Voz mais grave ou mais aguda
 
 `jarvis.voz.piper.tom` (no `application.yml`) muda o tom da voz do Piper: **1.0** é a voz natural, **0.86** (padrão) é grave e imponente, **0.85** é bem grave, acima de 1 fica mais aguda. O ritmo da fala se mantém. Cada voz pronuncia o "r" de um jeito, então vale testar todas. Não consigo ouvir daqui: o ajuste fino é por ouvido.
+
+**Calar o Jarvis.** Enquanto ele fala, o botão Falar vira **Calar**; a tecla **Esc** também corta a fala (e ainda sai da tela cheia); e por texto ou voz vale "cala a boca", "silêncio", "para de falar", "chega". O clique na tela continua sem cortar a resposta.
+
+**Fala curta.** A voz fala no máximo umas 420 letras; resposta com tabela ou relatório só abre o assunto e termina com "Os detalhes estão na tela". Com a escuta ambiente, quem fala com ele recebe resposta de uma ou duas frases, sem puxar assunto.
+
+**Raciocínio nas perguntas difíceis.** O qwen3 roda sem "pensar" para ser rápido. Em conversa livre ou pergunta de conhecimento que pede conta, comparação, análise, "por que" ou explicação, o Jarvis liga o raciocínio do modelo (mais lento, respostas melhores). Isso não faz o modelo de 8 bilhões de parâmetros virar um maior: o teto continua sendo o tamanho dele.
 
 **Voz de robô (exterminador).** Por cima de qualquer voz (Piper, ElevenLabs...) o Jarvis aplica um efeito metálico: modulação em anel de 62 Hz, eco curto de pente, grão de baixa resolução e saturação. Ajuste com `jarvis.voz.robotica.intensidade` (0 a 1, padrão `0.75`; env `JARVIS_VOZ_ROBOTICA_INTENSIDADE`) e desligue com `jarvis.voz.robotica.ativa: false` (env `JARVIS_VOZ_ROBOTICA=false`). Os testes provam que o efeito cria energia metálica nova e não estoura o volume, mas **eu não consigo ouvir daqui**: se ficar áspero demais ou fraco demais, mexa na intensidade e no `piper.tom`.
 

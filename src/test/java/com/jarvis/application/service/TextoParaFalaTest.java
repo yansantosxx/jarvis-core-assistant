@@ -3,6 +3,7 @@ package com.jarvis.application.service;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TextoParaFalaTest {
@@ -55,5 +56,22 @@ class TextoParaFalaTest {
     @Test
     void tiraMarcadoresDeListaEEmojis() {
         assertEquals("Compre leite. Compre pão", TextoParaFala.limpar("- Compre leite\n- Compre pão 🍞"));
+    }
+
+    @Test
+    void respostaComTabelaFalaSoAAberturaEMandaOlharATela() {
+        String resposta = "Aprendizado das últimas 24 horas, hora a hora. Aqui vai o resumo completo com tudo o que entrou e saiu no período inteiro.\n"
+                + "| Período | Pontos |\n|---|---|\n| Agora | 10 |\n| Hoje | 10 |\n";
+        String limpo = TextoParaFala.limpar(resposta);
+
+        assertTrue(limpo.endsWith("Os detalhes estão na tela."), limpo);
+        assertTrue(limpo.length() <= TextoParaFala.LIMITE_COM_TABELA + 40, limpo);
+        assertFalse(limpo.contains("Pontos"));
+    }
+
+    @Test
+    void conversaNormalFicaCurta() {
+        String longa = "Isto é uma frase razoavelmente longa para o teste de fala curta. ".repeat(20);
+        assertTrue(TextoParaFala.limpar(longa).length() <= TextoParaFala.LIMITE_DE_CARACTERES);
     }
 }

@@ -59,6 +59,7 @@ public class JarvisApplicationService {
     private final SpeechToText transcritor;
     private final TextToSpeech sintetizador;
     private final AudioPlayer reprodutor;
+    private volatile int geracaoDeFala;
     private final AtenuadorDeVolume atenuador;
     private final HabitosDeUso habitos;
     private final FonteDeAvisos avisos;
@@ -147,6 +148,11 @@ public class JarvisApplicationService {
             return "Só ouvi barulho, não entendi um pedido. Pode repetir?";
         }
         pergunta = semRuido;
+        // "cala a boca", "silêncio", "para de falar": corta a voz na hora, sem modelo
+        if (PedidosPorTexto.pedidoParaCalar(pergunta)) {
+            interromperFala();
+            return "Calado.";
+        }
         // comandos de controle do próprio Jarvis (ex.: ligar a escuta ambiente) não passam pelo modelo: são instantâneos e não erram
         Optional<String> resposta = comandosRapidos.interpretar(pergunta);
         if (resposta.isPresent()) {
@@ -223,9 +229,15 @@ public class JarvisApplicationService {
                     pessoal == null ? null : pessoal.perguntas(),
                     conversaLivre || grupos.contains(Grupo.LEMBRETES) ? habitos.resumo() : null);
             String sistema = montador.montar(grupos, contextoDoPrompt);
+            boolean pensarFundo = (conversaLivre || grupos.equals(Set.of(Grupo.CONHECIMENTO))) && PedidosPorTexto.exigeRaciocinio(pergunta);
+            if (pensarFundo && sistema.contains("/no_think")) {
+                // pergunta difícil (conta, comparação, análise): deixa o qwen3 raciocinar antes de responder; o resto segue rápido
+                sistema = sistema.replace("/no_think", "/think");
+                log.debug("Raciocínio ligado para esta pergunta");
+            }
             log.debug("Grupos de ferramentas: {}; instruções: {} caracteres", grupos, sistema.length());
             String texto;
-            progresso("Pensando...");
+            progresso(pensarFundo ? "Pensando fundo..." : "Pensando...");
             if (coordenador != null && com.jarvis.domain.agente.Coordenador.precisaDeVarios(grupos, previa.ativa() && !previa.dossie().isBlank())) {
                 // o pedido toca em mais de um assunto (ex.: achar o jogo na web e marcar na agenda): agentes especialistas, coordenados
                 progresso("Agentes trabalhando...");
@@ -403,6 +415,7 @@ public class JarvisApplicationService {
                     : "\n(Quem falou: o dono, voz reconhecida pelo timbre.)");
         }
         if (quem.isPresent()) {
+            nota.append("\n(Conversa por voz: responda em uma ou duas frases, direto ao ponto, sem puxar assunto nem devolver pergunta.)");
             nota.append("\n(Só diga quem está falando conforme a linha acima; nunca adivinhe pelo nome que aparece na pergunta.)");
         }
         if (anotado != null) {
@@ -573,8 +586,12 @@ public class JarvisApplicationService {
             return;
         }
         atenuador.abaixar(); // já abaixado desde a gravação por voz; aqui cobre respostas faladas de mensagens digitadas
+        int minhaVez = geracaoDeFala;
         try {
-            reprodutor.reproduzir(sintetizador.sintetizar(PronunciaDoNome.paraFala(falavel)));
+            var audio = sintetizador.sintetizar(PronunciaDoNome.paraFala(falavel));
+            if (minhaVez == geracaoDeFala) {   // se mandaram calar durante a síntese, não toca
+                reprodutor.reproduzir(audio);
+            }
         } finally {
             atenuador.restaurar();
         }
@@ -582,6 +599,7 @@ public class JarvisApplicationService {
 
     /** Corta a fala do Jarvis no meio (clique na tela enquanto ele fala). */
     public void interromperFala() {
+        geracaoDeFala++;
         reprodutor.parar();
     }
 

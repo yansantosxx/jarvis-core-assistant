@@ -254,4 +254,24 @@ final class PedidosPorTexto {
         return t.matches(".*\\b(teste|prova|avaliacao|benchmark)\\b.*\\b(inteligencia|qi|raciocinio)\\b.*")
                 || t.matches(".*\\b(me avalie|te avaliar|avalie voce|avaliar o jarvis|avalie o jarvis|meca (a )?sua inteligencia|medir (a )?sua inteligencia|quanto voce e inteligente|qual (e )?o seu qi)\\b.*");
     }
+
+    /** "Cala a boca", "silêncio", "para de falar", "chega": corta a fala na hora, sem passar pelo modelo. */
+    public static boolean pedidoParaCalar(String mensagem) {
+        String t = com.jarvis.domain.texto.Textos.normalizar(mensagem).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").strip();
+        if (t.isEmpty() || t.split(" ").length > 6) {
+            return false;
+        }
+        return t.matches("(jarvis )?(ja )?(cala|calar|calado|cale|calma)( (a )?(boca|se|ai|agora))?( jarvis)?")
+                || t.matches("(jarvis )?(silencio|chega|ja chega|xiu|shh+|quieto|fica quieto|fique quieto)( (agora|jarvis|ai))?")
+                || t.matches("(jarvis )?(para|pare|parar|chega) (de )?(falar|isso|ai|agora|a fala)( agora)?( jarvis)?");
+    }
+
+    /** Perguntas que se beneficiam de o modelo pensar antes (conta, comparação, análise, explicação): o raciocínio liga só nelas. */
+    public static boolean exigeRaciocinio(String mensagem) {
+        String t = com.jarvis.domain.texto.Textos.normalizar(mensagem);
+        if (t.split("\\s+").length >= 25 || t.matches(".*\\d\\s*[-+*/x]\\s*\\d.*")) {
+            return true;
+        }
+        return t.matches(".*\\b(calcul\\w*|compar\\w*|analis\\w*|planej\\w*|estrateg\\w*|raciocin\\w*|logica|resolva|resolver|prove|passo a passo|por que|porque|pros e contras|diferenca entre|vale a pena|qual (e )?(o )?melhor|explique|explica|quanto (e|da|fica|sera|custa)|quantos? \\w+ (sao|tem|cabem))\\b.*");
+    }
 }

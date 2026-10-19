@@ -188,8 +188,8 @@ public class MainController {
     /** Com a escuta ambiente ligada o microfone já está aberto: o jeito de falar é chamar por voz, então o botão Falar fica desligado. */
     private void atualizarBotaoFalar() {
         boolean ambiente = servico.escutaAmbienteLigada();
-        boolean ocupado = estado == Estado.PROCESSANDO || estado == Estado.FALANDO;
-        talkButton.setDisable(ocupado || (ambiente && estado != Estado.GRAVANDO));
+        boolean ocupado = estado == Estado.PROCESSANDO;
+        talkButton.setDisable(ocupado || (ambiente && estado != Estado.GRAVANDO && estado != Estado.FALANDO));
         talkButton.setTooltip(ambiente ? new Tooltip("Escuta ambiente ligada: chame por voz, dizendo \"Jarvis, ...\" e fique 1 s em silêncio para enviar.") : null);
     }
 
@@ -279,10 +279,22 @@ public class MainController {
         switch (estado) {
             case OCIOSO -> iniciarGravacao();
             case GRAVANDO -> pararGravacaoETranscrever();
-            case PROCESSANDO, FALANDO -> {
-                // ignora cliques enquanto o Jarvis está ocupado
+            case FALANDO -> calar();
+            case PROCESSANDO -> {
+                // ignora cliques enquanto o Jarvis está pensando
             }
         }
+    }
+
+    /** Corta a fala do Jarvis (botão Calar ou tecla Esc). O clique na tela continua sem cortar. */
+    public void calar() {
+        if (estado != Estado.FALANDO) {
+            return;
+        }
+        emSegundoPlano(() -> {
+            servico.interromperFala();
+            return null;
+        }, vazio -> { }, erro -> { });
     }
 
     @FXML
@@ -500,7 +512,7 @@ public class MainController {
         inputField.setDisable(!ocioso);
         sendButton.setDisable(!ocioso);
         atualizarBotaoFalar();
-        talkButton.setText(gravando ? "Parar" : "Falar");
+        talkButton.setText(gravando ? "Parar" : novoEstado == Estado.FALANDO ? "Calar" : "Falar");
         atualizarButton.setDisable(!ocioso);
         ambienteButton.setDisable(!ocioso);
         vozCombo.setDisable(!ocioso);
