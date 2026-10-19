@@ -67,6 +67,11 @@ public class PlasmaView extends Pane {
         motor.definirModo(modo);
     }
 
+    /** Enquanto o Jarvis pensa e busca na web, o cenário vira o de pesquisa. Chame na thread do JavaFX. */
+    public void setPesquisando(boolean pesquisando) {
+        motor.definirPesquisando(pesquisando);
+    }
+
     /** De onde vem o volume da voz (0 a 1), consultado a cada quadro. */
     public void setFonteDeNivel(DoubleSupplier fonte) {
         this.fonteDeNivel = fonte == null ? () -> 0 : fonte;

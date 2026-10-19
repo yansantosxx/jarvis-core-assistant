@@ -160,6 +160,7 @@ public class MainController {
         });
         servico.aoProgresso(passo -> javafx.application.Platform.runLater(() -> {
             progressoAtual = passo;
+            plasma.setPesquisando(estado == Estado.PROCESSANDO && passo != null && passo.toLowerCase().contains("pesquis"));
             if (estado == Estado.PROCESSANDO) {
                 statusLabel.setText(passo);
                 atualizarOrientacao();
@@ -554,6 +555,7 @@ public class MainController {
         this.estado = novoEstado;
         if (novoEstado != Estado.PROCESSANDO) {
             progressoAtual = null;
+            plasma.setPesquisando(false);
         }
         statusLabel.setText(status);
 

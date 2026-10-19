@@ -47,7 +47,7 @@
 
 ## Visão geral
 
-Um **General** conversa com você e aciona **Tenentes** (grupos de ferramentas: agenda, lembretes, memória, pessoas, finanças, arquivos, web, sandbox e outros). Quando o pedido toca em vários assuntos, **agentes especialistas** trabalham juntos, coordenados. A interface é um **personagem de fliperama de quatro dimensões** numa cidade cyberpunk em tela cheia, com a forma 4D antiga em miniatura como companheira: clique em qualquer lugar e fale (1 segundo de silêncio envia).
+Um **General** conversa com você e aciona **Tenentes** (grupos de ferramentas: agenda, lembretes, memória, pessoas, finanças, arquivos, web, sandbox e outros). Quando o pedido toca em vários assuntos, **agentes especialistas** trabalham juntos, coordenados. A interface é um **personagem de fliperama de quatro dimensões** numa cidade cyberpunk em tela cheia, com a forma 4D antiga em miniatura que só aparece dentro dele quando pensa: clique em qualquer lugar e fale (1 segundo de silêncio envia).
 
 | Princípio | Na prática |
 |---|---|
@@ -71,7 +71,7 @@ Um **General** conversa com você e aciona **Tenentes** (grupos de ferramentas: 
 | Ferramentas | Agenda, demandas, lembretes, arquivos (lê PDF, Word, prints e fotos), finanças, propostas em PDF, web, GitHub, pontes MCP, texto e contas exatos, resumo do dia e **sandbox em Docker**. |
 | Segurança | **Porteiro em código:** depois de ler web, arquivo ou e-mail, ações que executam, movem, apagam, enviam ou mexem em dinheiro só rodam com sua confirmação ("sim") numa nova mensagem, inclusive as das pontes MCP. |
 | Voz | Whisper com vocabulário seu; Piper em trechos curtos com efeito de robô opcional; botão **Calar**, tecla Esc. |
-| Interface | Drone cyberpunk em tela cheia (cabeça blindada, olho de varredura, vocoder, HUD de dados, rastro de falha digital, absorve bits), tesseract companheiro, cidade com letreiros de néon, chuva e chão de grade; sem prompt por padrão. |
+| Interface | Drone cyberpunk em tela cheia (cabeça blindada, olho de varredura, vocoder, HUD de dados, rastro de falha digital, absorve bits), tesseract que só aparece quando ele pensa, cenário próprio para cada estado, cidade com letreiros de néon, chuva e chão de grade; sem prompt por padrão. |
 | Treino | Coleta de exemplos aprovados ou corrigidos por você e scripts de QLoRA (`treino/`). |
 | Verificação | **732 testes unitários** (240 classes de produção, 101 de teste), rodados fora do Maven. |
 
@@ -159,20 +159,21 @@ A tela é o **personagem do Jarvis** no cenário. Sem prompt, uma frase discreta
 
 **Privacidade:** por padrão tudo roda local e as lâmpadas de nuvem só acendem se você escolher e der a chave. Com `jarvis.privacidade.somente-local: true`, nenhum modelo externo é aceito, mesmo com chave: as lâmpadas de nuvem aparecem indisponíveis ("modo privado") e o Ollama, o whisper.cpp e o modelo de embeddings só abrem em endereço local.
 
-O personagem muda de cor e de comportamento conforme o estado do Jarvis:
+O personagem e o **cenário inteiro** mudam conforme o estado do Jarvis (a troca é suave e vem com uma falha na imagem):
 
-![Os quatro estados do personagem: ocioso, ouvindo, pensando e falando](docs/imagens/personagem-estados.png)
+![Os cinco estados do personagem: ocioso, ouvindo, pensando, falando e pesquisando](docs/imagens/personagem-estados.png)
 
-| Estado | Cor | O que o personagem faz |
-|---|---|---|
-| Ocioso | ciano e magenta | patrulha flutuando (às vezes rente ao chão), o olho varre a fenda do visor, caça os bits que o companheiro solta |
-| Ouvindo (você falando) | verde ácido | vem para a frente da tela e cresce, o olho abre e trava no centro, ondas de captação entram pelos lados e o vocoder segue o volume |
-| Pensando (a IA trabalhando) | ultravioleta | puxa o tesseract para dentro do corpo (ele gira visível através do vidro), olhos de "carregando", ecos 4D tremendo em volta |
-| Falando (Jarvis respondendo) | âmbar e vermelho | a boca de LED vira equalizador com o volume da voz, anéis de som saem dela e o tesseract flutua acima da cabeça |
+| Estado | Cor | Personagem | Cenário |
+|---|---|---|---|
+| Ocioso | ciano e magenta | patrulha flutuando (às vezes rente ao chão), o olho varre a fenda do visor, caça os bits que caem do céu | cidade com chuva, letreiros e **carros voadores** cruzando o céu |
+| Ouvindo (você falando) | verde ácido | vem para a frente da tela e cresce, o olho abre e trava no centro, ondas de captação entram pelos lados | **espectro do microfone** no horizonte e uma onda de voz chegando dos dois lados; a chuva desacelera |
+| Pensando (a IA trabalhando) | ultravioleta | o **círculo 4D** (tesseract) aparece dentro do corpo, no centro, girando atrás do vidro; ecos 4D tremem em volta | a cidade escurece e uma **rede de neurônios** manda pulsos de luz para ele; a chuva de dados acelera |
+| Falando (Jarvis respondendo) | âmbar e vermelho | a boca de LED vira equalizador com o volume da voz, anéis de som saem dela | **refletores** varrem o palco, letreiro **ON AIR** e o **espectro da voz** sobe pelo chão; a chuva quase para |
+| Pesquisando (buscando na web) | azul de rede e verde-água | o círculo some e o olho varre a fenda de ponta a ponta, rápido | **páginas da web** voando pelo céu com a linha sendo lida, **radar** girando e uma linha de varredura descendo; "QUERY>WWW" e contador de resultados |
+
+O círculo 4D **não fica mais à mostra o tempo todo**: ele só aparece, no centro do corpo, enquanto o Jarvis pensa, e some assim que o pensamento acaba. O estado "pesquisando" é ligado ao progresso real: quando o Jarvis avisa que está pesquisando na web, o cenário muda sozinho.
 
 **O personagem.** É um desenho original: a cabeça de um drone de rua, blindada e angular, com queixo afilado, aletas e antenas, em metal preto fosco com placas, costuras de luz e uma faixa de alerta. No rosto, uma fenda de visor em V com **um olho só**, um segmento de luz que varre a fenda como um scanner e segue para onde ele vai ou para onde você clicou. No queixo, uma **grade de vocoder** que vira onda quando ele fala. Ao lado, um **HUD** em letras de pixel ("JARVIS [IDLE]", o estado e quantos dados ele já absorveu). Ele é uma fatia de um ser de 4 dimensões: quando corre, aparecem **ecos coloridos** atrás dele. Voa com dois bocais de propulsão que soltam fagulhas e deixa um **rastro de falha digital**, blocos que escorregam e mudam de cor antes de sumir.
-
-**O companheiro.** A forma 4D de antes (massa de energia e **tesseract**, o mesmo motor `PlasmaVivo`) agora é pequena e orbita o personagem, presa por um **feixe de energia** que ondula com a voz. Quando passa atrás dele, fica mais escura.
 
 **Clique.** Longe dele, caem **bits** (0 e 1 de néon) no ponto e aparece uma marca de losango; ocioso, ele corre até lá e absorve cada um (o vocoder pisca e, às vezes, a imagem falha). Em cima dele, ele **trava a mira**: o olho vira uma cruz, o HUD mostra "[LOCK]", a imagem dá uma falha e ele espalha bits. O clique nunca interrompe a fala: para isso continuam **Calar**, **Esc** e "cala a boca".
 
@@ -259,7 +260,7 @@ O visual é ciberpunk sujo: tons de fuligem e ferrugem, neon ciano, magenta e am
 
 ### O personagem (renderização)
 
-`PersonagemVivo` é um renderizador por software em Java puro (quadro interno de 252 px de altura com a proporção da janela, esticado com suavização; o fundo e o acabamento são calculados em paralelo). Ele desenha o cenário, o rastro, os bits, os ecos, o feixe, o corpo, o rosto e os anéis, e cola por cima o quadro de um `PlasmaVivo` de 64×64 (o companheiro). Entradas: modo, nível de voz e cliques. Medido aqui, em 640×252 numa CPU de 2 núcleos, ficou em cerca de **7 ms por quadro**; no seu PC deve sobrar. Se ficar pesado, reduza `ALTURA_INTERNA` em `PlasmaView`. Como não depende do JavaFX, é testado sem interface gráfica (posição, caça aos bits, rastro, boca, companheiro dentro do corpo ao pensar) e gera as imagens deste README. O `PlasmaEngine` (esfera) continua só para o gerador de imagens antigo.
+`PersonagemVivo` é um renderizador por software em Java puro (quadro interno de 252 px de altura com a proporção da janela, esticado com suavização; o fundo e o acabamento são calculados em paralelo). Ele desenha o cenário, o cenário de cada estado, o rastro, os bits, os ecos, o corpo, o rosto e os anéis, e cola dentro do corpo, só quando ele pensa, o quadro de um `PlasmaVivo` de 64×64. Entradas: modo, nível de voz e cliques. Medido aqui, em 640×252 numa CPU de 2 núcleos, ficou em cerca de **7 ms por quadro**; no seu PC deve sobrar. Se ficar pesado, reduza `ALTURA_INTERNA` em `PlasmaView`. Como não depende do JavaFX, é testado sem interface gráfica (posição, caça aos bits, rastro, boca, forma 4D só ao pensar, cenário de cada estado) e gera as imagens deste README. O `PlasmaEngine` (esfera) continua só para o gerador de imagens antigo.
 
 ### Threads
 

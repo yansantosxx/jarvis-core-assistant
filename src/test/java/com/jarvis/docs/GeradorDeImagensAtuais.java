@@ -39,7 +39,7 @@ public final class GeradorDeImagensAtuais {
 
         ImageIO.write(faixaDeModos(), "png", destino.resolve("personagem-estados.png").toFile());
         ImageIO.write(janela(Modo.OCIOSO, 0, "clique na tela para falar", false, false, false), "png", destino.resolve("interface-sem-prompt.png").toFile());
-        ImageIO.write(janela(Modo.PENSANDO, 0, "pesquisando na web...", false, false, false), "png", destino.resolve("interface-pesquisando.png").toFile());
+        ImageIO.write(janela(Modo.PENSANDO, true, 0, "pesquisando na web...", false, false), "png", destino.resolve("interface-pesquisando.png").toFile());
         ImageIO.write(janela(Modo.OCIOSO, 0, "", true, false, false), "png", destino.resolve("interface-com-prompt.png").toFile());
         ImageIO.write(janela(Modo.OCIOSO, 0, "clique na tela para falar", false, true, false), "png", destino.resolve("interface-menu.png").toFile());
         System.out.println("imagens geradas em " + destino);
@@ -47,6 +47,10 @@ public final class GeradorDeImagensAtuais {
 
     /** O personagem num estado, depois de alguns segundos de vida (com bits no ar), esticado como na janela. */
     private static BufferedImage plasma(Modo modo, double nivel, int w, int h) {
+        return plasma(modo, false, nivel, w, h);
+    }
+
+    private static BufferedImage plasma(Modo modo, boolean pesquisando, double nivel, int w, int h) {
         int ai = 252;
         int li = Math.max(64, Math.round(ai * w / (float) h));
         PersonagemVivo p = new PersonagemVivo(li, ai);
@@ -57,6 +61,7 @@ public final class GeradorDeImagensAtuais {
             p.avancar(1 / 30.0);
         }
         p.definirModo(modo);
+        p.definirPesquisando(pesquisando);
         for (int i = 0; i < 90; i++) {
             p.definirNivel(nivel > 0 ? nivel * (0.55 + 0.45 * Math.abs(Math.sin(i * 0.5))) : 0);
             p.avancar(1 / 30.0);
@@ -87,20 +92,21 @@ public final class GeradorDeImagensAtuais {
     }
 
     private static BufferedImage faixaDeModos() {
-        Modo[] modos = Modo.values();
-        String[] nomes = {"Ocioso", "Ouvindo", "Pensando", "Falando"};
-        String[] dicas = {"clique na tela para falar", "ouvindo... clique para enviar", "pesquisando na web...", "respondendo..."};
-        double[] niveis = {0, 0.55, 0, 0.6};
-        int w = 480;
-        int h = 270;
-        BufferedImage faixa = new BufferedImage(w * 2, (h + 44) * 2, BufferedImage.TYPE_INT_ARGB);
+        Modo[] modos = {Modo.OCIOSO, Modo.OUVINDO, Modo.PENSANDO, Modo.FALANDO, Modo.PENSANDO};
+        String[] nomes = {"Ocioso", "Ouvindo", "Pensando", "Falando", "Pesquisando"};
+        String[] dicas = {"carros voadores cruzam o céu", "espectro do microfone e a onda da voz", "o círculo 4D aparece e os neurônios disparam",
+                "refletores, ON AIR e espectro da voz", "páginas da web, radar e varredura"};
+        double[] niveis = {0, 0.55, 0, 0.6, 0};
+        int w = 400;
+        int h = 225;
+        BufferedImage faixa = new BufferedImage(w * 3, (h + 44) * 2, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = g(faixa);
         g.setColor(new Color(0x02, 0x05, 0x0b));
         g.fillRect(0, 0, faixa.getWidth(), faixa.getHeight());
-        for (int i = 0; i < 4; i++) {
-            int x = (i % 2) * w;
-            int y = (i / 2) * (h + 44);
-            g.drawImage(plasma(modos[i], niveis[i], w, h), x, y, null);
+        for (int i = 0; i < 5; i++) {
+            int x = (i % 3) * w + (i >= 3 ? w / 2 : 0);
+            int y = (i / 3) * (h + 44);
+            g.drawImage(plasma(modos[i], i == 4, niveis[i], w, h), x, y, null);
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
             g.setColor(new Color(0x7f, 0xe3, 0xff));
             centralizado(g, nomes[i], x, y + h + 20, w);
@@ -113,9 +119,13 @@ public final class GeradorDeImagensAtuais {
     }
 
     private static BufferedImage janela(Modo modo, double nivel, String dica, boolean comPrompt, boolean comMenu, boolean x) {
+        return janela(modo, false, nivel, dica, comPrompt, comMenu);
+    }
+
+    private static BufferedImage janela(Modo modo, boolean pesquisando, double nivel, String dica, boolean comPrompt, boolean comMenu) {
         BufferedImage img = new BufferedImage(L, A, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = g(img);
-        g.drawImage(plasma(modo, nivel, L, A), 0, 0, null);
+        g.drawImage(plasma(modo, pesquisando, nivel, L, A), 0, 0, null);
         // botão do menu (três linhas)
         g.setColor(new Color(255, 255, 255, 190));
         for (int i = 0; i < 3; i++) {

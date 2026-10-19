@@ -134,16 +134,86 @@ class PersonagemVivoTest {
     }
 
     @Test
-    void pensandoPuxaAFormaQuatroDParaDentroDoCorpo() {
+    void aFormaQuatroDSoApareceQuandoEleEstaPensando() {
         PersonagemVivo p = novo();
-        rodar(p, 1.0);
-        assertTrue(p.distanciaDoCompanheiro() > 1.5f, "orbitando: " + p.distanciaDoCompanheiro());
+        for (PlasmaEngine.Modo modo : new PlasmaEngine.Modo[]{PlasmaEngine.Modo.OCIOSO, PlasmaEngine.Modo.OUVINDO, PlasmaEngine.Modo.FALANDO}) {
+            p.definirModo(modo);
+            rodar(p, 3.0);
+            assertTrue(p.companheiroVisivel() < 0.02f, modo + ": o círculo devia estar escondido, visível " + p.companheiroVisivel());
+        }
 
         p.definirModo(PlasmaEngine.Modo.PENSANDO);
         rodar(p, 3.0);
-
         assertEquals(PersonagemVivo.Expressao.CARREGANDO, p.expressao());
-        assertTrue(p.distanciaDoCompanheiro() < 0.3f, "devia estar dentro: " + p.distanciaDoCompanheiro());
+        assertTrue(p.companheiroVisivel() > 0.95f, "pensando devia estar inteiro dentro do corpo: " + p.companheiroVisivel());
+        assertTrue(distancia(p, p.largura() * 0.5, p.altura() * 0.42) < p.altura() * 0.08, "pensando fica no centro");
+
+        p.definirModo(PlasmaEngine.Modo.FALANDO);
+        rodar(p, 2.0);
+        assertTrue(p.companheiroVisivel() < 0.02f, "ao terminar de pensar o círculo some");
+    }
+
+    @Test
+    void cadaEstadoTemOSeuCenarioETrocaSuave() {
+        PersonagemVivo p = novo();
+        rodar(p, 1.0);
+        assertTrue(p.pesoDoCenario(0) > 0.95f);
+
+        p.definirModo(PlasmaEngine.Modo.OUVINDO);
+        rodar(p, 0.3);
+        assertTrue(p.pesoDoCenario(0) > 0.05f && p.pesoDoCenario(1) > 0.05f, "a troca devia ser gradual");
+        rodar(p, 3.0);
+        assertTrue(p.pesoDoCenario(1) > 0.95f);
+
+        p.definirModo(PlasmaEngine.Modo.PENSANDO);
+        rodar(p, 3.0);
+        assertTrue(p.pesoDoCenario(2) > 0.95f);
+
+        p.definirPesquisando(true);
+        rodar(p, 3.0);
+        assertTrue(p.pesoDoCenario(4) > 0.95f);
+        assertEquals(PersonagemVivo.Expressao.PESQUISANDO, p.expressao());
+        assertTrue(p.companheiroVisivel() < 0.02f, "pesquisando o círculo também some");
+
+        p.definirModo(PlasmaEngine.Modo.FALANDO);
+        rodar(p, 3.0);
+        assertTrue(p.pesoDoCenario(3) > 0.95f);
+        assertEquals(PersonagemVivo.Expressao.FALANDO, p.expressao());
+    }
+
+    @Test
+    void osCenariosSaoVisivelmenteDiferentesEntreSi() {
+        PersonagemVivo p = novo();
+        int[][] quadros = new int[5][];
+        PlasmaEngine.Modo[] modos = {PlasmaEngine.Modo.OCIOSO, PlasmaEngine.Modo.OUVINDO, PlasmaEngine.Modo.PENSANDO,
+                PlasmaEngine.Modo.FALANDO, PlasmaEngine.Modo.PENSANDO};
+        for (int i = 0; i < 5; i++) {
+            p.definirModo(modos[i]);
+            p.definirPesquisando(i == 4);
+            p.definirNivel(i == 1 || i == 3 ? 0.7 : 0);
+            rodar(p, 3.5);
+            quadros[i] = quadro(p);
+        }
+        for (int i = 0; i < 5; i++) {
+            for (int j = i + 1; j < 5; j++) {
+                long diferentes = 0;
+                for (int k = 0; k < quadros[i].length; k++) {
+                    if (quadros[i][k] != quadros[j][k]) {
+                        diferentes++;
+                    }
+                }
+                assertTrue(diferentes > quadros[i].length / 10, "cenários " + i + " e " + j + " quase iguais: " + diferentes);
+            }
+        }
+    }
+
+    @Test
+    void pesquisarSoValeEnquantoEstaPensando() {
+        PersonagemVivo p = novo();
+        p.definirPesquisando(true);
+        rodar(p, 2.0);
+        assertEquals(PersonagemVivo.Expressao.NORMAL, p.expressao());
+        assertTrue(p.pesoDoCenario(0) > 0.95f);
     }
 
     @Test
