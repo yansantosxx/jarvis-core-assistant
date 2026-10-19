@@ -58,18 +58,37 @@ public final class PlasmaVivo {
     private static final float[] INTENSIDADE = {0.92f, 1.00f, 1.10f, 1.18f};
     private static final float[] GAMA = {1.30f, 1.05f, 0.95f, 0.85f};
 
-    // Paletas: sombra, médio, claro, brilho (RGB 0..255). A cor de cada modo é a mesma; só a intensidade e o gradiente variam.
+    // Paletas ciberpunk: sombra (quase preto arroxeado), médio, claro e brilho (RGB 0..255). Duas cores de neon em cada
+    // modo (sombras quentes, luzes frias) dão o contraste de néon de cidade chuvosa. Cada modo mantém a sua cor.
     private static final float[][][] PALETAS = {
-            {{1, 3, 12}, {8, 62, 175}, {40, 185, 255}, {215, 246, 255}},      // OCIOSO: azul profundo e ciano
-            {{0, 8, 8}, {0, 120, 98}, {40, 232, 165}, {218, 255, 236}},       // OUVINDO: verde-água
-            {{7, 1, 16}, {100, 32, 190}, {215, 80, 245}, {255, 208, 255}},    // PENSANDO: violeta
-            {{14, 4, 0}, {195, 88, 6}, {255, 180, 48}, {255, 247, 208}}       // FALANDO: âmbar
+            {{6, 0, 22}, {170, 10, 150}, {25, 215, 255}, {225, 255, 255}},    // OCIOSO: magenta nas sombras, ciano nas luzes
+            {{0, 10, 10}, {0, 135, 105}, {150, 255, 45}, {235, 255, 200}},    // OUVINDO: verde tóxico e ácido
+            {{10, 0, 30}, {105, 20, 215}, {255, 45, 205}, {255, 205, 255}},   // PENSANDO: ultravioleta e rosa choque
+            {{22, 2, 0}, {175, 18, 42}, {255, 175, 30}, {255, 248, 205}}      // FALANDO: vermelho sódio e âmbar
     };
+
+    // Neon das linhas (hipercubo e anéis): duas cores por modo
+    private static final float[][][] NEONS = {
+            {{30, 230, 255}, {255, 40, 190}},
+            {{150, 255, 40}, {30, 240, 200}},
+            {{150, 80, 255}, {255, 50, 200}},
+            {{255, 190, 40}, {255, 50, 110}}
+    };
+
+    private static final int ISO_BANDAS = 9;
+    private static final float DURACAO_DO_GLITCH = 0.16f;
 
     private int largura;
     private int altura;
     private float[] campo = new float[0];
     private final float[][] paletaAtual = new float[4][3];
+    private final float[][] neonAtual = new float[2][3];
+    private final java.util.Random acaso = new java.util.Random(7);
+    private float proximoGlitch = 3.5f;
+    private float glitchRestante;
+    private final float[] glitchY0 = new float[3];
+    private final float[] glitchY1 = new float[3];
+    private final float[] glitchDx = new float[3];
     private final int[] tabelaDeCores = new int[256 * 3];
 
     private PlasmaEngine.Modo modo = PlasmaEngine.Modo.OCIOSO;
@@ -99,6 +118,9 @@ public final class PlasmaVivo {
         redimensionar(largura, altura);
         for (int i = 0; i < 4; i++) {
             System.arraycopy(PALETAS[0][i], 0, paletaAtual[i], 0, 3);
+        }
+        for (int i = 0; i < 2; i++) {
+            System.arraycopy(NEONS[0][i], 0, neonAtual[i], 0, 3);
         }
         reconstruirTabelaDeCores();
     }
@@ -209,6 +231,9 @@ public final class PlasmaVivo {
         if (nivelAlvo - antes > 0.30f && nivelAlvo > 0.45f && tempoDesdeRespingo > 0.6f) {
             novoRespingo(coracaoX(), coracaoY(), 0.35f + 0.3f * nivelAlvo);
             tempoDesdeRespingo = 0f;
+            if (acaso.nextFloat() < 0.35f) {
+                iniciarGlitch();
+            }
         }
 
         boolean mudou = false;
@@ -227,6 +252,19 @@ public final class PlasmaVivo {
         if (mudou) {
             reconstruirTabelaDeCores();
         }
+        for (int i = 0; i < 2; i++) {
+            for (int c = 0; c < 3; c++) {
+                neonAtual[i][c] += (NEONS[m][i][c] - neonAtual[i][c]) * passo;
+            }
+        }
+
+        // Falha digital: de vez em quando (e num pico de voz, às vezes) algumas faixas escorregam por um instante
+        glitchRestante = Math.max(0f, glitchRestante - dt);
+        proximoGlitch -= dt;
+        if (proximoGlitch <= 0f) {
+            iniciarGlitch();
+            proximoGlitch = 4f + acaso.nextFloat() * 7f;
+        }
 
         int vivos = 0;
         for (int i = 0; i < respingos; i++) {
@@ -240,6 +278,15 @@ public final class PlasmaVivo {
             }
         }
         respingos = vivos;
+    }
+
+    private void iniciarGlitch() {
+        glitchRestante = DURACAO_DO_GLITCH;
+        for (int k = 0; k < glitchY0.length; k++) {
+            glitchY0[k] = acaso.nextFloat();
+            glitchY1[k] = glitchY0[k] + 0.03f + 0.08f * acaso.nextFloat();
+            glitchDx[k] = (acaso.nextFloat() - 0.5f) * 0.07f;
+        }
     }
 
     /** Desenha o quadro. {@code pixels} deve ter {@code largura * altura} posições. */
@@ -394,6 +441,13 @@ public final class PlasmaVivo {
                 float cristaBrilho = difusa > plano ? (difusa - plano) * d * (0.5f + 0.35f * niv) : 0f;
                 float excesso = v > 1f ? v - 1f : 0f;
                 float realce = cristaBrilho * 1.2f + excesso * 0.8f;
+                // Curvas de nível de néon, como um holograma de dados sobre a massa
+                float bandas = v * ISO_BANDAS;
+                float fr = bandas - (float) Math.floor(bandas);
+                float distBanda = Math.min(fr, 1f - fr);
+                if (distBanda < 0.08f) {
+                    realce += (1f - distBanda / 0.08f) * Math.min(1f, v * 3f) * 0.55f;
+                }
                 r += cBriR * realce;
                 g += cBriG * realce;
                 b += cBriB * realce;
@@ -402,6 +456,169 @@ public final class PlasmaVivo {
                 float wx = ((px + 0.5f) / w * 2f - 1f);
                 float vinheta = 1f - 0.45f * Math.min(1f, (wx * wx + wy * wy) * 0.55f);
                 pixels[linha + px] = empacotar(r * vinheta, g * vinheta, b * vinheta);
+            }
+        });
+
+        desenharHiperCubo(pixels, w, h, (cx / asp + 1f) * 0.5f * w, (cy + 1f) * 0.5f * h, f, niv, respiracao);
+        desenharAneis(pixels, w, h, (cx / asp + 1f) * 0.5f * w, (cy + 1f) * 0.5f * h, f, niv);
+        posProcessar(pixels, w, h, f, niv);
+    }
+
+    // --- O hipercubo: um tesseract (cubo de 4 dimensões) girando nos planos que só existem na quarta ----------
+
+    private static void girar(float[] v, int a, int b, float ang) {
+        float c = cos(ang);
+        float s = sen(ang);
+        float x = v[a] * c - v[b] * s;
+        float y = v[a] * s + v[b] * c;
+        v[a] = x;
+        v[b] = y;
+    }
+
+    private void desenharHiperCubo(int[] px, int w, int h, float centroX, float centroY, float f, float niv, float respiracao) {
+        float[] sx = new float[16];
+        float[] sy = new float[16];
+        float[] sw = new float[16];
+        float[] sz = new float[16];
+        float giro = modo == PlasmaEngine.Modo.PENSANDO ? 2.4f : 1f;
+        float a1 = f * 0.31f * giro;
+        float a2 = f * 0.23f * giro;
+        float a3 = f * 0.13f * giro;
+        float escala = 0.145f * h * respiracao * (1f + 0.07f * niv);
+        float[] v = new float[4];
+        for (int i = 0; i < 16; i++) {
+            v[0] = (i & 1) == 0 ? -1f : 1f;
+            v[1] = (i & 2) == 0 ? -1f : 1f;
+            v[2] = (i & 4) == 0 ? -1f : 1f;
+            v[3] = (i & 8) == 0 ? -1f : 1f;
+            girar(v, 0, 3, a1);   // planos com a quarta coordenada (w): é daqui que vem a "dobra" do cubo por dentro de si
+            girar(v, 2, 3, a2);
+            girar(v, 0, 1, a3);
+            float p4 = 3.2f / (3.2f - v[3]);
+            float x = v[0] * p4;
+            float y = v[1] * p4;
+            float z = v[2] * p4;
+            float p3 = 5f / (5f - z);
+            sx[i] = centroX + x * p3 * escala;
+            sy[i] = centroY + y * p3 * escala;
+            sw[i] = v[3];
+            sz[i] = z;
+        }
+        float brilho = 0.62f + 0.35f * niv;
+        for (int i = 0; i < 16; i++) {
+            for (int bit = 0; bit < 4; bit++) {
+                int j = i ^ (1 << bit);
+                if (j < i) {
+                    continue;
+                }
+                float dx = sx[j] - sx[i];
+                float dy = sy[j] - sy[i];
+                int passos = Math.max(2, (int) Math.sqrt(dx * dx + dy * dy));
+                for (int k = 0; k <= passos; k++) {
+                    float t = k / (float) passos;
+                    float wv = sw[i] + (sw[j] - sw[i]) * t;
+                    float zv = sz[i] + (sz[j] - sz[i]) * t;
+                    float mistura = Math.max(0f, Math.min(1f, (wv + 1.4f) / 2.8f));
+                    float fundo = 0.55f + 0.45f * Math.max(0f, Math.min(1f, (zv + 2f) / 4f));
+                    acender(px, w, h, sx[i] + dx * t, sy[i] + dy * t, mistura, brilho * fundo, 1f);
+                }
+            }
+        }
+        for (int i = 0; i < 16; i++) {   // os vértices acendem mais
+            float mistura = Math.max(0f, Math.min(1f, (sw[i] + 1.4f) / 2.8f));
+            acender(px, w, h, sx[i], sy[i], mistura, 1.3f, 2.4f);
+        }
+    }
+
+    /** Dois anéis tracejados que giram em sentidos opostos em volta do hipercubo, como a mira de um HUD. */
+    private void desenharAneis(int[] px, int w, int h, float centroX, float centroY, float f, float niv) {
+        for (int anel = 0; anel < 2; anel++) {
+            float raio = (0.40f + 0.11f * anel) * h * (1f + 0.025f * niv);
+            int pontos = 440;
+            int deslocamento = (int) (f * (anel == 0 ? 3.2f : -2.4f));
+            for (int i = 0; i < pontos; i++) {
+                if ((((i / 12) + deslocamento) & 3) == 0) {
+                    continue;   // o vão do tracejado
+                }
+                float ang = i * DOIS_PI / pontos;
+                acender(px, w, h, centroX + cos(ang) * raio, centroY + sen(ang) * raio, anel == 0 ? 1f : 0f, 0.5f, 1f);
+            }
+        }
+    }
+
+    /** Soma luz de néon num ponto (com meio pixel de precisão) e um halo curto em volta. {@code mistura}: 0 = neon A, 1 = neon B. */
+    private void acender(int[] px, int w, int h, float x, float y, float mistura, float forca, float raio) {
+        float r = neonAtual[0][0] + (neonAtual[1][0] - neonAtual[0][0]) * mistura;
+        float g = neonAtual[0][1] + (neonAtual[1][1] - neonAtual[0][1]) * mistura;
+        float b = neonAtual[0][2] + (neonAtual[1][2] - neonAtual[0][2]) * mistura;
+        int x0 = (int) Math.floor(x);
+        int y0 = (int) Math.floor(y);
+        float fx = x - x0;
+        float fy = y - y0;
+        somar(px, w, h, x0, y0, r, g, b, forca * (1 - fx) * (1 - fy));
+        somar(px, w, h, x0 + 1, y0, r, g, b, forca * fx * (1 - fy));
+        somar(px, w, h, x0, y0 + 1, r, g, b, forca * (1 - fx) * fy);
+        somar(px, w, h, x0 + 1, y0 + 1, r, g, b, forca * fx * fy);
+        float halo = forca * 0.20f * raio;
+        somar(px, w, h, x0 - 1, y0, r, g, b, halo);
+        somar(px, w, h, x0 + 2, y0, r, g, b, halo);
+        somar(px, w, h, x0, y0 - 1, r, g, b, halo);
+        somar(px, w, h, x0, y0 + 2, r, g, b, halo);
+        if (raio > 1.5f) {
+            float grande = forca * 0.12f;
+            somar(px, w, h, x0 - 1, y0 - 1, r, g, b, grande);
+            somar(px, w, h, x0 + 2, y0 - 1, r, g, b, grande);
+            somar(px, w, h, x0 - 1, y0 + 2, r, g, b, grande);
+            somar(px, w, h, x0 + 2, y0 + 2, r, g, b, grande);
+            somar(px, w, h, x0 + 1, y0 + 1, 255f, 255f, 255f, forca * 0.25f);   // miolo quase branco
+        }
+    }
+
+    private static void somar(int[] px, int w, int h, int x, int y, float r, float g, float b, float k) {
+        if (x < 0 || y < 0 || x >= w || y >= h || k <= 0f) {
+            return;
+        }
+        int p = px[y * w + x];
+        int ri = Math.min(255, ((p >> 16) & 0xFF) + (int) (r * k));
+        int gi = Math.min(255, ((p >> 8) & 0xFF) + (int) (g * k));
+        int bi = Math.min(255, (p & 0xFF) + (int) (b * k));
+        px[y * w + x] = 0xFF000000 | (ri << 16) | (gi << 8) | bi;
+    }
+
+    // --- Acabamento de tela: linhas de varredura, canais de cor separados e falhas digitais ---------------------
+
+    private void posProcessar(int[] px, int w, int h, float f, float niv) {
+        final float g = glitchRestante / DURACAO_DO_GLITCH;
+        final int separacao = Math.max(1, Math.round(w / 300f * (1f + 0.8f * niv))) + Math.round(3f * g * w / 300f);
+        final float feixe = ((f * 0.06f) % 1f) * h;
+        final float[] y0 = glitchY0.clone();
+        final float[] y1 = glitchY1.clone();
+        final float[] gdx = glitchDx.clone();
+        IntStream.range(0, h).parallel().forEach(py -> {
+            int[] linha = new int[w];
+            System.arraycopy(px, py * w, linha, 0, w);
+            float yn = py / (float) h;
+            int deslocamento = 0;
+            if (g > 0f) {
+                for (int k = 0; k < y0.length; k++) {
+                    if (yn >= y0[k] && yn <= y1[k]) {
+                        deslocamento += Math.round(gdx[k] * w * g);
+                    }
+                }
+            }
+            float escuro = (py & 1) == 1 ? 0.84f : 1f;
+            float d = py - feixe;
+            float brilhoFeixe = 1f + 0.20f * (float) Math.exp(-d * d / 18f);
+            float mult = escuro * brilhoFeixe;
+            for (int x = 0; x < w; x++) {
+                int base = x + deslocamento;
+                int pr = linha[Math.max(0, Math.min(w - 1, base + separacao))];
+                int pg = linha[Math.max(0, Math.min(w - 1, base))];
+                int pb = linha[Math.max(0, Math.min(w - 1, base - separacao))];
+                int r = Math.min(255, (int) (((pr >> 16) & 0xFF) * mult));
+                int gr = Math.min(255, (int) (((pg >> 8) & 0xFF) * mult));
+                int b = Math.min(255, (int) ((pb & 0xFF) * mult));
+                px[py * w + x] = 0xFF000000 | (r << 16) | (gr << 8) | b;
             }
         });
     }

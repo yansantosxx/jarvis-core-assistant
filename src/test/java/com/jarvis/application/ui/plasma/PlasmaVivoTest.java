@@ -77,7 +77,7 @@ class PlasmaVivoTest {
         double[] cb = mediaRgb(b);
 
         assertTrue(brilhoMedio(b) > brilhoMedio(a), "a voz deve acender");
-        assertTrue(ca[2] > ca[0] && cb[2] > cb[0], "continua azul nos dois");
+        assertTrue(ca[2] > ca[1] && cb[2] > cb[1], "continua com a mesma cor nos dois");
     }
 
     private static double[] mediaRgb(int[] pixels) {
@@ -123,10 +123,10 @@ class PlasmaVivoTest {
                 media[m][2] += p & 0xFF;
             }
         }
-        assertTrue(media[0][2] > media[0][0], "ocioso: azul");
-        assertTrue(media[1][1] > media[1][0], "ouvindo: verde-água");
-        assertTrue(media[2][0] > media[2][1] && media[2][2] > media[2][1], "pensando: violeta");
-        assertTrue(media[3][0] > media[3][2] * 2, "falando: âmbar");
+        assertTrue(media[0][2] > media[0][1], "ocioso: magenta e ciano, com azul acima do verde");
+        assertTrue(media[1][1] > media[1][0] && media[1][1] > media[1][2], "ouvindo: verde tóxico");
+        assertTrue(media[2][0] > media[2][1] && media[2][2] > media[2][1], "pensando: ultravioleta e rosa");
+        assertTrue(media[3][0] > media[3][2] * 2, "falando: vermelho sódio e âmbar");
     }
 
     @Test
@@ -209,4 +209,58 @@ class PlasmaVivoTest {
         quadro(plasma);
     }
 
+        
+    @Test
+    void linhasDeVarreduraAlternamOBrilhoDasFileiras() {
+        PlasmaVivo plasma = new PlasmaVivo(160, 90);
+        plasma.avancar(1.0);
+        int[] pixels = quadro(plasma);
+        double par = 0;
+        double impar = 0;
+        for (int y = 0; y < 90; y++) {
+            for (int x = 0; x < 160; x++) {
+                int p = pixels[y * 160 + x];
+                double b = ((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF);
+                if ((y & 1) == 0) {
+                    par += b;
+                } else {
+                    impar += b;
+                }
+            }
         }
+        assertTrue(impar < par * 0.95, "as fileiras ímpares devem ser mais escuras (linhas de varredura)");
+    }
+
+    @Test
+    void ohipercuboEOsAneisAcendemNeonEOsCanaisDeCorSeSeparamNasBordas() {
+        PlasmaVivo plasma = new PlasmaVivo(448, 252);
+        plasma.avancar(2.0);
+        int[] pixels = quadro(plasma);
+        int neon = 0;
+        for (int p : pixels) {
+            int r = (p >> 16) & 0xFF;
+            int g = (p >> 8) & 0xFF;
+            int b = p & 0xFF;
+            if (Math.max(r, Math.max(g, b)) > 200 && Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) > 120) {
+                neon++;
+            }
+        }
+        assertTrue(neon > 200, "esperava linhas de neon bem saturadas, havia " + neon);
+    }
+
+    @Test
+    void oQuadroNuncaFicaPretoNemEstouraComTodasAsCamadas() {
+        PlasmaVivo plasma = new PlasmaVivo(448, 252);
+        plasma.definirModo(PlasmaEngine.Modo.FALANDO);
+        for (int i = 0; i < 400; i++) {
+            plasma.definirNivel(0.5 + 0.5 * Math.sin(i * 0.4));
+            plasma.avancar(1 / 30.0);
+            if (i % 40 == 0) {
+                int[] q = quadro(plasma);
+                assertEquals(0xFF, q[0] >>> 24);
+                double b = brilhoMedio(q);
+                assertTrue(b > 8 && b < 200, "brilho médio fora do esperado: " + b);
+            }
+        }
+    }
+}

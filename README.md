@@ -34,10 +34,12 @@ O plasma muda conforme o estado do Jarvis:
 
 | Estado | Cor | O que o plasma faz |
 |---|---|---|
-| Ocioso | azul e ciano | respira devagar |
-| Ouvindo (você falando) | verde-água | pulsa e fica mais agitado com o volume da sua voz |
-| Pensando (a IA trabalhando) | violeta | gira mais rápido |
-| Falando (Jarvis respondendo) | âmbar | pulsa com o volume da voz sintetizada |
+| Ocioso | magenta e ciano | respira devagar |
+| Ouvindo (você falando) | verde tóxico | pulsa e fica mais agitado com o volume da sua voz |
+| Pensando (a IA trabalhando) | ultravioleta e rosa choque | o hipercubo gira mais de duas vezes mais rápido |
+| Falando (Jarvis respondendo) | vermelho sódio e âmbar | pulsa com o volume da voz sintetizada |
+
+**O ser ciberpunk de quatro dimensões.** No coração da massa gira um **tesseract** (o cubo de 4 dimensões): 16 vértices e 32 arestas girando nos planos que usam a quarta coordenada (x-w e z-w) e projetados em 3D e depois em 2D, com a cor das arestas indo de uma cor de néon a outra conforme a posição na quarta dimensão. Em volta, dois anéis tracejados giram em sentidos opostos, como a mira de um HUD. A massa ganhou curvas de nível de néon, **linhas de varredura**, um feixe que sobe devagar, **canais de cor separados** (aberração cromática) que se afastam com a voz, e uma **falha digital** rápida (faixas que escorregam por 0,16 s) a cada 4 a 11 segundos e, às vezes, num pico de voz. Os quadros acima são gerados pelo próprio motor (`PlasmaVivo`), sem janela. Não vi isto animado no seu PC, só quadros parados.
 
 Em qualquer estado o plasma reage ao **cursor** (em toda a janela): o campo é puxado na direção dele, a luz e a massa se inclinam na direção dele e um clique solta um respingo. Quando a voz fica forte de repente, um anel suave sai do coração (no máximo um a cada 0,6 s); os movimentos ligados à voz são lentos e leves, para não cansar a vista. **F11** alterna a tela cheia; o botão de três linhas abre e fecha o menu com interruptores, voz e escuta ambiente.
 

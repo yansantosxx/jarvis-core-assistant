@@ -77,9 +77,9 @@ final class PedidosPorTexto {
 
     private static final Pattern VALE_A_PENA = Pattern.compile(
             "(?iu)(?:vale\\s+a\\s+pena\\s+(?:eu\\s+)?(?:continu|seguir|insist|manter)\\p{L}*|(?:est[áa]|t[áa])\\s+valendo\\s+a\\s+pena|alcance\\s+pr[áa]tico)");
-    private static final Pattern APRENDIZADO = Pattern.compile("(?iu)(?<![\\p{L}])(?:aprendeu|aprendendo|aprendizado|aprendizagem)(?![\\p{L}])");
+    private static final Pattern APRENDIZADO = Pattern.compile("(?iu)(?<![\\p{L}])(?:aprendeu|aprendendo|aprendizado|aprendizagem|evoluindo|mais\\s+inteligente)(?![\\p{L}])");
     private static final Pattern QUER_MEDIDA = Pattern.compile(
-            "(?iu)(?<![\\p{L}])(?:quanto|como\\s+(?:est[áa]|anda|t[áa])|relat[óo]rio|m[ée]tricas?|an[áa]lise|progresso|evolu[çc][ãa]o|ritmo|desempenho|me\\s+(?:diz|fala|mostra))(?![\\p{L}])");
+            "(?iu)(?<![\\p{L}])(?:quanto|como\\s+(?:est[áa]|anda|t[áa])|me[çc]a|medir|mede|avalie|mostre|relat[óo]rio|m[ée]tricas?|an[áa]lise|progresso|evolu[çc][ãa]o|ritmo|desempenho|me\\s+(?:diz|fala|mostra))(?![\\p{L}])");
     private static final Pattern DEZ_MINUTOS = Pattern.compile("(?iu)(?:10\\s*min|dez\\s+minutos|minutos?)");
     private static final Pattern POR_HORA = Pattern.compile("(?iu)(?<![\\p{L}])(?:horas?|hora\\s+a\\s+hora)(?![\\p{L}])");
     private static final Pattern POR_DIA = Pattern.compile("(?iu)(?<![\\p{L}])(?:hoje|ontem|dias?|semana)(?![\\p{L}])");

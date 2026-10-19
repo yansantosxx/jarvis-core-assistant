@@ -130,4 +130,11 @@ class PedidosPorTextoTest {
         assertFalse(PedidosPorTexto.pedidoDeTesteDeInteligencia("Quanto você aprendeu hoje?"));
         assertFalse(PedidosPorTexto.pedidoDeTesteDeInteligencia("Marque um teste de vista amanhã"));
     }
+
+    @Test
+    void medirAprendizadoEMaisInteligenteHojeViramAnalise() {
+        assertTrue(PedidosPorTexto.pedidoDeAnalise("Então, meça seu aprendizado, por favor.").isPresent());
+        assertEquals(PedidosPorTexto.PedidoDeAnalise.DIA, PedidosPorTexto.pedidoDeAnalise("Jarvis, o quanto você está mais inteligente hoje?").orElseThrow());
+        assertFalse(PedidosPorTexto.pedidoDeAnalise("Meça a temperatura da sala").isPresent());
+    }
 }
