@@ -271,7 +271,7 @@ Nenhum segredo fica no código: o `application.yml` lê tudo de variáveis de am
 |---|---|---|
 | `JARVIS_CEREBRO` / `JARVIS_OUVIDO` / `JARVIS_VOZ` | Lâmpada acesa ao abrir | `ollama` / `whisper-local` / `piper` |
 | `JARVIS_OLLAMA_MODEL` | Modelo do Ollama (precisa ter ferramentas) | `qwen3:8b` |
-| `JARVIS_OLLAMA_CONTEXTO` | Janela de contexto do Ollama em tokens (menor = menos memória) | `8192` |
+| `JARVIS_OLLAMA_CONTEXTO` | Janela de contexto do Ollama em tokens (menor = menos memória) | `16384` |
 | `OLLAMA_BASE_URL` | Endereço do Ollama | `http://localhost:11434` |
 | `WHISPER_BASE_URL` | Endereço do servidor do whisper.cpp | `http://127.0.0.1:8081/v1` |
 | `PIPER_EXECUTAVEL`, `PIPER_MODELO` | Caminhos do Piper e da voz | `tools/piper/piper.exe`, `tools/piper/voices/pt_BR-cadu-medium.onnx` |
@@ -361,7 +361,7 @@ Os Tenentes são grupos de ferramentas que o General aciona, não IAs separadas.
 
 1. **Roteador (sem modelo).** Antes de falar com o Ollama, o código lê a mensagem e decide de quais Tenentes ela precisa (palavras como "agenda", "demanda", "repositório", ids como `DEM-004`, relações como "minha irmã" e os nomes das pessoas que ele já conhece). No máximo 3 grupos; sem nenhum sinal, o modelo recebe **zero ferramentas** e só conversa. Respostas curtas ("sim, privado") continuam com os Tenentes da mensagem anterior.
 2. **Prompt sob medida.** As instruções são montadas a cada mensagem: personalidade-base + regras com exemplos só dos Tenentes escolhidos + só o contexto que importa (documentos só se for assunto de documentos, pessoas só se for sobre pessoas), cortado para caber na janela do modelo. Os textos ficam em `src/main/resources/prompts/` e você pode ajustá-los.
-3. **Janela de contexto de verdade.** O padrão do Ollama é uma janela pequena que corta o prompt em silêncio. O Jarvis pede `num_ctx` de 8192 (`jarvis.cerebro.ollama.contexto`) e temperatura 0,2. Uso de VRAM com isso é modesto para a sua RTX 4060 Ti.
+3. **Janela de contexto de verdade.** O padrão do Ollama é uma janela pequena que corta o prompt em silêncio. O Jarvis pede `num_ctx` de 16384 (`jarvis.cerebro.ollama.contexto`) e temperatura 0,2. Com o qwen3:14b numa placa de 8 GB, 16k pesa: se ficar lento ou der falta de memória, volte com `JARVIS_OLLAMA_CONTEXTO=8192`.
 
 **O que isso não garante:** o roteador e a montagem do prompt têm testes; o comportamento do `llama3.1:8b` com eles **não foi testado** (o ambiente de desenvolvimento não roda o Ollama). Se ele ainda errar, o caminho barato é um modelo local melhor em ferramentas (por exemplo `qwen2.5:7b` ou `qwen3:8b`, via `JARVIS_OLLAMA_MODEL`; sugestão minha, não medida), e só em último caso Claude ou Groq (aí os dados de pessoas ficam ocultos, a menos que você libere).
 
