@@ -127,12 +127,20 @@ public class JarvisApplicationService {
     }
 
     /** Envia a mensagem ao General Jarvis (que aciona os Tenentes se precisar) e devolve a resposta. */
+    private static final java.util.regex.Pattern RUIDO_DO_WHISPER = java.util.regex.Pattern.compile("\\[[^\\]]*]|\\([^)]*\\)|[♪♫*]+");
+
     public String conversar(String mensagem) {
         if (mensagem == null || mensagem.isBlank()) {
             throw new IllegalArgumentException("Digite ou diga alguma coisa.");
         }
         log.debug("Mensagem para o General: {} caracteres", mensagem.length());
         String pergunta = mensagem.trim();
+        // o Whisper escreve ruído como "[Som de futebol]" ou "(música)": isso não é pedido e não vai ao modelo
+        String semRuido = RUIDO_DO_WHISPER.matcher(pergunta).replaceAll(" ").replaceAll("\\s+", " ").strip();
+        if (!semRuido.matches("(?s).*\\p{L}.*")) {
+            return "Só ouvi barulho, não entendi um pedido. Pode repetir?";
+        }
+        pergunta = semRuido;
         // comandos de controle do próprio Jarvis (ex.: ligar a escuta ambiente) não passam pelo modelo: são instantâneos e não erram
         Optional<String> resposta = comandosRapidos.interpretar(pergunta);
         if (resposta.isPresent()) {

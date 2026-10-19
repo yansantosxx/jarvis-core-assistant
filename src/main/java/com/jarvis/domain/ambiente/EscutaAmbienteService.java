@@ -472,7 +472,9 @@ public class EscutaAmbienteService {
         String chave = rotuloNormalizado(rotulo);
         if (!rotulosVistos.contains(chave)) {
             String conhecidas = rotulosVistos.isEmpty() ? "nenhuma voz foi captada ainda" : "vozes captadas: " + String.join(", ", rotulosVistos);
-            throw new RegraDeNegocioException("Não ouvi \"" + rotulo + "\" nesta sessão (" + conhecidas + ").");
+            throw new RegraDeNegocioException("Não ouvi \"" + rotulo + "\" nesta sessão (" + conhecidas + "). "
+                    + "NÃO chame esta ferramenta de novo: diga ao usuário que não há essa voz para identificar e, se a escuta ambiente "
+                    + "estiver desligada, que ela precisa estar ligada para captar vozes.");
         }
         String limpo = nome == null ? "" : nome.strip();
         if (limpo.isEmpty()) {
