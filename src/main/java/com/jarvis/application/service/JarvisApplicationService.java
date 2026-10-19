@@ -366,27 +366,9 @@ public class JarvisApplicationService {
                 .orElse(false);
     }
 
-    /** Mudou a grafia do nome (Ian -> Yan): apaga as anotações antigas que dizem o nome errado, para ele não voltar a falar. */
-    private void esquecerNomeAntigo(String antigo) {
-        java.util.regex.Pattern errado = java.util.regex.Pattern.compile("(?iu)(?<![\\p{L}])" + java.util.regex.Pattern.quote(antigo) + "(?![\\p{L}])");
-        java.util.regex.Pattern ehDeNome = java.util.regex.Pattern.compile("(?iu)(?<![\\p{L}])(nome|sou|chamo|chama|chamar)(?![\\p{L}])");
-        for (var m : memoria.listar()) {
-            if (errado.matcher(m.texto()).find() && ehDeNome.matcher(m.texto()).find()) {
-                try {
-                    memoria.esquecer(m.id());
-                } catch (RuntimeException e) {
-                    log.debug("Não apaguei a anotação antiga {}: {}", m.id(), e.getMessage());
-                }
-            }
-        }
-    }
-
     private String registrarDono(String nome, Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem) {
-        String antigo = contextoPessoal.nomeDoDono().orElse(null);
         contextoPessoal.definirNomeDoDono(nome);
-        if (antigo != null && !antigo.equals(nome) && ApresentacaoPorVoz.mesmoNome(antigo, nome)) {
-            esquecerNomeAntigo(antigo);
-        }
+        AnotacoesDoDono.limpar(memoria, nome);
         memoria.lembrar("O nome do dono do Jarvis (o usuário) é " + nome + ".", com.jarvis.domain.memoria.CategoriaMemoria.FATO);
         boolean guardouAVoz = false;
         if (quem.isPresent()) {
@@ -401,28 +383,16 @@ public class JarvisApplicationService {
         return "Anotado, " + nome + ". " + (guardouAVoz ? "Seu nome e a sua voz ficam guardados" : "Seu nome fica guardado") + ", inclusive depois de reabrir.";
     }
 
-    /** "O que você sabe sobre mim?": o que está de fato guardado, sem o modelo completar com invenção. */
     private String oQueSeiSobreOUsuario() {
-        String nome = contextoPessoal.nomeDoDono().orElse(null);
-        String perfil = memoria.perfil(limites.caracteresDoPerfil());
-        StringBuilder r = new StringBuilder();
-        if (nome != null) {
-            r.append("Seu nome é ").append(nome).append(". ");
-        }
-        if (memoria.listar().isEmpty()) {
-            r.append(nome == null ? "Ainda não sei nada sobre você. Diga \"eu sou ...\" ou \"anote que ...\"." : "Fora isso, não tenho nada anotado.");
-            return r.toString();
-        }
-        return r.append("Isto é tudo o que tenho anotado, nada além:\n").append(perfil)
-                .append("\nSe algo estiver errado, diga \"esqueça ...\" que eu apago.").toString();
+        return AnotacoesDoDono.resumo(memoria, contextoPessoal.nomeDoDono().orElse(null));
     }
 
     /** Guarda sozinho, na memória, o que o dono diz sobre si ("eu sou...", "meu nome é..."); sem depender do modelo. */
     private String anotarAutomaticamente(String pergunta, Optional<com.jarvis.domain.ambiente.EscutaAmbienteService.QuemChamou> quem,
                                          Optional<String> nomeConhecido) {
         boolean doDono = quem.isEmpty() || quem.get().falante() == com.jarvis.domain.ambiente.Falante.USUARIO || ehONomeDoDono(nomeConhecido);
-        if (!doDono || !ApresentacaoPorVoz.falaDeSiMesmo(pergunta)) {
-            return null;
+        if (!doDono || !ApresentacaoPorVoz.falaDeSiMesmo(pergunta) || !AnotacoesDoDono.ehFato(pergunta)) {
+            return null; // pergunta não é fato: "você me conhece?" não vira anotação
         }
         try {
             String texto = "O usuário disse: " + pergunta.replaceFirst("(?iu)^\\s*jarvis[\\s,.!?:;-]*", "");
