@@ -252,12 +252,17 @@ public record JarvisProperties(
             @DefaultValue("piper") String ativo,
             @DefaultValue Piper piper,
             @DefaultValue ElevenLabs elevenlabs,
-            @DefaultValue("data/privado/voz.json") String preferencia) {
+            @DefaultValue("data/privado/voz.json") String preferencia,
+            @DefaultValue Robotica robotica) {
+
+        /** Voz de máquina, estilo exterminador: aplicada sobre qualquer voz. {@code intensidade} de 0 a 1. */
+        public record Robotica(@DefaultValue("true") boolean ativa, @DefaultValue("0.75") double intensidade) {
+        }
 
         public record Piper(
                 @DefaultValue("tools/piper/piper.exe") String executavel,
                 @DefaultValue("tools/piper/voices/pt_BR-faber-medium.onnx") String modelo,
-                @DefaultValue("0.92") double tom) {
+                @DefaultValue("0.86") double tom) {
         }
 
         public record ElevenLabs(

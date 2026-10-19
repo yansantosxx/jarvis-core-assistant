@@ -192,8 +192,10 @@ public class ProvedoresConfiguration {
     }
 
     @Bean
-    TextToSpeech textToSpeech(SeletorDeProvedor<TextToSpeech> seletorVoz) {
-        return new TextToSpeechSelecionavel(seletorVoz);
+    TextToSpeech textToSpeech(SeletorDeProvedor<TextToSpeech> seletorVoz, JarvisProperties propriedades) {
+        com.jarvis.infrastructure.config.JarvisProperties.Voz.Robotica robo = propriedades.voz().robotica();
+        return new com.jarvis.domain.voice.TextToSpeechRobotico(new TextToSpeechSelecionavel(seletorVoz),
+                new com.jarvis.domain.voice.EfeitoRobotico(robo.intensidade()), robo::ativa);
     }
 
     /** No modo privado, as opções externas ficam apagadas na lâmpada, com o motivo, mesmo que haja chave. */

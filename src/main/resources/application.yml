@@ -186,9 +186,13 @@ jarvis:
   voz:
     ativo: ${JARVIS_VOZ:piper}
     piper:
-      tom: 0.92                         # 1.0 = voz natural; menor = mais grave e imponente (0.85 a 0.95 soa bem); maior = mais aguda
+      tom: 0.86                         # 1.0 = voz natural; menor = mais grave e imponente (0.8 a 0.9 soa de máquina); maior = mais aguda
       executavel: ${PIPER_EXECUTAVEL:tools/piper/piper.exe}
       modelo: ${PIPER_MODELO:tools/piper/voices/pt_BR-cadu-medium.onnx}
+    # Voz de maquina (estilo exterminador do futuro) por cima de qualquer voz: ring mod grave, pente metalico, grao digital e saturacao.
+    robotica:
+      ativa: ${JARVIS_VOZ_ROBOTICA:true}
+      intensidade: ${JARVIS_VOZ_ROBOTICA_INTENSIDADE:0.75}   # 0 a 1
     elevenlabs:
       api-key: ${ELEVENLABS_API_KEY:}
       base-url: https://api.elevenlabs.io/v1

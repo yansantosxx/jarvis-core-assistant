@@ -280,4 +280,29 @@ class PlasmaVivoTest {
             }
         }
     }
+
+    @Test
+    void oOlhoDeMaquinaAcendeVermelhoQuandoOciosoEPiscaDeVezEmQuando() {
+        PlasmaVivo plasma = new PlasmaVivo(448, 252);
+        int maxVermelhos = 0;
+        int minVermelhos = Integer.MAX_VALUE;
+        for (int i = 0; i < 400; i++) {   // ~13 s: dá para ver o olho aberto e piscando
+            plasma.avancar(1 / 30.0);
+            if (i % 3 == 0) {
+                int vermelhos = 0;
+                for (int p : quadro(plasma)) {
+                    int r = (p >> 16) & 0xFF;
+                    int g = (p >> 8) & 0xFF;
+                    int b = p & 0xFF;
+                    if (r > 150 && g < 90 && b < 110) {
+                        vermelhos++;
+                    }
+                }
+                maxVermelhos = Math.max(maxVermelhos, vermelhos);
+                minVermelhos = Math.min(minVermelhos, vermelhos);
+            }
+        }
+        assertTrue(maxVermelhos > 300, "esperava a íris vermelha do olho, havia " + maxVermelhos);
+        assertTrue(minVermelhos < maxVermelhos * 0.8, "esperava o olho piscar (menos vermelho por um instante)");
+    }
 }
