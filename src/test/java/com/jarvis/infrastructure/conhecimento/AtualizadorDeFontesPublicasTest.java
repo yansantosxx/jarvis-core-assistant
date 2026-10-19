@@ -132,4 +132,17 @@ class AtualizadorDeFontesPublicasTest {
         assertTrue(padrao.size() >= 3);
         assertTrue(padrao.stream().allMatch(f -> "https".equals(f.endereco().getScheme())));
     }
+
+    @Test
+    void paginaHtmlNoLugarDoFeedExplicaOMotivo() {
+        IllegalStateException e = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> AtualizadorDeFontesPublicas.ler("<!DOCTYPE html><html><body>Not found</body></html>"));
+        org.junit.jupiter.api.Assertions.assertTrue(e.getMessage().contains("não um feed RSS"));
+    }
+
+    @Test
+    void feedComMarcaDeOrdemDeBytesAindaE_lido() throws Exception {
+        String xml = "\uFEFF<?xml version=\"1.0\"?><rss><channel><item><title>Teste</title></item></channel></rss>";
+        org.junit.jupiter.api.Assertions.assertEquals(1, AtualizadorDeFontesPublicas.ler(xml).size());
+    }
 }

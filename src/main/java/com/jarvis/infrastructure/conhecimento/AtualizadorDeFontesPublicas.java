@@ -145,7 +145,12 @@ public class AtualizadorDeFontesPublicas {
         fabrica.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
         fabrica.setXIncludeAware(false);
         fabrica.setExpandEntityReferences(false);
-        Document doc = fabrica.newDocumentBuilder().parse(new InputSource(new StringReader(xml.strip())));
+        String texto = xml == null ? "" : xml.replace("\uFEFF", "").strip();
+        String inicio = texto.length() > 200 ? texto.substring(0, 200).toLowerCase(java.util.Locale.ROOT) : texto.toLowerCase(java.util.Locale.ROOT);
+        if (texto.isEmpty() || inicio.startsWith("<!doctype html") || inicio.startsWith("<html") || !texto.startsWith("<")) {
+            throw new IllegalStateException("o endereço devolveu uma página da web (ou nada), não um feed RSS; o feed pode ter sido desativado ou movido");
+        }
+        Document doc = fabrica.newDocumentBuilder().parse(new InputSource(new StringReader(texto)));
         NodeList nos = doc.getElementsByTagName("item");
         if (nos.getLength() == 0) {
             nos = doc.getElementsByTagName("entry");

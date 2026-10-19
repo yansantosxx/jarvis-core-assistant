@@ -54,7 +54,11 @@ public class FabricaDeGeneraisLangChain implements FabricaDeGenerais {
                 .chatModel(modelo)
                 .chatMemory(memoria)
                 // 100 (o padrão) deixava o modelo local girando por minutos; 12 sobra para qualquer pedido real
-                .maxSequentialToolsInvocations(12);
+                .maxSequentialToolsInvocations(12)
+                // argumento errado de uma ferramenta volta ao modelo para ele corrigir e tentar de novo (antes derrubava a resposta inteira)
+                .toolArgumentsErrorHandler(dev.langchain4j.service.tool.ToolArgumentsErrorHandler.sendExceptionMessageToLlm())
+                // erro de execução continua indo ao modelo, que o explica com honestidade (comportamento de antes, agora explícito)
+                .toolExecutionErrorHandler(dev.langchain4j.service.tool.ToolExecutionErrorHandler.sendExceptionMessageToLlm());
         List<Object> beans = ferramentasDe(grupos);
         if (grupos.contains(Grupo.EXTERNO)) {
             construtor.toolProvider(externas.get());
