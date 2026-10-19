@@ -145,7 +145,7 @@ jarvis:
       modelo: ${JARVIS_OLLAMA_MODEL:qwen3:8b}   # precisa ter ferramentas (tools); baixe com: ollama pull qwen3:8b
       temperatura: 0.2        # baixa: o modelo local erra menos ao escolher ferramentas
       contexto: ${JARVIS_OLLAMA_CONTEXTO:8192}          # janela (num_ctx) em tokens; o padrão do Ollama é bem menor e corta o prompt em silêncio
-      timeout-segundos: 180
+      timeout-segundos: ${JARVIS_OLLAMA_TIMEOUT:180}   # modelos maiores (14b) rodam parte na CPU e demoram mais; suba para 300 se der tempo esgotado
     claude:
       api-key: ${ANTHROPIC_API_KEY:}
       modelo: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
