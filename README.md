@@ -9,7 +9,7 @@
   <img alt="Spring Boot 3.5.13" src="https://img.shields.io/badge/Spring%20Boot-3.5.13-6DB33F">
   <img alt="LangChain4j 1.22.0" src="https://img.shields.io/badge/LangChain4j-1.22.0-1C3C3C">
   <img alt="JavaFX" src="https://img.shields.io/badge/UI-JavaFX-3a7bd5">
-  <img alt="653 testes" src="https://img.shields.io/badge/testes-653%20unit%C3%A1rios-brightgreen">
+  <img alt="664 testes" src="https://img.shields.io/badge/testes-664%20unit%C3%A1rios-brightgreen">
   <img alt="Local primeiro" src="https://img.shields.io/badge/IA-local%20primeiro-blueviolet">
 </p>
 
@@ -47,7 +47,7 @@
 
 ## Visão geral
 
-Um **General** conversa com você e aciona **Tenentes** (grupos de ferramentas: agenda, lembretes, memória, pessoas, finanças, arquivos, web, sandbox e outros). Quando o pedido toca em vários assuntos, **agentes especialistas** trabalham juntos, coordenados. A interface é uma **malha de plasma viva em tela cheia**: clique em qualquer lugar e fale (1 segundo de silêncio envia).
+Um **General** conversa com você e aciona **Tenentes** (grupos de ferramentas: agenda, lembretes, memória, pessoas, finanças, arquivos, web, sandbox e outros). Quando o pedido toca em vários assuntos, **agentes especialistas** trabalham juntos, coordenados. A interface é um **personagem de fliperama de quatro dimensões** numa cidade cyberpunk em tela cheia, com a forma 4D antiga em miniatura como companheira: clique em qualquer lugar e fale (1 segundo de silêncio envia).
 
 | Princípio | Na prática |
 |---|---|
@@ -57,7 +57,7 @@ Um **General** conversa com você e aciona **Tenentes** (grupos de ferramentas: 
 | **Seus dados trancados** | Tudo que é pessoal fica em `data/privado/`, protegido para o seu usuário e fora do Git. |
 | **Agentes nativos** | A lógica é do próprio projeto, sem framework de agentes de terceiros. |
 
-> **Sobre as imagens.** O plasma é renderizado pelo mesmo motor do aplicativo (`PlasmaVivo`); a moldura (frase de orientação, balões, menu) é uma composição em Java2D e os diagramas vêm de `docs/gerar_diagramas.py`. **Nenhuma é captura de tela do JavaFX**; a aparência real você confere ao rodar. As imagens do visual antigo estão em `docs/imagens/antigas/`.
+> **Sobre as imagens.** O personagem é renderizado pelo mesmo motor do aplicativo (`PersonagemVivo`); a moldura (frase de orientação, balões, menu) é uma composição em Java2D e os diagramas vêm de `docs/gerar_diagramas.py`. **Nenhuma é captura de tela do JavaFX**; a aparência real você confere ao rodar. As imagens do visual antigo estão em `docs/imagens/antigas/`.
 
 ![Arquitetura do Jarvis](docs/imagens/arquitetura.png)
 
@@ -71,9 +71,9 @@ Um **General** conversa com você e aciona **Tenentes** (grupos de ferramentas: 
 | Ferramentas | Agenda, demandas, lembretes, arquivos, finanças, documentos em PDF, web, GitHub, pontes MCP, texto exato e **sandbox em Docker**. |
 | Segurança | **Porteiro em código:** depois de ler web ou arquivo, ações que executam, movem, apagam ou mexem em dinheiro só rodam com sua confirmação numa nova mensagem. |
 | Voz | Whisper com vocabulário seu; Piper em trechos curtos com efeito de robô opcional; botão **Calar**, tecla Esc. |
-| Interface | Plasma em tela cheia (cubo de 4 dimensões, anéis, falha digital), sem prompt por padrão. |
+| Interface | Personagem original em tela cheia (orbe com visor, boca de LED, rastro de pixels, come bits), tesseract companheiro, cidade e chão de grade néon; sem prompt por padrão. |
 | Treino | Coleta de exemplos aprovados ou corrigidos por você e scripts de QLoRA (`treino/`). |
-| Verificação | **653 testes unitários** (240 classes de produção, 101 de teste), rodados fora do Maven. |
+| Verificação | **664 testes unitários** (240 classes de produção, 101 de teste), rodados fora do Maven. |
 
 **Nunca rodou de verdade a partir do ambiente de desenvolvimento:** JavaFX, Ollama, microfone, Whisper, Piper, internet, Docker, `scripts/*.ps1` no Windows, `treino/treinar.py` e as pontes MCP. Tudo isso foi testado com versões simuladas; a conferência final é na sua máquina (veja [Verificação e limites honestos](#verifica%C3%A7%C3%A3o-e-limites-honestos)).
 
@@ -153,26 +153,34 @@ Cada Tenente é um grupo de ferramentas. O roteador entrega no máximo 3 por men
 
 ### Como a interface funciona
 
-A tela é só a **malha de plasma em movimento**. Sem prompt, uma frase discreta no pé orienta: "clique na tela para falar", "ouvindo... clique para enviar", "pesquisando na web...", "agentes trabalhando...", "respondendo...". Um clique enquanto ele pensa ou fala não faz nada: para cortar a fala use **Calar** ou **Esc**.
+A tela é o **personagem do Jarvis** no cenário. Sem prompt, uma frase discreta no pé orienta: "clique na tela para falar", "ouvindo... clique para enviar", "pesquisando na web...", "agentes trabalhando...", "respondendo...". Um clique enquanto ele pensa ou fala não faz nada: para cortar a fala use **Calar** ou **Esc**.
 
-![Tela sem prompt, só o plasma e a frase de orientação](docs/imagens/interface-sem-prompt.png)
+![Tela sem prompt, só o personagem e a frase de orientação](docs/imagens/interface-sem-prompt.png)
 
 **Privacidade:** por padrão tudo roda local e as lâmpadas de nuvem só acendem se você escolher e der a chave. Com `jarvis.privacidade.somente-local: true`, nenhum modelo externo é aceito, mesmo com chave: as lâmpadas de nuvem aparecem indisponíveis ("modo privado") e o Ollama, o whisper.cpp e o modelo de embeddings só abrem em endereço local.
 
-O plasma muda conforme o estado do Jarvis:
+O personagem muda de cor e de comportamento conforme o estado do Jarvis:
 
-![Os quatro modos do plasma: ocioso, ouvindo, pensando e falando](docs/imagens/plasma-modos.png)
+![Os quatro estados do personagem: ocioso, ouvindo, pensando e falando](docs/imagens/personagem-estados.png)
 
-| Estado | Cor | O que o plasma faz |
+| Estado | Cor | O que o personagem faz |
 |---|---|---|
-| Ocioso | magenta e ciano | respira devagar |
-| Ouvindo (você falando) | verde tóxico | pulsa e fica mais agitado com o volume da sua voz |
-| Pensando (a IA trabalhando) | ultravioleta e rosa choque | o hipercubo gira mais de duas vezes mais rápido |
-| Falando (Jarvis respondendo) | vermelho sódio e âmbar | pulsa com o volume da voz sintetizada |
+| Ocioso | ciano e magenta | passeia flutuando, às vezes pousa e anda aos pulinhos deixando pegadas, caça os bits que o companheiro solta, pisca e sorri |
+| Ouvindo (você falando) | verde ácido | vem para a frente da tela e cresce, olhos atentos, ondas de som entrando pelos lados do visor e boca seguindo o volume |
+| Pensando (a IA trabalhando) | ultravioleta | puxa o tesseract para dentro do corpo (ele gira visível através do vidro), olhos de "carregando", ecos 4D tremendo em volta |
+| Falando (Jarvis respondendo) | âmbar e vermelho | a boca de LED vira equalizador com o volume da voz, anéis de som saem dela e o tesseract flutua acima da cabeça |
 
-**O ser ciberpunk de quatro dimensões.** No coração da massa gira um **tesseract** (o cubo de 4 dimensões): 16 vértices e 32 arestas girando nos planos que usam a quarta coordenada (x-w e z-w) e projetados em 3D e depois em 2D, com a cor das arestas indo de uma cor de néon a outra conforme a posição na quarta dimensão. Em volta, dois anéis tracejados giram em sentidos opostos, como a mira de um HUD. A massa ganhou curvas de nível de néon, **linhas de varredura**, um feixe que sobe devagar, **canais de cor separados** (aberração cromática) que se afastam com a voz, e uma **falha digital** rápida (faixas que escorregam por 0,16 s) a cada 4 a 11 segundos e, às vezes, num pico de voz. Os quadros acima são gerados pelo próprio motor (`PlasmaVivo`), sem janela. Não vi isto animado no seu PC, só quadros parados.
+**O personagem.** É um desenho original: um orbe de vidro escuro em superelipse, sombreado em pontilhado de fliperama, com borda de néon, um **visor** no rosto (olhos de LED que piscam e olham para onde ele vai ou para onde você clicou) e uma **grade de LED** no lugar da boca. Por dentro correm as **latitudes da hiperesfera**: ele é uma fatia 3D de um ser de 4 dimensões, e quando corre aparecem **ecos coloridos** atrás dele (as outras fatias). Flutua com dois propulsores que soltam fagulhas e deixa um **rastro de pixels** que vai do ciano ao magenta antes de sumir.
 
-O plasma **se move sozinho**: um ponto de curiosidade passeia pela tela e puxa o campo, a luz e a massa, sem seguir o mouse. Só o clique ainda solta um respingo. Quando a voz fica forte de repente, um anel suave sai do coração (no máximo um a cada 0,6 s); os movimentos ligados à voz são lentos e leves, para não cansar a vista. **F11** alterna a tela cheia; o botão de três linhas abre e fecha o menu com interruptores, voz e escuta ambiente.
+**O companheiro.** A forma 4D de antes (massa de energia e **tesseract**, o mesmo motor `PlasmaVivo`) agora é pequena e orbita o personagem, presa por um **feixe de energia** que ondula com a voz. Quando passa atrás dele, fica mais escura.
+
+**Clique.** Longe dele, caem **bits** no ponto e aparece uma marca de losango; ocioso, ele corre até lá e come cada um (a boca abre e o corpo pisca). Em cima dele, ele fica feliz (olhos ^ ^), dá um susto digital e espalha bits. O clique nunca interrompe a fala: para isso continuam **Calar**, **Esc** e "cala a boca".
+
+**Cenário.** Céu escuro com estrelas e chuva de dados, uma **cidade** no horizonte com janelas que acendem e piscam, e um **chão de grade de néon** em perspectiva que rola (mais rápido quando ele pensa) e acende embaixo do personagem. Por cima, linhas de varredura, canais de cor separados e uma falha digital rápida de vez em quando.
+
+Os quadros acima foram gerados pelo próprio motor (`PersonagemVivo`), sem janela. **Não testado:** a animação dentro da janela JavaFX no seu PC; aqui só vi quadros e um vídeo gerados pelo motor.
+
+**F11** alterna a tela cheia; o botão de três linhas abre e fecha o menu com interruptores, voz e escuta ambiente.
 
 | Pesquisando na web | Com o prompt ligado (menu) |
 |---|---|
@@ -249,9 +257,9 @@ Quando você fala com o Jarvis por voz, ele **abaixa o volume dos outros program
 
 O visual é ciberpunk sujo: tons de fuligem e ferrugem, neon ciano, magenta e amarelo ácido, cantos retos, fonte monoespaçada (`jarvis.css`, bloco final). Respostas com tabela markdown (`| a | b |`) viram um painel holográfico que se inclina em direção ao mouse (3D), entra linha por linha e deixa o texto longo recolhido atrás de `[+] TEXTO`. A voz ignora as tabelas. Os relatórios de aprendizado ("quanto você aprendeu?", "vale a pena continuar o treinamento?") já saem em tabela. A personalidade do Jarvis passou a ser bruta e seca (`prompts/base.txt`, regra 14). Esta parte **não foi vista rodando**: o ambiente de desenvolvimento não tem JavaFX; só a lógica das tabelas foi testada.
 
-### O plasma
+### O personagem (renderização)
 
-`PlasmaVivo` é um renderizador por software em Java puro que cobre a tela toda (quadro interno de 252 px de altura com a proporção da janela, esticado com suavização, calculado em paralelo): uma massa de energia sem forma definida flutua no preto, o espaço é dobrado várias vezes girando, com uma "quarta coordenada" que oscila, o contorno da massa se deforma sozinho, e uma luz que gira desenha luz e sombra nas dobras. Cada estado mantém a mesma cor, mas muda a intensidade e o gradiente; a voz e os cliques soltam anéis de energia. A medição aqui (CPU do ambiente de desenvolvimento) ficou entre 50 e 160 ms por quadro em 640×360; no seu PC deve ser mais rápido, mas se ficar pesado reduza `ALTURA_INTERNA` em `PlasmaView`. O `PlasmaEngine` (esfera) continua no projeto só para o gerador de imagens. Entradas: modo, nível de voz (ataque rápido, queda lenta), posição do cursor e cliques. Como não depende do JavaFX, é testado sem interface gráfica e gera as imagens deste README.
+`PersonagemVivo` é um renderizador por software em Java puro (quadro interno de 252 px de altura com a proporção da janela, esticado com suavização; o fundo e o acabamento são calculados em paralelo). Ele desenha o cenário, o rastro, os bits, os ecos, o feixe, o corpo, o rosto e os anéis, e cola por cima o quadro de um `PlasmaVivo` de 64×64 (o companheiro). Entradas: modo, nível de voz e cliques. Medido aqui, em 640×252 numa CPU de 2 núcleos, ficou em cerca de **7 ms por quadro**; no seu PC deve sobrar. Se ficar pesado, reduza `ALTURA_INTERNA` em `PlasmaView`. Como não depende do JavaFX, é testado sem interface gráfica (posição, caça aos bits, rastro, boca, companheiro dentro do corpo ao pensar) e gera as imagens deste README. O `PlasmaEngine` (esfera) continua só para o gerador de imagens antigo.
 
 ### Threads
 
@@ -703,7 +711,7 @@ src/main/java/com/jarvis/
 ├── JarvisLauncher.java          ponto de entrada (não estende Application: exigência do JavaFX no classpath)
 ├── JarvisApplication.java       @SpringBootApplication
 ├── application/                 casos de uso e interface
-│   ├── ui/                      JarvisFxApplication, MainController; plasma/ = PlasmaVivo, PlasmaEngine, PlasmaView
+│   ├── ui/                      JarvisFxApplication, MainController; plasma/ = PersonagemVivo, PlasmaVivo, PlasmaEngine, PlasmaView
 │   ├── service/                 JarvisApplicationService (orquestra a conversa), PedidosPorTexto, ComandosRapidos,
 │   │                            AnotacoesDoDono, ApresentacaoPorVoz, TextoParaFala, ContextoPessoalService, Avaliador...
 │   └── dto/                     MensagemChatDto, PecaDto, OpcaoDto
@@ -793,7 +801,7 @@ Regra de dependência: a única exceção pragmática no `domain` são as anota�
 
 ## Verificação e limites honestos
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade, o leitor de áudio do Piper (com executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`), a escuta ambiente (com sinais sintéticos), o orçamento de prompts, os hábitos, a limpeza da memória e a sandbox (com um Docker de mentira: comando montado, travas, limites e mensagens de erro): **626 testes unitários**. Rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade, o leitor de áudio do Piper (com executável falso), o motor do personagem e do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`), a escuta ambiente (com sinais sintéticos), o orçamento de prompts, os hábitos, a limpeza da memória e a sandbox (com um Docker de mentira: comando montado, travas, limites e mensagens de erro): **664 testes unitários**. Rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que só dá para conferir na sua máquina:** o `mvn` com as dependências reais (LangChain4j 1.22.0), a conversa real com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX, o microfone e as caixas de som, a separação de vozes com pessoas de verdade, o `icacls` e os scripts `scripts/*.ps1` no Windows, o Docker de verdade, o `treino/treinar.py` e as pontes MCP (a parte mais incerta: a biblioteca é chamada por reflexão).
 

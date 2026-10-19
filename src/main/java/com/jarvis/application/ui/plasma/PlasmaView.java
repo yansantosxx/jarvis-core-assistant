@@ -13,9 +13,10 @@ import javafx.scene.layout.Pane;
 import java.util.function.DoubleSupplier;
 
 /**
- * Componente JavaFX que mostra o {@link PlasmaVivo}. Ele só liga o motor à tela: anima a cada
- * quadro, se move sozinho (não segue o cursor; o clique solta um respingo) e consulta o volume da voz.
- * A animação só roda enquanto o componente está em uma janela visível.
+ * Componente JavaFX que mostra o {@link PersonagemVivo} (o personagem do Jarvis com a forma 4D de
+ * companheira). Ele só liga o motor à tela: anima a cada quadro, consulta o volume da voz e passa
+ * o clique (que solta bits para o personagem comer; nunca interrompe a fala). A animação só roda
+ * enquanto o componente está em uma janela visível.
  */
 public class PlasmaView extends Pane {
 
@@ -24,7 +25,7 @@ public class PlasmaView extends Pane {
     private static final int LARGURA_MINIMA = 252;
     private static final int LARGURA_MAXIMA = 640;
 
-    private final PlasmaVivo motor = new PlasmaVivo(448, ALTURA_INTERNA);
+    private final PersonagemVivo motor = new PersonagemVivo(448, ALTURA_INTERNA);
     private int[] pixels = new int[448 * ALTURA_INTERNA];
     private WritableImage imagem = new WritableImage(448, ALTURA_INTERNA);
     private final Canvas tela = new Canvas();
@@ -46,7 +47,7 @@ public class PlasmaView extends Pane {
         }
     };
 
-    // O plasma se move sozinho: o cursor do mouse não o guia mais (só o clique ainda solta um respingo).
+    // O personagem se move sozinho; o clique solta bits no ponto (em cima dele, ele reage feliz).
     private final javafx.event.EventHandler<MouseEvent> aoClicar = evento -> {
         Point2D relativo = relativoAoPlasma(evento.getSceneX(), evento.getSceneY());
         motor.pulso(relativo.getX(), relativo.getY());

@@ -1,7 +1,7 @@
 package com.jarvis.docs;
 
 import com.jarvis.application.ui.plasma.PlasmaEngine.Modo;
-import com.jarvis.application.ui.plasma.PlasmaVivo;
+import com.jarvis.application.ui.plasma.PersonagemVivo;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -17,8 +17,8 @@ import java.util.List;
 import javax.imageio.ImageIO;
 
 /**
- * Gera as imagens do README com o MESMO motor de plasma do aplicativo ({@link PlasmaVivo}).
- * O plasma é o renderizador real; a moldura (frase de orientação, balões, barra de prompt, menu) é uma composição em
+ * Gera as imagens do README com o MESMO motor do aplicativo ({@link PersonagemVivo}, o personagem com o
+ * companheiro 4D). O personagem é o renderizador real, no mesmo quadro interno de 252 px de altura do aplicativo; a moldura (frase de orientação, balões, barra de prompt, menu) é uma composição em
  * Java2D que imita o layout do FXML. NÃO são capturas de tela do JavaFX.
  *
  * <p>Uso: {@code java -Djava.awt.headless=true -cp target/classes:target/test-classes
@@ -37,7 +37,7 @@ public final class GeradorDeImagensAtuais {
         Path destino = Path.of(args.length > 0 ? args[0] : "docs/imagens");
         Files.createDirectories(destino);
 
-        ImageIO.write(faixaDeModos(), "png", destino.resolve("plasma-modos.png").toFile());
+        ImageIO.write(faixaDeModos(), "png", destino.resolve("personagem-estados.png").toFile());
         ImageIO.write(janela(Modo.OCIOSO, 0, "clique na tela para falar", false, false, false), "png", destino.resolve("interface-sem-prompt.png").toFile());
         ImageIO.write(janela(Modo.PENSANDO, 0, "pesquisando na web...", false, false, false), "png", destino.resolve("interface-pesquisando.png").toFile());
         ImageIO.write(janela(Modo.OCIOSO, 0, "", true, false, false), "png", destino.resolve("interface-com-prompt.png").toFile());
@@ -45,18 +45,31 @@ public final class GeradorDeImagensAtuais {
         System.out.println("imagens geradas em " + destino);
     }
 
+    /** O personagem num estado, depois de alguns segundos de vida (com bits no ar), esticado como na janela. */
     private static BufferedImage plasma(Modo modo, double nivel, int w, int h) {
-        PlasmaVivo p = new PlasmaVivo(w, h);
+        int ai = 252;
+        int li = Math.max(64, Math.round(ai * w / (float) h));
+        PersonagemVivo p = new PersonagemVivo(li, ai);
+        for (int i = 0; i < 120; i++) {
+            if (i == 20) {
+                p.pulso(0.55, -0.35);
+            }
+            p.avancar(1 / 30.0);
+        }
         p.definirModo(modo);
-        p.definirCursor(0.35, -0.2);
-        for (int i = 0; i < 150; i++) {
+        for (int i = 0; i < 90; i++) {
             p.definirNivel(nivel > 0 ? nivel * (0.55 + 0.45 * Math.abs(Math.sin(i * 0.5))) : 0);
             p.avancar(1 / 30.0);
         }
-        int[] px = new int[w * h];
+        int[] px = new int[li * ai];
         p.renderizar(px);
+        BufferedImage pequena = new BufferedImage(li, ai, BufferedImage.TYPE_INT_ARGB);
+        pequena.setRGB(0, 0, li, ai, px, 0, li);
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        img.setRGB(0, 0, w, h, px, 0, w);
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(pequena, 0, 0, w, h, null);
+        g.dispose();
         return img;
     }
 
