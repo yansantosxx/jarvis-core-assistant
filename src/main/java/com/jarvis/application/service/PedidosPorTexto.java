@@ -44,6 +44,14 @@ final class PedidosPorTexto {
                     + "d[óo]lar|bitcoin|selic|not[íi]cias?|quem\\s+ganhou|em\\s+que\\s+(?:lugar|posi[çc][ãa]o)\\s+est[áa]|tabela\\s+d[oa]"
                     + "|20(?:2[5-9]|3\\d)|mais\\s+vendid\\p{L}*|tend[êe]ncias?|em\\s+alta|lan[çc]amentos?|quanto\\s+custa|pre[çc]o\\s+d[oea]s?)(?![\\p{L}])");
 
+    /** "Se atualize", "fica por dentro do que está acontecendo", "seja autodidata": pedido para o Jarvis se informar sobre o presente. */
+    private static final Pattern ATUALIZAR_SE = Pattern.compile(
+            "(?iu)(?:(?:se|te)\\s+(?:atualiz\\p{L}*|inter\\p{L}*|informa\\p{L}*)|(?:fic\\p{L}*|estar|ficar)\\s+por\\s+dentro|autodidata"
+                    + "|o\\s+que\\s+(?:est[áa]|anda|tem)\\s+acontecendo|(?:ano|mundo)\\s+(?:em\\s+que|que)\\s+(?:a\\s+gente|estamos|estou)"
+                    + "|aprend\\p{L}*\\s+(?:sobre\\s+)?(?:o\\s+que\\s+(?:est[áa]|anda)|este\\s+ano|esse\\s+ano))");
+    private static final String[] MESES = {"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
+            "agosto", "setembro", "outubro", "novembro", "dezembro"};
+
     private static final Pattern RESPOSTA_BOA = Pattern.compile(
             "(?iu)(?:(?:essa|esta)\\s+resposta\\s+(?:foi|est[áa]|t[áa]|ficou)\\s+(?:muito\\s+)?(?:boa|[óo]tima|certa|correta|perfeita)"
                     + "|(?:guarda|guardar|salva|salvar|marca|marcar)\\s+(?:essa|esta)\\s+(?:resposta\\s+)?(?:como\\s+(?:exemplo|boa|certa)))");
@@ -129,10 +137,17 @@ final class PedidosPorTexto {
 
     /** Perguntas sobre o que muda com o tempo viram pesquisa sozinhas: "me fala quando é o próximo jogo do Santos". */
     static Optional<String> consultaImplicita(String pergunta) {
+        return consultaImplicita(pergunta, java.time.LocalDate.now());
+    }
+
+    static Optional<String> consultaImplicita(String pergunta, java.time.LocalDate hoje) {
         if (pergunta == null) {
             return Optional.empty();
         }
         String texto = pergunta.replaceFirst(INICIO_CHAMADA, "").strip();
+        if (ATUALIZAR_SE.matcher(texto).find()) {
+            return Optional.of("principais notícias e acontecimentos de " + MESES[hoje.getMonthValue() - 1] + " de " + hoje.getYear());
+        }
         if (!FATO_ATUAL.matcher(texto).find()) {
             return Optional.empty();
         }

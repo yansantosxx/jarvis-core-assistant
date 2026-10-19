@@ -100,4 +100,13 @@ class PedidosPorTextoTest {
                 PedidosPorTexto.buscaPedida(pedido, anterior));
         assertTrue(PedidosPorTexto.buscaPedida(pedido, "").isEmpty());
     }
+
+    @Test
+    void pedidoParaSeAtualizarPesquisaOsAcontecimentosDoMesAtual() {
+        java.time.LocalDate hoje = java.time.LocalDate.of(2026, 10, 18);
+        assertEquals(Optional.of("principais notícias e acontecimentos de outubro de 2026"),
+                PedidosPorTexto.consultaImplicita("Atualmente, nós estamos em 2026. Faço uma pesquisa para você se interar sobre o ano que a gente está.", hoje));
+        assertEquals(Optional.of("principais notícias e acontecimentos de outubro de 2026"),
+                PedidosPorTexto.consultaImplicita("Quero que você seja autodidata e entenda o que está acontecendo neste ano.", hoje));
+    }
 }
