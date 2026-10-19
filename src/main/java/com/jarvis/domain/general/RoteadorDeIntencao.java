@@ -92,6 +92,10 @@ public class RoteadorDeIntencao {
                         "rodar", 3, "roda", 2, "compila", 2, "compile", 2, "docker", 4, "terminal", 3, "codigo", 2,
                         "programa", 1, "algoritmo", 2, "bash", 3),
                 mapa());
+        sinais(Grupo.TEXTO,
+                mapa("inverta", 4, "inverter", 4, "inverte", 3, "invertido", 4, "invertida", 4, "soletre", 4, "soletrar", 4, "soletra", 4,
+                        "palindromo", 4, "palindroma", 4, "letra", 2, "letras", 2, "alfabetica", 3, "alfabetico", 3, "silabas", 1),
+                mapa());
         sinais(Grupo.FINANCAS,
                 mapa("financas", 4, "financeiro", 3, "dinheiro", 2, "saldo", 2, "fatura", 2, "salario", 3, "recebi", 2,
                         "paguei", 2, "comprei", 2, "reais", 2, "limite", 1, "mes", 1),
@@ -199,6 +203,10 @@ public class RoteadorDeIntencao {
             if (externas.contains(palavra)) {
                 pontos.merge(Grupo.EXTERNO, 5, Integer::sum); // uma ponte que o usuário configurou para a palavra vence a pesquisa na web
             }
+        }
+        // "escreva cachorro de trás para frente": inverter texto
+        if (palavras.contains("tras") && palavras.contains("frente")) {
+            pontos.merge(Grupo.TEXTO, 5, Integer::sum);
         }
         // "voz a", "voz b": identificar quem falou
         for (int i = 0; i + 1 < palavras.size(); i++) {

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RoteadorDeIntencaoTest {
@@ -127,6 +128,17 @@ class RoteadorDeIntencaoTest {
     void palavrasParecidasNaoConfundem() {
         assertTrue(rotear("a paixão pelo futebol é grande").isEmpty());
         assertTrue(rotear("estou em uma situação ruim").isEmpty());
+    }
+
+    @Test
+    void pedidosDeInverterOuContarLetrasVaoParaOTexto() {
+        assertEquals(Set.of(Grupo.TEXTO), rotear("Escreva a palavra \"cachorro\" de trás para frente."));
+        assertEquals(Set.of(Grupo.TEXTO), rotear("inverta a palavra banana"));
+        assertEquals(Set.of(Grupo.TEXTO), rotear("soletra casa pra mim"));
+        assertEquals(Set.of(Grupo.TEXTO), rotear("arara é palíndromo?"));
+        assertTrue(rotear("quantas letras tem a palavra morango").contains(Grupo.TEXTO));
+        // roteador novo: neste, a frase curta herdaria o grupo da mensagem anterior
+        assertFalse(new RoteadorDeIntencao(List::of).rotear("qual é a capital da França").contains(Grupo.TEXTO));
     }
 
     @Test

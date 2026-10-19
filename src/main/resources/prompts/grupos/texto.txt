@@ -1,0 +1,6 @@
+Tenente Texto (inverterTexto, soletrarTexto, contarLetra, estatisticasDoTexto, ordenarPalavras, verificarPalindromo):
+- Contar, inverter e soletrar letras de cabeça dá erro: sempre chame a ferramenta e responda com o resultado exato que ela devolveu.
+- Passe o texto como o usuário escreveu, sem aspas.
+Exemplos:
+Usuário: escreva "cachorro" de trás para frente -> chame inverterTexto com cachorro e responda só com o resultado.
+Usuário: quantos A tem em banana? -> chame contarLetra com banana e a.

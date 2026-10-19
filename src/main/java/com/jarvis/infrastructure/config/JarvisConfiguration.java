@@ -102,6 +102,7 @@ import com.jarvis.infrastructure.tool.TenenteLembretesTools;
 import com.jarvis.infrastructure.tool.TenenteMemoriaTools;
 import com.jarvis.infrastructure.tool.TenentePessoasTools;
 import com.jarvis.infrastructure.tool.TenenteSandboxTools;
+import com.jarvis.infrastructure.tool.TenenteTextoTools;
 import com.jarvis.infrastructure.tool.TenenteWebTools;
 import com.jarvis.infrastructure.tool.ToolSupport;
 import com.jarvis.infrastructure.voice.audio.AtenuadorDeVolumeWindows;
@@ -192,9 +193,9 @@ public class JarvisConfiguration {
                                         TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                                         TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
                                         TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web,
-                                        TenenteSandboxTools sandbox, PonteMcp ponte) {
+                                        TenenteSandboxTools sandbox, TenenteTextoTools texto, PonteMcp ponte) {
         return new FabricaDeGeneraisLangChain(modelo, memoria,
-                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web, sandbox),
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web, sandbox, texto),
                 ponte::provedor);
     }
 
@@ -208,10 +209,10 @@ public class JarvisConfiguration {
                             TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
                             TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                             TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
-                            TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web, TenenteSandboxTools sandbox,
+                            TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web, TenenteSandboxTools sandbox, TenenteTextoTools texto,
                             PonteMcp ponte, @Qualifier("jarvisExecutor") ExecutorService executor) {
         Map<Grupo, Object> ferramentas =
-                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web, sandbox);
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, analise, web, sandbox, texto);
         Map<Agente, FabricaDeGenerais> fabricas = new EnumMap<>(Agente.class);
         for (Agente agente : Agente.values()) {
             fabricas.put(agente, new FabricaDeGeneraisLangChain(modelo, MessageWindowChatMemory.withMaxMessages(8), ferramentas, ponte::provedor));
@@ -225,7 +226,7 @@ public class JarvisConfiguration {
                                                              TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
                                                              TenenteArquivosTools arquivos, TenenteFinancasTools financas,
                                                              TenenteDocumentosTools documentos, TenenteAnaliseTools analise, TenenteWebTools web,
-                                                             TenenteSandboxTools sandbox) {
+                                                             TenenteSandboxTools sandbox, TenenteTextoTools texto) {
         Map<Grupo, Object> ferramentas = new EnumMap<>(Grupo.class);
         ferramentas.put(Grupo.AGENDA, agenda);
         ferramentas.put(Grupo.DEMANDAS, demandas);
@@ -241,6 +242,7 @@ public class JarvisConfiguration {
         ferramentas.put(Grupo.ANALISE, analise);
         ferramentas.put(Grupo.WEB, web);
         ferramentas.put(Grupo.SANDBOX, sandbox);
+        ferramentas.put(Grupo.TEXTO, texto);
         return ferramentas;
     }
 

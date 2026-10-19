@@ -5,6 +5,7 @@ import com.jarvis.domain.general.GeneralJarvis;
 import com.jarvis.domain.general.Grupo;
 import com.jarvis.domain.general.TurnoDeConversa;
 import com.jarvis.domain.impedimento.ExplicadorDeFalhas;
+import com.jarvis.domain.seguranca.PorteiroDeConteudoExterno;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -117,9 +118,11 @@ public class Coordenador {
         return new Resultado(texto, relatorios);
     }
 
-    private Relatorio trabalhar(Agente agente, Set<Grupo> grupos, String pergunta, String dossie, String relatoriosAnteriores,
+    private Relatorio trabalhar(Agente agente, Set<Grupo> gruposPedidos, String pergunta, String dossie, String relatoriosAnteriores,
                                 Function<Set<Grupo>, String> sistemaDe) {
         TurnoDeConversa.reiniciar();   // o contador de ferramentas é por thread
+        // o porteiro: se um agente anterior já leu a web, este não recebe as pontes externas (e-mail etc.)
+        Set<Grupo> grupos = PorteiroDeConteudoExterno.filtrar(gruposPedidos);
         try {
             StringBuilder tarefa = new StringBuilder("PEDIDO DO USUÁRIO: ").append(pergunta);
             String sistema;

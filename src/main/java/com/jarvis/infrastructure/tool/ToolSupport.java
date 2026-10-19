@@ -4,6 +4,7 @@ import com.jarvis.domain.RegraDeNegocioException;
 import com.jarvis.domain.general.TurnoDeConversa;
 import com.jarvis.domain.github.FalhaGitHubException;
 import com.jarvis.domain.impedimento.RegistroDeImpedimentos;
+import com.jarvis.domain.seguranca.PorteiroDeConteudoExterno;
 import com.jarvis.domain.voice.FalhaDeVozException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,8 +62,16 @@ public final class ToolSupport {
         if (corte != null) {
             return corte;
         }
+        String barrada = PorteiroDeConteudoExterno.barrar(ferramenta);
+        if (barrada != null) {
+            log.warn("Porteiro trancou a ferramenta {}: a mensagem leu conteúdo de fora", ferramenta);
+            anotar(ferramenta, "trancada pelo porteiro: a mensagem leu conteúdo de fora");
+            return barrada;
+        }
         try {
-            return acao.get();
+            String resultado = acao.get();
+            PorteiroDeConteudoExterno.depoisDe(ferramenta);
+            return resultado;
         } catch (RegraDeNegocioException | IllegalArgumentException | DateTimeException
                  | FalhaGitHubException | FalhaDeVozException e) {
             log.warn("Ferramenta {} recusou o pedido: {}", ferramenta, e.getMessage());

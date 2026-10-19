@@ -23,6 +23,8 @@ public enum Grupo {
     WEB("web"),
     /** Executa código de verdade numa caixa isolada (Docker): sem rede, só a própria pasta. */
     SANDBOX("sandbox"),
+    /** Inverter, soletrar, contar e ordenar texto com resultado exato (modelo de linguagem erra letras). */
+    TEXTO("texto"),
     /** Ferramentas de servidores MCP externos (e-mail, calendário, web...), só as configuradas pelo usuário. */
     EXTERNO("externo");
 
