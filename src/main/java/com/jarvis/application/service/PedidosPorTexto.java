@@ -281,4 +281,45 @@ final class PedidosPorTexto {
         return t.matches("(jarvis )?((me )?(diga|fale|conte|mostre) )?(o que|oque|que) (voce )?(sabe|lembra|guardou|tem) (sobre|de|a respeito de) mim( jarvis)?")
                 || t.matches("(jarvis )?(quem (sou|eu sou) eu|voce sabe quem (eu )?(sou|sou eu))( jarvis)?");
     }
+
+    private static final Pattern OBJETIVO = Pattern.compile(
+            "(?iu)(?<![\\p{L}])(?:eu\\s+)?(?:quero|preciso|vou|pretendo|gostaria\\s+de|tenho\\s+que|tenho\\s+de|estou\\s+querendo)\\s+"
+                    + "((?:vender|comprar|alugar|abrir|montar|criar|lan[çc]ar|come[çc]ar|investir|reformar|juntar|arrumar|conseguir|ganhar|organizar|planejar"
+                    + "|negociar|financiar|regularizar|emprestar|quitar|poupar|economizar)(?![\\p{L}])[^.!?\\n]*)");
+    private static final Pattern ASSUNTO_DO_JARVIS = Pattern.compile(
+            "(?iu)(?<![\\p{L}])(?:lembret\\p{L}*|agenda|demanda\\p{L}*|or[çc]amento|proposta|pasta|arquivo\\p{L}*|mem[óo]ria|github|reposit[óo]rio|voz|escuta"
+                    + "|treino|treinamento|documento|tabela|gr[áa]fico|compromisso|jarvis|pessoa|prompt|c[óo]digo|projeto\\s+jarvis)(?![\\p{L}])");
+
+    /**
+     * "Quero vender esse apartamento em Caldas Novas", "preciso abrir uma empresa": um objetivo do usuário no mundo,
+     * não um pedido para uma ferramenta do Jarvis. Devolve a frase de busca de como se faz, para o Jarvis AGIR
+     * (pesquisar, anotar o objetivo, marcar o primeiro passo) em vez de só oferecer ajuda.
+     */
+    public static Optional<String> objetivo(String mensagem) {
+        if (mensagem == null || ASSUNTO_DO_JARVIS.matcher(mensagem).find()) {
+            return Optional.empty();
+        }
+        Matcher m = OBJETIVO.matcher(mensagem);
+        if (!m.find()) {
+            return Optional.empty();
+        }
+        String alvo = m.group(1).strip().replaceAll("\\s+", " ");
+        if (alvo.split(" ").length < 2) {
+            return Optional.empty();
+        }
+        String consulta = "como " + alvo + " passo a passo";
+        return Optional.of(consulta.length() > 200 ? consulta.substring(0, 200) : consulta);
+    }
+
+    /** "O que você pode fazer?", "quais contas você pode verificar?": a resposta é a lista real de ações, sem o modelo inventar. */
+    public static boolean pedidoDeCapacidades(String mensagem) {
+        String t = com.jarvis.domain.texto.Textos.normalizar(mensagem).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").strip();
+        if (t.split(" ").length > 12) {
+            return false;
+        }
+        return t.matches(".*\\b(o que|oque|que coisas?|quais (coisas|acoes|funcoes|ferramentas|capacidades|contas)|quais sao (as )?(suas )?(acoes|funcoes|ferramentas|capacidades|regras)) (que )?(voce )?(pode|consegue|sabe|faz)\\b.*")
+                || t.matches(".*\\bcomo (voce )?(pode|consegue) me ajudar\\b.*")
+                || t.matches("(jarvis )?(o que|oque) voce faz( jarvis)?")
+                || t.matches(".*\\bquais (contas|acoes|coisas) (que )?(voce )?(pode|consegue) \\w+.*");
+    }
 }

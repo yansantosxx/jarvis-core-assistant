@@ -164,4 +164,24 @@ class PedidosPorTextoTest {
         }
         assertFalse(PedidosPorTexto.pedidoSobreMim("o que você sabe sobre o Santos?"));
     }
+
+    @Test
+    void objetivoNoMundoViraPesquisaDeComoSeFaz() {
+        assertEquals("como vender esse apartamento em Caldas Novas passo a passo",
+                PedidosPorTexto.objetivo("Tenho um apartamento em Caldas Novas. Quero vender esse apartamento em Caldas Novas.").orElseThrow());
+        assertTrue(PedidosPorTexto.objetivo("Eu preciso abrir uma empresa de eventos").isPresent());
+        assertFalse(PedidosPorTexto.objetivo("Quero criar um lembrete para amanhã").isPresent());
+        assertFalse(PedidosPorTexto.objetivo("Quero criar uma demanda nova").isPresent());
+        assertFalse(PedidosPorTexto.objetivo("Quero saber o placar do jogo").isPresent());
+        assertFalse(PedidosPorTexto.objetivo("Quero vender").isPresent());
+    }
+
+    @Test
+    void reconhecePedidoDeCapacidades() {
+        for (String f : new String[]{"O que você pode fazer?", "Quais contas que você pode verificar?", "como você pode me ajudar", "o que você faz"}) {
+            assertTrue(PedidosPorTexto.pedidoDeCapacidades(f), f);
+        }
+        assertFalse(PedidosPorTexto.pedidoDeCapacidades("o que você acha do Santos?"));
+        assertFalse(PedidosPorTexto.pedidoDeCapacidades("Eu tenho um apartamento em Caldas Novas que pertence a minha avó e quero saber o que posso fazer"));
+    }
 }

@@ -148,6 +148,9 @@ public class JarvisApplicationService {
             return "Só ouvi barulho, não entendi um pedido. Pode repetir?";
         }
         pergunta = semRuido;
+        if (PedidosPorTexto.pedidoDeCapacidades(pergunta)) {
+            return CAPACIDADES;
+        }
         if (PedidosPorTexto.pedidoSobreMim(pergunta)) {
             return oQueSeiSobreOUsuario();
         }
@@ -232,6 +235,17 @@ public class JarvisApplicationService {
         try {
             // 1) quais Tenentes esta mensagem pede (sem modelo); 2) só o contexto que eles usam; 3) um General equipado só com eles
             Set<Grupo> grupos = comDocumentoEmAndamento(roteador.rotear(pergunta));
+            boolean plano = false;
+            if (!previa.ativa() && grupos.isEmpty()) {
+                Optional<String> alvo = PedidosPorTexto.objetivo(pergunta);
+                if (alvo.isPresent()) {
+                    // um objetivo no mundo ("quero vender o apartamento"): pesquisa como se faz, anota a meta e marca o primeiro passo
+                    previa = pesquisaDeObjetivo(alvo.get());
+                    plano = true;
+                    grupos = java.util.EnumSet.of(Grupo.MEMORIA, Grupo.LEMBRETES);
+                    paraOModelo = pergunta + notaParaOModelo(quem, nomeConhecido, anotado, ehONomeDoDono(nomeConhecido)) + previa.instrucao();
+                }
+            }
             boolean conversaLivre = grupos.isEmpty();
             boolean precisaDePessoas = true; // as pessoas da vida do usuário entram em toda conversa: importam para a rotina e para todo o resto
             ContextoPessoalService.ContextoPessoal pessoal = precisaDePessoas ? contextoPessoal.montar() : null;
@@ -251,7 +265,7 @@ public class JarvisApplicationService {
             log.debug("Grupos de ferramentas: {}; instruções: {} caracteres", grupos, sistema.length());
             String texto;
             progresso(pensarFundo ? "Pensando fundo..." : "Pensando...");
-            if (coordenador != null && com.jarvis.domain.agente.Coordenador.precisaDeVarios(grupos, previa.ativa() && !previa.dossie().isBlank())) {
+            if (coordenador != null && !plano && com.jarvis.domain.agente.Coordenador.precisaDeVarios(grupos, previa.ativa() && !previa.dossie().isBlank())) {
                 // o pedido toca em mais de um assunto (ex.: achar o jogo na web e marcar na agenda): agentes especialistas, coordenados
                 progresso("Agentes trabalhando...");
                 com.jarvis.domain.agente.Coordenador.Resultado r = coordenador.coordenar(pergunta, grupos,
@@ -321,6 +335,20 @@ public class JarvisApplicationService {
         return resposta != null && NARRACAO.matcher(resposta).find();
     }
 
+    /** O que o Jarvis faz DE VERDADE (cada linha tem uma ferramenta por trás); nada de extrato de banco nem venda de imóvel. */
+    static final String CAPACIDADES = """
+            Isto eu faço de verdade, com ferramenta:
+            - Agenda: ver, marcar e cancelar compromissos.
+            - Lembretes: avisar na hora certa (uma vez ou repetindo), adiar e cancelar.
+            - Memória e pessoas: guardar o que você conta sobre você e sobre quem te cerca.
+            - Finanças: registrar gastos e receitas que VOCÊ me disser, somar o mês e vigiar limites. Não vejo banco nem extrato.
+            - Documentos: montar orçamento e proposta em PDF.
+            - Pesquisa na web: buscar, ler páginas e trazer o dado com a fonte.
+            - Arquivos: listar, ler, buscar e organizar a pasta do Jarvis.
+            - GitHub: criar repositório. Demandas: listar e mudar status.
+            - Escuta ambiente, voz e teste de inteligência.
+            Não faço: vender, comprar, pagar, mexer em banco ou apagar arquivos. Quando você me contar um objetivo, eu pesquiso como se faz, anoto a meta e marco o primeiro passo.""";
+
     /** A voz foi reconhecida com o nome do próprio dono (ex.: ficou gravada como "Ian" por engano): é ele, não uma visita. */
     private boolean ehONomeDoDono(Optional<String> nome) {
         return nome.isPresent() && contextoPessoal.nomeDoDono()
@@ -384,6 +412,30 @@ public class JarvisApplicationService {
 
         boolean ativa() {
             return !sites.isEmpty() || !consulta.isEmpty();
+        }
+    }
+
+    private static final String COMO_PLANEJAR =
+            "O usuário contou um objetivo. AJA: com os trechos, responda em até 4 frases curtas com o primeiro passo concreto para HOJE e os dois seguintes. "
+                    + "Depois use as ferramentas: grave o objetivo com lembrarSobreUsuario (uma frase) e crie um lembrete do primeiro passo com criarLembrete "
+                    + "(se ele não disse quando, amanhã às 09:00). Diga o que você fez. Não termine com \"quer que eu...?\", não diga que não pode executar ações "
+                    + "e não dê sermão. Nunca invente preço, prazo ou lei: use só o que os trechos trazem e diga o que faltou.";
+
+    /** A pesquisa de "como se faz" de um objetivo do usuário, entregue ao modelo junto com a ordem de agir. */
+    private Previa pesquisaDeObjetivo(String consulta) {
+        try {
+            progresso("Pesquisando como fazer...");
+            com.jarvis.infrastructure.web.PesquisadorPersistente.Achado achado = pesquisador.investigar(consulta);
+            log.info("Pesquisa de objetivo: \"{}\" -> {}", consulta, achado.sites());
+            if (achado.dossie().isBlank()) {
+                return new Previa("\n(O usuário contou um objetivo e a pesquisa não trouxe texto útil. " + COMO_PLANEJAR + ")", List.of(), false, consulta, "");
+            }
+            return new Previa("\n(O Jarvis pesquisou \"" + consulta + "\" e separou estes trechos. " + COMO_PLANEJAR + ")\n" + achado.dossie(),
+                    achado.sites(), achado.respondeAPergunta(), consulta, achado.dossie());
+        } catch (RuntimeException e) {
+            log.warn("A pesquisa do objetivo falhou: {}", e.getMessage());
+            return new Previa("\n(O usuário contou um objetivo e a pesquisa na web falhou: " + e.getMessage() + ". " + COMO_PLANEJAR + ")",
+                    List.of(), false, consulta, "");
         }
     }
 
