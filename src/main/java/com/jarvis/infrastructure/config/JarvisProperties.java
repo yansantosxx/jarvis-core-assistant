@@ -31,6 +31,7 @@ public record JarvisProperties(
         @DefaultValue Habitos habitos,
         @DefaultValue Arquivos arquivos,
         @DefaultValue Financas financas,
+        @DefaultValue Documentos documentos,
         @DefaultValue Web web,
         @DefaultValue Mcp mcp,
         @DefaultValue Privacidade privacidade) {
@@ -52,6 +53,13 @@ public record JarvisProperties(
 
     /** Pasta onde o Jarvis pode ler, buscar e organizar arquivos. Nada fora dela é tocado. */
     public record Arquivos(@DefaultValue("arquivos") String pasta) {
+    }
+
+    /** Orçamentos e propostas em PDF: onde salvar (Downloads) e os dados de quem emite, que vão no cabeçalho. */
+    public record Documentos(@DefaultValue("") String pasta, @DefaultValue Emissor emissor) {
+        public record Emissor(@DefaultValue("") String nome, @DefaultValue("") String documento,
+                              @DefaultValue("") String contato, @DefaultValue("") String endereco) {
+        }
     }
 
     /** Gastos, receitas e limites por categoria. */

@@ -90,6 +90,9 @@ public class RoteadorDeIntencao {
                 mapa("financas", 4, "financeiro", 3, "dinheiro", 2, "saldo", 2, "fatura", 2, "salario", 3, "recebi", 2,
                         "paguei", 2, "comprei", 2, "reais", 2, "limite", 1, "mes", 1),
                 mapa("gast", 3, "despes", 3, "orcament", 3, "financ", 3));
+        sinais(Grupo.DOCUMENTOS,
+                mapa("orcamento", 4, "orcamentos", 4, "proposta", 4, "propostas", 4, "pdf", 2, "cotacao", 1, "comercial", 2, "cliente", 1),
+                mapa("orcament", 4, "propost", 4));
         sinais(Grupo.WEB,
                 mapa("google", 4, "internet", 3, "web", 3, "site", 2, "sites", 2, "noticia", 3, "noticias", 3, "wikipedia", 4,
                         "calorias", 3, "caloria", 3, "cotacao", 1, "dolar", 1, "clima", 1, "previsao", 1, "net", 1, "online", 2,

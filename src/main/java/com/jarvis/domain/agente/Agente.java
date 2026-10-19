@@ -21,7 +21,7 @@ public enum Agente {
     /** Agenda, lembretes, luzes e ambiente, demandas, finanças, arquivos, GitHub e pontes externas. */
     CASA_E_AGENDA("Casa e Agenda",
             EnumSet.of(Grupo.AGENDA, Grupo.AMBIENTE, Grupo.LEMBRETES, Grupo.DEMANDAS, Grupo.FINANCAS, Grupo.ARQUIVOS,
-                    Grupo.GITHUB, Grupo.EXTERNO),
+                    Grupo.DOCUMENTOS, Grupo.GITHUB, Grupo.EXTERNO),
             "Você é o agente CASA E AGENDA do Jarvis. Seu trabalho é agir na rotina do usuário: agenda, lembretes, ambiente, demandas, finanças e arquivos."),
 
     /** Memória, pessoas da vida do usuário e documentos dele. */

@@ -35,6 +35,7 @@ import com.jarvis.domain.lembrete.AvisadorDeLembretes;
 import com.jarvis.domain.lembrete.LembreteRepository;
 import com.jarvis.domain.lembrete.LembreteService;
 import com.jarvis.infrastructure.arquivos.ServicoDeArquivos;
+import com.jarvis.infrastructure.documento.ServicoDeDocumentos;
 import com.jarvis.infrastructure.lembrete.AgendadorDeLembretes;
 import com.jarvis.infrastructure.lembrete.NotificadorDaInterface;
 import com.jarvis.infrastructure.mcp.PonteMcp;
@@ -42,6 +43,7 @@ import com.jarvis.infrastructure.persistence.json.JsonFinancaRepository;
 import com.jarvis.infrastructure.persistence.json.JsonHabitosRepository;
 import com.jarvis.infrastructure.persistence.json.JsonLembreteRepository;
 import com.jarvis.infrastructure.tool.TenenteArquivosTools;
+import com.jarvis.infrastructure.tool.TenenteDocumentosTools;
 import com.jarvis.infrastructure.tool.TenenteFinancasTools;
 import com.jarvis.infrastructure.tool.TenenteWebTools;
 import com.jarvis.infrastructure.tool.TenenteLembretesTools;
@@ -158,10 +160,10 @@ public class JarvisConfiguration {
                                         TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
                                         TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                                         TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
-                                        TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteWebTools web,
+                                        TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteWebTools web,
                                         PonteMcp ponte) {
         return new FabricaDeGeneraisLangChain(modelo, memoria,
-                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, web),
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, web),
                 ponte::provedor);
     }
 
@@ -175,10 +177,10 @@ public class JarvisConfiguration {
                             TenenteGitHubTools github, TenenteMemoriaTools memoriaTools,
                             TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                             TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
-                            TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteWebTools web,
+                            TenenteArquivosTools arquivos, TenenteFinancasTools financas, TenenteDocumentosTools documentos, TenenteWebTools web,
                             PonteMcp ponte, @Qualifier("jarvisExecutor") ExecutorService executor) {
         Map<Grupo, Object> ferramentas =
-                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, web);
+                ferramentasDosTenentes(agenda, demandas, github, memoriaTools, conhecimento, pessoas, ambiente, lembretes, arquivos, financas, documentos, web);
         Map<Agente, FabricaDeGenerais> fabricas = new EnumMap<>(Agente.class);
         for (Agente agente : Agente.values()) {
             fabricas.put(agente, new FabricaDeGeneraisLangChain(modelo, MessageWindowChatMemory.withMaxMessages(8), ferramentas, ponte::provedor));
@@ -191,7 +193,7 @@ public class JarvisConfiguration {
                                                              TenenteConhecimentoTools conhecimento, TenentePessoasTools pessoas,
                                                              TenenteAmbienteTools ambiente, TenenteLembretesTools lembretes,
                                                              TenenteArquivosTools arquivos, TenenteFinancasTools financas,
-                                                             TenenteWebTools web) {
+                                                             TenenteDocumentosTools documentos, TenenteWebTools web) {
         Map<Grupo, Object> ferramentas = new EnumMap<>(Grupo.class);
         ferramentas.put(Grupo.AGENDA, agenda);
         ferramentas.put(Grupo.DEMANDAS, demandas);
@@ -203,6 +205,7 @@ public class JarvisConfiguration {
         ferramentas.put(Grupo.LEMBRETES, lembretes);
         ferramentas.put(Grupo.ARQUIVOS, arquivos);
         ferramentas.put(Grupo.FINANCAS, financas);
+        ferramentas.put(Grupo.DOCUMENTOS, documentos);
         ferramentas.put(Grupo.WEB, web);
         return ferramentas;
     }
@@ -248,6 +251,18 @@ public class JarvisConfiguration {
     @Bean
     FinancaService financaService(ObjectMapper mapper, JarvisProperties propriedades, Clock clock) {
         return new FinancaService(new JsonFinancaRepository(mapper, Path.of(propriedades.financas().arquivo())), clock);
+    }
+
+    @Bean
+    ServicoDeDocumentos servicoDeDocumentos(JarvisProperties propriedades, Clock clock) {
+        String pasta = propriedades.documentos().pasta();
+        return new ServicoDeDocumentos(pasta.isBlank() ? Path.of(System.getProperty("user.home"), "Downloads") : Path.of(pasta), clock);
+    }
+
+    @Bean
+    com.jarvis.domain.documento.Proposta.Parte emissorDosDocumentos(JarvisProperties propriedades) {
+        JarvisProperties.Documentos.Emissor e = propriedades.documentos().emissor();
+        return new com.jarvis.domain.documento.Proposta.Parte(e.nome(), e.documento(), e.contato(), e.endereco());
     }
 
     @Bean

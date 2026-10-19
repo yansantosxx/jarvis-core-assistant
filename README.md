@@ -16,7 +16,7 @@ O padrão é **100% gratuito e local**: cérebro no Ollama (`qwen3:8b`), ouvido 
 | Interface | Sem prompt (clique para falar), movimento leve, orientação mínima; o prompt volta no menu. Sem buraco negro. |
 | Agentes | Pesquisa, Casa e Agenda, Memória e Pessoas, com Coordenador. Prontos para ganhar mais agentes. |
 | Treino | Coleta local de exemplos que você aprova ou corrige e scripts de QLoRA (`treino/`). |
-| Verificação | **515 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
+| Verificação | **532 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
 
 ![Arquitetura do Jarvis](docs/imagens/arquitetura.png)
 
@@ -85,10 +85,11 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 15 | Pesquisa persistente na web, fala natural e vocabulário do dono no reconhecimento | Concluída (testada com respostas simuladas) |
 | 16 | Interface sem prompt (clique para falar), buraco negro, orientação mínima na tela | Concluída (nunca aberta no JavaFX real) |
 | 17 | Agentes nativos (Pesquisa, Casa e Agenda, Memória e Pessoas) com Coordenador | Concluída (nunca rodou com o modelo real) |
+| 20 | Orçamentos e propostas comerciais em PDF, salvos em Downloads | Concluída (PDF gerado e conferido por imagem; o pedido por voz nunca foi testado com o modelo real) |
 | 19 | Ajuste fino local: coleta de exemplos aprovados e scripts de QLoRA | Coleta testada; `treinar.py` nunca executado |
 | 18 | Identificação de quem fala (dono, pessoas apresentadas, desconhecidos) também no botão Falar | Concluída (só com vozes sintéticas) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **515 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **532 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -395,6 +396,19 @@ Além do General com Tenentes (um modelo com grupos de ferramentas), pedidos que
 ![Ajuste fino local](docs/imagens/ajuste-fino.png)
 
 Você pode treinar um modelo pequeno com exemplos **seus**, sem enviar nada para fora. Diga ao Jarvis *"essa resposta foi boa"* (guarda o par pergunta e resposta) ou *"a resposta certa seria: ..."* (guarda a sua correção) em `data/privado/treino.jsonl`. Nada é guardado sem você mandar. Depois `treino/preparar.py` separa treino e validação e `treino/treinar.py` faz o QLoRA com o Unsloth. O passo a passo, as boas práticas e os limites estão em `treino/LEIA-ME.md`. **Testado:** a coleta e o `preparar.py`. **Nunca executado:** o `treinar.py` (sem placa de vídeo no ambiente de desenvolvimento). Ajuste fino molda estilo e formato; não substitui um modelo maior.
+
+## Orçamentos e propostas em PDF (Tenente Documentos)
+
+Peça por voz ou texto: *"faz um orçamento para a Padaria Pão e Prosa, logotipo 850 e cardápio digital 600"* ou *"monta uma proposta comercial de atendimento no WhatsApp para a Clínica Vida, desenvolvimento 40 horas a 190, prazo de 6 semanas"*. O Jarvis monta o documento e salva o PDF na pasta **Downloads** (nunca sobrescreve: o segundo arquivo do mesmo cliente no mesmo dia vira "(2)").
+
+![Primeira página de uma proposta comercial gerada pelo Jarvis](docs/imagens/proposta-exemplo.png)
+
+- **Orçamento**: cabeçalho, quem recebe, tabela de itens com quantidade e valor, desconto, total e condições. Fica em uma página quando cabe.
+- **Proposta comercial**: tudo isso mais apresentação, escopo, cronograma por etapas, observações e um bloco de aceite com as duas assinaturas. Tabelas longas quebram de página repetindo o cabeçalho; todas as páginas têm numeração.
+- **Os valores são em centavos** (a conta do total nunca erra por vírgula), e o Jarvis não inventa preço: se faltar o valor de um item, ele pergunta.
+- **Seus dados no cabeçalho**: configure `JARVIS_EMISSOR_NOME`, `JARVIS_EMISSOR_DOCUMENTO` (CNPJ ou CPF), `JARVIS_EMISSOR_CONTATO` e `JARVIS_EMISSOR_ENDERECO` (ou `jarvis.documentos.emissor.*` no `application.yml`). Sem o nome, o PDF sai sem cabeçalho de empresa e o Jarvis avisa. `JARVIS_DOCUMENTOS_PASTA` troca a pasta de saída.
+- **Sem biblioteca de PDF**: o arquivo é escrito pelo próprio projeto (`PdfBasico`, com as fontes padrão Helvetica), então não há dependência nova nem licença a conferir.
+- **Exemplos reais** gerados pelo mesmo código, com dados fictícios: [proposta comercial](docs/exemplos/Proposta%20comercial%20-%20Cl%C3%ADnica%20Vida%20%26%20Movimento%20-%202026-10-18.pdf) e [orçamento](docs/exemplos/Or%C3%A7amento%20-%20Padaria%20P%C3%A3o%20%26%20Prosa%20-%202026-10-18.pdf). Para regerar: `java -cp target/classes:target/test-classes com.jarvis.docs.PropostaDeExemplo docs/exemplos`.
 
 ## Lembretes e hábitos (Tenente Lembretes)
 

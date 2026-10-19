@@ -41,6 +41,13 @@ class RoteadorDeIntencaoTest {
     }
 
     @Test
+    void orcamentoEPropostaVaoParaOTenenteDeDocumentos() {
+        assertTrue(rotear("faz um orçamento para a padaria, logotipo 850").contains(Grupo.DOCUMENTOS));
+        assertTrue(rotear("monta uma proposta comercial de site para a clínica").contains(Grupo.DOCUMENTOS));
+        assertTrue(rotear("gera o pdf do orçamento").contains(Grupo.DOCUMENTOS));
+    }
+
+    @Test
     void nomesCurtosDemaisNaoViramGatilho() {
         assertTrue(rotear("yo, tudo bem?").isEmpty());
     }

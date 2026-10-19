@@ -56,6 +56,14 @@ jarvis:
     pasta: ${JARVIS_ARQUIVOS_PASTA:arquivos}   # o Jarvis so enxerga esta pasta; nao apaga nada
   financas:
     arquivo: data/privado/financas.json
+  # Orcamentos e propostas comerciais em PDF. Sem "pasta", salva em Downloads do usuario.
+  documentos:
+    pasta: ${JARVIS_DOCUMENTOS_PASTA:}
+    emissor:                                 # vai no cabecalho dos PDFs
+      nome: ${JARVIS_EMISSOR_NOME:}
+      documento: ${JARVIS_EMISSOR_DOCUMENTO:}   # CNPJ ou CPF
+      contato: ${JARVIS_EMISSOR_CONTATO:}       # e-mail e telefone
+      endereco: ${JARVIS_EMISSOR_ENDERECO:}
   web:
     ativa: true                              # pesquisa na internet; so a frase da busca sai do computador
     google-api-key: ${GOOGLE_API_KEY:}       # opcional (Google Programmable Search, 100 buscas gratis/dia); sem ela usa DuckDuckGo e Wikipedia
