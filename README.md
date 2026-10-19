@@ -71,7 +71,7 @@ Um **General** conversa com você e aciona **Tenentes** (grupos de ferramentas: 
 | Ferramentas | Agenda, demandas, lembretes, arquivos (lê PDF, Word, prints e fotos), finanças, propostas em PDF, web, GitHub, pontes MCP, texto e contas exatos, resumo do dia e **sandbox em Docker**. |
 | Segurança | **Porteiro em código:** depois de ler web, arquivo ou e-mail, ações que executam, movem, apagam, enviam ou mexem em dinheiro só rodam com sua confirmação ("sim") numa nova mensagem, inclusive as das pontes MCP. |
 | Voz | Whisper com vocabulário seu; Piper em trechos curtos com efeito de robô opcional; botão **Calar**, tecla Esc. |
-| Interface | Personagem original em tela cheia (orbe com visor, boca de LED, rastro de pixels, come bits), tesseract companheiro, cidade e chão de grade néon; sem prompt por padrão. |
+| Interface | Drone cyberpunk em tela cheia (cabeça blindada, olho de varredura, vocoder, HUD de dados, rastro de falha digital, absorve bits), tesseract companheiro, cidade com letreiros de néon, chuva e chão de grade; sem prompt por padrão. |
 | Treino | Coleta de exemplos aprovados ou corrigidos por você e scripts de QLoRA (`treino/`). |
 | Verificação | **732 testes unitários** (240 classes de produção, 101 de teste), rodados fora do Maven. |
 
@@ -165,18 +165,18 @@ O personagem muda de cor e de comportamento conforme o estado do Jarvis:
 
 | Estado | Cor | O que o personagem faz |
 |---|---|---|
-| Ocioso | ciano e magenta | passeia flutuando, às vezes pousa e anda aos pulinhos deixando pegadas, caça os bits que o companheiro solta, pisca e sorri |
-| Ouvindo (você falando) | verde ácido | vem para a frente da tela e cresce, olhos atentos, ondas de som entrando pelos lados do visor e boca seguindo o volume |
+| Ocioso | ciano e magenta | patrulha flutuando (às vezes rente ao chão), o olho varre a fenda do visor, caça os bits que o companheiro solta |
+| Ouvindo (você falando) | verde ácido | vem para a frente da tela e cresce, o olho abre e trava no centro, ondas de captação entram pelos lados e o vocoder segue o volume |
 | Pensando (a IA trabalhando) | ultravioleta | puxa o tesseract para dentro do corpo (ele gira visível através do vidro), olhos de "carregando", ecos 4D tremendo em volta |
 | Falando (Jarvis respondendo) | âmbar e vermelho | a boca de LED vira equalizador com o volume da voz, anéis de som saem dela e o tesseract flutua acima da cabeça |
 
-**O personagem.** É um desenho original: um orbe de vidro escuro em superelipse, sombreado em pontilhado de fliperama, com borda de néon, um **visor** no rosto (olhos de LED que piscam e olham para onde ele vai ou para onde você clicou) e uma **grade de LED** no lugar da boca. Por dentro correm as **latitudes da hiperesfera**: ele é uma fatia 3D de um ser de 4 dimensões, e quando corre aparecem **ecos coloridos** atrás dele (as outras fatias). Flutua com dois propulsores que soltam fagulhas e deixa um **rastro de pixels** que vai do ciano ao magenta antes de sumir.
+**O personagem.** É um desenho original: a cabeça de um drone de rua, blindada e angular, com queixo afilado, aletas e antenas, em metal preto fosco com placas, costuras de luz e uma faixa de alerta. No rosto, uma fenda de visor em V com **um olho só**, um segmento de luz que varre a fenda como um scanner e segue para onde ele vai ou para onde você clicou. No queixo, uma **grade de vocoder** que vira onda quando ele fala. Ao lado, um **HUD** em letras de pixel ("JARVIS [IDLE]", o estado e quantos dados ele já absorveu). Ele é uma fatia de um ser de 4 dimensões: quando corre, aparecem **ecos coloridos** atrás dele. Voa com dois bocais de propulsão que soltam fagulhas e deixa um **rastro de falha digital**, blocos que escorregam e mudam de cor antes de sumir.
 
 **O companheiro.** A forma 4D de antes (massa de energia e **tesseract**, o mesmo motor `PlasmaVivo`) agora é pequena e orbita o personagem, presa por um **feixe de energia** que ondula com a voz. Quando passa atrás dele, fica mais escura.
 
-**Clique.** Longe dele, caem **bits** no ponto e aparece uma marca de losango; ocioso, ele corre até lá e come cada um (a boca abre e o corpo pisca). Em cima dele, ele fica feliz (olhos ^ ^), dá um susto digital e espalha bits. O clique nunca interrompe a fala: para isso continuam **Calar**, **Esc** e "cala a boca".
+**Clique.** Longe dele, caem **bits** (0 e 1 de néon) no ponto e aparece uma marca de losango; ocioso, ele corre até lá e absorve cada um (o vocoder pisca e, às vezes, a imagem falha). Em cima dele, ele **trava a mira**: o olho vira uma cruz, o HUD mostra "[LOCK]", a imagem dá uma falha e ele espalha bits. O clique nunca interrompe a fala: para isso continuam **Calar**, **Esc** e "cala a boca".
 
-**Cenário.** Céu escuro com estrelas e chuva de dados, uma **cidade** no horizonte com janelas que acendem e piscam, e um **chão de grade de néon** em perspectiva que rola (mais rápido quando ele pensa) e acende embaixo do personagem. Por cima, linhas de varredura, canais de cor separados e uma falha digital rápida de vez em quando.
+**Cenário.** Céu escuro com estrelas, chuva de dados e **chuva inclinada**, uma **cidade** no horizonte com janelas e **letreiros de néon** que falham como lâmpada velha e se refletem no chão molhado, e um **chão de grade de néon** em perspectiva que rola (mais rápido quando ele pensa) e acende embaixo do personagem. Por cima, linhas de varredura, canais de cor separados e uma falha digital rápida de vez em quando.
 
 Os quadros acima foram gerados pelo próprio motor (`PersonagemVivo`), sem janela. **Não testado:** a animação dentro da janela JavaFX no seu PC; aqui só vi quadros e um vídeo gerados pelo motor.
 

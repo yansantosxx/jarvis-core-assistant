@@ -106,7 +106,7 @@ class PersonagemVivoTest {
     }
 
     @Test
-    void cliqueEmCimaDeleDeixaFelizEEspalhaBits() {
+    void cliqueEmCimaDeleTravaAMiraEEspalhaBits() {
         PersonagemVivo p = novo();
         rodar(p, 0.3);
         double nx = p.x() / p.largura() * 2 - 1;
@@ -115,10 +115,10 @@ class PersonagemVivoTest {
         p.pulso(nx, ny);
         p.avancar(QUADRO);
 
-        assertEquals(PersonagemVivo.Expressao.FELIZ, p.expressao());
+        assertEquals(PersonagemVivo.Expressao.ALVO, p.expressao());
         assertTrue(p.bitsNoAr() >= 4);
         rodar(p, 2.0);
-        assertFalse(p.expressao() == PersonagemVivo.Expressao.FELIZ, "a alegria passa");
+        assertFalse(p.expressao() == PersonagemVivo.Expressao.ALVO, "a mira se desfaz");
     }
 
     @Test

@@ -1,31 +1,29 @@
 package com.jarvis.application.ui.plasma;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Random;
 import java.util.stream.IntStream;
 
 /**
- * O rosto do Jarvis: um personagem de fliperama que é uma fatia de um ser de quatro dimensões.
+ * O rosto do Jarvis: um drone de rua cyberpunk que é uma fatia de um ser de quatro dimensões.
  *
- * <p>Um orbe de vidro escuro com borda de néon, visor no rosto (olhos de LED) e uma grade de LED
- * no lugar da boca, que vira equalizador quando ele fala. Por dentro correm as "latitudes" da
- * hiperesfera, e quando ele corre ou pensa aparecem ecos coloridos, as outras fatias dele. Ele
- * flutua com dois propulsores, às vezes pousa no chão e anda aos pulinhos, deixa rastro de pixels
- * e come "bits" (os que caem onde o usuário clica e os que o companheiro solta).
+ * <p>Uma cabeça blindada e angular (metal preto, placas, costuras de luz, faixa de alerta, aletas e antenas), com uma
+ * fenda de visor em V e um único olho de varredura que corre por ela, e uma grade de vocoder no queixo que vira onda
+ * quando ele fala. Um HUD em letras de pixel mostra o estado. Quando ele corre aparecem ecos coloridos (as outras
+ * fatias). Voa com dois bocais de propulsão, deixa um rastro de falha digital e absorve "bits" (os que caem onde o
+ * usuário clica e os que o companheiro solta). Um clique em cima dele trava a mira.
  *
- * <p>O companheiro é a forma 4D de antes ({@link PlasmaVivo}: massa de energia e tesseract) em
- * miniatura. Ele orbita o personagem, preso por um feixe de energia; quando o Jarvis pensa, o
- * personagem o puxa para dentro do corpo e ele gira lá dentro, visível através do vidro.
+ * <p>O companheiro é a forma 4D de antes ({@link PlasmaVivo}: massa de energia e tesseract) em miniatura. Ele orbita
+ * o personagem, preso por um feixe de energia; quando o Jarvis pensa, o personagem o puxa para dentro do corpo.
  *
- * <p>Cada estado tem um comportamento: ocioso passeia, ouvindo vem para a frente com olhos
- * abertos, pensando mostra olhos de "carregando", falando mexe a boca com o volume da voz.
- *
- * <p>Java puro, sem JavaFX (testável e gera quadros sem janela). Coordenadas em pixels do quadro
- * interno; o clique chega de -1 a 1 em cada eixo. Não é thread-safe: use sempre da mesma thread.
+ * <p>Java puro, sem JavaFX (testável e gera quadros sem janela). Coordenadas em pixels do quadro interno; o clique
+ * chega de -1 a 1 em cada eixo. Não é thread-safe: use sempre da mesma thread.
  */
 public final class PersonagemVivo {
 
-    /** Como os olhos estão desenhados agora. */
-    public enum Expressao { NORMAL, ATENTO, CARREGANDO, FELIZ, FALANDO }
+    /** Como o olho está agora (ALVO = mira travada depois de um clique em cima dele). */
+    public enum Expressao { NORMAL, ATENTO, CARREGANDO, ALVO, FALANDO }
 
     private static final float DOIS_PI = (float) (Math.PI * 2);
 
@@ -70,6 +68,8 @@ public final class PersonagemVivo {
     private float[] chuvaVelocidade = new float[0];
     private float[] chuvaFase = new float[0];
     private float rolagemDoChao;
+    private float[][] letreiros = new float[0][];
+    private float[][] gotas = new float[0][];
 
     // Estado geral
     private PlasmaEngine.Modo modo = PlasmaEngine.Modo.OCIOSO;
@@ -95,7 +95,7 @@ public final class PersonagemVivo {
     private float olharY;
     private float piscar;             // 1 = olho fechado
     private float proximaPiscada = 2.5f;
-    private float felizAte = -1f;
+    private float travadoAte = -1f;
     private float comendoAte = -1f;
     private float flash;
     private float cliqueX;
@@ -220,8 +220,8 @@ public final class PersonagemVivo {
         float dx = px - x;
         float dy = py - y;
         if (dx * dx + dy * dy < sq(raio() * escala * 1.35f)) {
-            felizAte = tempo + 1.2f;
-            esticarVelocidade += 5.5f;
+            travadoAte = tempo + 1.2f;
+            esticarVelocidade += 1.6f;
             iniciarGlitch();
             for (int i = 0; i < 4; i++) {
                 float ang = DOIS_PI * (i + acaso.nextFloat() * 0.5f) / 4f;
@@ -277,8 +277,8 @@ public final class PersonagemVivo {
     }
 
     public Expressao expressao() {
-        if (tempo < felizAte) {
-            return Expressao.FELIZ;
+        if (tempo < travadoAte) {
+            return Expressao.ALVO;
         }
         return switch (modo) {
             case OUVINDO -> Expressao.ATENTO;
@@ -294,9 +294,7 @@ public final class PersonagemVivo {
         float maximo = Math.max(3f, raio() * escala * 0.42f);
         for (int i = 0; i < BARRAS_DA_BOCA; i++) {
             float h;
-            if (tempo < comendoAte) {
-                h = (i == 0 || i == BARRAS_DA_BOCA - 1) ? maximo * 0.45f : maximo * 0.8f;
-            } else if (modo == PlasmaEngine.Modo.FALANDO) {
+            if (modo == PlasmaEngine.Modo.FALANDO) {
                 float onda = 0.55f + 0.45f * (float) (Math.sin(tempo * 15f + i * 1.9f) * Math.sin(tempo * 8.7f + i * 0.8f));
                 float centro = 1f - Math.abs(i - (BARRAS_DA_BOCA - 1) / 2f) / BARRAS_DA_BOCA;
                 h = 1f + nivel * maximo * onda * (0.55f + 0.6f * centro);
@@ -353,7 +351,7 @@ public final class PersonagemVivo {
         // a voz solta anéis pela boca
         if (modo == PlasmaEngine.Modo.FALANDO && nivel > 0.25f && (nivelAlvo - antes > 0.18f || desdeUltimoAnel > 0.45f)) {
             novoAnel(x, y + raio() * escala * 0.42f, false);
-            esticarVelocidade += 1.5f * nivel;
+            esticarVelocidade += 0.5f * nivel;
         }
 
         // mola do achatamento (pulos, sustos, mordidas)
@@ -403,9 +401,9 @@ public final class PersonagemVivo {
                         andando = false;          // o bit está no alto: decola
                     }
                 } else if (proximaDecisao <= 0f) {
-                    andando = acaso.nextFloat() < 0.32f;
+                    andando = false;   // sem pulinhos: ele só flutua (às vezes rente ao chão)
                     alvoX = largura * (0.14f + 0.72f * acaso.nextFloat());
-                    alvoY = andando ? chao() - r : altura * (0.18f + 0.40f * acaso.nextFloat());
+                    alvoY = acaso.nextFloat() < 0.3f ? chao() - r * 2.2f : altura * (0.18f + 0.40f * acaso.nextFloat());
                     proximaDecisao = 3f + acaso.nextFloat() * 4f;
                 }
                 if (andando) {
@@ -556,9 +554,12 @@ public final class PersonagemVivo {
                 bVy[i] *= 1f - Math.min(1f, dt * 3f);
                 if (d < r * 0.35f) {
                     bitsComidos++;
-                    comendoAte = tempo + 0.28f;
-                    flash = 1f;
-                    esticarVelocidade -= 3.5f;
+                    comendoAte = tempo + 0.18f;
+                    flash = 0.35f;
+                    if (acaso.nextFloat() < 0.25f) {
+                        iniciarGlitch();
+                    }
+                    esticarVelocidade -= 0.8f;
                     continue;
                 }
             } else {
@@ -744,9 +745,28 @@ public final class PersonagemVivo {
         int alto = 0;
         for (int i = 0; i < blocos; i++) {
             if (i % (2 + r.nextInt(3)) == 0) {
-                alto = (int) (altura * (0.03f + 0.11f * r.nextFloat() * r.nextFloat() + (r.nextFloat() < 0.08f ? 0.08f : 0f)));
+                alto = (int) (altura * (0.05f + 0.15f * r.nextFloat() * r.nextFloat() + (r.nextFloat() < 0.12f ? 0.12f : 0f)));
             }
             predios[i] = alto;
+        }
+        // letreiros de néon nas fachadas: verticais (estreitos e altos) e horizontais
+        int nLetreiros = Math.max(3, largura / 40);
+        letreiros = new float[nLetreiros][];
+        for (int i = 0; i < nLetreiros; i++) {
+            int bloco = r.nextInt(blocos);
+            float topo = horizonte() - predios[bloco];
+            boolean vertical = r.nextBoolean();
+            float lw = vertical ? 2 : 6 + r.nextInt(6);
+            float lh = vertical ? 6 + r.nextInt(10) : 2;
+            float ly = topo + 2 + r.nextFloat() * Math.max(1f, predios[bloco] - lh - 4);
+            letreiros[i] = new float[]{bloco * 5f + r.nextInt(3), ly, lw, lh, r.nextInt(3), r.nextFloat() * 10f};
+        }
+        // chuva inclinada sobre a cena inteira
+        int nGotas = Math.max(20, largura * altura / 900);
+        gotas = new float[nGotas][];
+        for (int i = 0; i < nGotas; i++) {
+            gotas[i] = new float[]{r.nextFloat() * (largura + altura * 0.3f), r.nextFloat() * altura, altura * (0.9f + 0.6f * r.nextFloat()),
+                    3 + r.nextInt(5)};
         }
         int nEstrelas = largura * altura / 1400;
         estrelaX = new float[nEstrelas];
@@ -894,6 +914,32 @@ public final class PersonagemVivo {
                 px[linha + pxi] = empacotar(rr * vinheta, gg * vinheta, bb * vinheta);
             }
         });
+        // letreiros de néon: magenta, ciano ou amarelo, piscando de vez em quando como lâmpada velha
+        for (float[] l : letreiros) {
+            float[] c = l[4] == 0 ? nb : l[4] == 1 ? na : AMARELO;
+            boolean falhando = hash01((int) l[5], (int) (t * 7f)) < 0.07f;
+            float k = falhando ? 0.1f : 0.75f + 0.2f * (float) Math.sin(t * 2f + l[5]);
+            for (int yy = (int) l[1]; yy < l[1] + l[3]; yy++) {
+                for (int xx = (int) l[0]; xx < l[0] + l[2]; xx++) {
+                    somar(px, w, h, xx, yy, c[0], c[1], c[2], k);
+                    somar(px, w, h, xx - 1, yy, c[0], c[1], c[2], k * 0.15f);
+                    somar(px, w, h, xx + 1, yy, c[0], c[1], c[2], k * 0.15f);
+                }
+            }
+            // reflexo do letreiro no chão molhado
+            int ry = Math.round(2 * hor - l[1] - l[3]);
+            for (int yy = ry; yy < ry + l[3] * 2 && yy < h; yy += 2) {
+                somar(px, w, h, (int) l[0], yy, c[0], c[1], c[2], k * 0.12f);
+            }
+        }
+        // chuva inclinada
+        for (float[] g : gotas) {
+            float yy = (g[1] + t * g[2]) % (h + 10f) - 5f;
+            float xx = (g[0] - yy * 0.30f) % (w + 20f) - 10f;
+            for (int k = 0; k < (int) g[3]; k++) {
+                somar(px, w, h, Math.round(xx - k * 0.30f), Math.round(yy - k), 150f, 210f, 255f, 0.10f * (1f - k / g[3]));
+            }
+        }
         // estrelas que piscam e chuva de dados no céu
         for (int i = 0; i < estrelaX.length; i++) {
             float brilho = 0.25f + 0.25f * (float) Math.sin(t * 1.3f + estrelaFase[i]);
@@ -925,24 +971,26 @@ public final class PersonagemVivo {
                 for (int dx = -2; dx <= 2; dx++) {
                     somar(px, w, h, gx + dx, gy, cor[0][0], cor[0][1], cor[0][2], k);
                 }
-                somar(px, w, h, gx, gy + 1, cor[1][0], cor[1][1], cor[1][2], k * 0.5f);
+                somar(px, w, h, gx, gy + 1, AMARELO[0], AMARELO[1], AMARELO[2], k * 0.5f);
                 continue;
             }
             float idade = rIdade[i] / VIDA_DO_RASTRO;
-            float k = (float) Math.pow(1f - idade, 1.6f);
-            // pixel de fliperama: grade de 2 px, do ciano ao magenta conforme envelhece
+            float k = (float) Math.pow(1f - idade, 1.5f);
+            // rastro de falha digital: blocos que escorregam para os lados e mudam de cor conforme envelhecem
             int gx = Math.round(rX[i] / 2f) * 2;
-            int gy = Math.round(rY[i] / 2f) * 2 + (int) (idade * 6f);
-            int lado = idade < 0.35f ? 2 : 1;
+            int gy = Math.round(rY[i] / 2f) * 2 + (int) (idade * 5f);
+            int escorrega = Math.round((hash01(i, (int) (tempo * 12f)) - 0.5f) * 6f * idade);
+            int largura = idade < 0.3f ? 3 : (hash01(i, 7) < 0.3f ? 4 : 1);
             float cr = cor[0][0] + (cor[1][0] - cor[0][0]) * idade;
             float cg = cor[0][1] + (cor[1][1] - cor[0][1]) * idade;
             float cb = cor[0][2] + (cor[1][2] - cor[0][2]) * idade;
-            for (int dy = 0; dy < lado; dy++) {
-                for (int dx = 0; dx < lado; dx++) {
-                    somar(px, w, h, gx + dx, gy + dy, cr, cg, cb, k * 0.85f);
-                }
+            for (int dx = 0; dx < largura; dx++) {
+                somar(px, w, h, gx + dx + escorrega, gy, cr, cg, cb, k * 0.85f);
             }
-            if (hash01(i, (int) (tempo * 20f)) < 0.06f) {
+            if (idade < 0.3f) {
+                somar(px, w, h, gx + escorrega, gy + 1, cr, cg, cb, k * 0.6f);
+            }
+            if (hash01(i, (int) (tempo * 20f)) < 0.05f) {
                 somar(px, w, h, gx, gy, 255f, 255f, 255f, k);   // centelha
             }
         }
@@ -972,27 +1020,20 @@ public final class PersonagemVivo {
         }
     }
 
+    /** Os bits são dados de verdade: um 0 ou um 1 de néon que troca de valor e pisca. */
     private void desenharBits(int[] px, int w, int h) {
         for (int i = 0; i < bits; i++) {
             float some = Math.min(1f, (VIDA_DO_BIT - bIdade[i]) / 2f);
-            float pisca = 0.75f + 0.25f * (float) Math.sin(tempo * 9f + i * 1.7f);
+            float pisca = 0.7f + 0.3f * (float) Math.sin(tempo * 9f + i * 1.7f);
             float k = some * pisca;
-            int gx = Math.round(bX[i]);
-            int gy = Math.round(bY[i]);
-            float[] c = (i & 1) == 0 ? cor[0] : cor[1];
-            // losango de 5 pixels com miolo branco e um halo
-            somar(px, w, h, gx, gy, 255f, 255f, 255f, k * 0.9f);
-            somar(px, w, h, gx - 1, gy, c[0], c[1], c[2], k);
-            somar(px, w, h, gx + 1, gy, c[0], c[1], c[2], k);
-            somar(px, w, h, gx, gy - 1, c[0], c[1], c[2], k);
-            somar(px, w, h, gx, gy + 1, c[0], c[1], c[2], k);
-            for (int d = -3; d <= 3; d++) {
-                for (int e = -3; e <= 3; e++) {
-                    float dd = d * d + e * e;
-                    if (dd > 1.5f && dd < 10f) {
-                        somar(px, w, h, gx + d, gy + e, c[0], c[1], c[2], k * 0.10f / (1f + dd * 0.3f));
-                    }
-                }
+            int gx = Math.round(bX[i]) - 1;
+            int gy = Math.round(bY[i]) - 2;
+            float[] c = (i & 1) == 0 ? cor[0] : AMARELO;
+            char digito = hash01(i, (int) (tempo * 3f + i)) < 0.5f ? '0' : '1';
+            caractere(px, w, h, digito, gx, gy, c, k);
+            for (int d = -2; d <= 4; d++) {
+                somar(px, w, h, gx + d, gy + 6, c[0], c[1], c[2], k * 0.12f);
+                somar(px, w, h, gx + d, gy - 2, c[0], c[1], c[2], k * 0.06f);
             }
         }
     }
@@ -1108,93 +1149,130 @@ public final class PersonagemVivo {
         }
     }
 
-    /** O orbe: vidro escuro em superelipse, sombreado em pontilhado de fliperama, latitudes 4D e borda de néon. */
+    /**
+     * O chassi: cabeça de drone blindada, angular, com queixo afilado. Preto fosco com placas, costuras onde corre luz
+     * de dados, uma faixa de alerta, a faixa de varredura que corta a fatia 4D e borda de néon nítida.
+     */
     private void desenharCorpo(int[] px, int w, int h, float cx, float cy, float a, float b, float inclinar,
                                boolean silhueta, float[] tinta, float opacidade) {
-        float n = 2.6f;
-        int x0 = (int) Math.floor(cx - a * 1.45f - 6);
-        int x1 = (int) Math.ceil(cx + a * 1.45f + 6);
-        int y0 = (int) Math.floor(cy - b - 6);
+        int x0 = (int) Math.floor(cx - a * 1.6f - 6);
+        int x1 = (int) Math.ceil(cx + a * 1.6f + 6);
+        int y0 = (int) Math.floor(cy - b * 1.7f - 6);
         int y1 = (int) Math.ceil(cy + b * 1.35f + 6);
         float menor = Math.min(a, b);
-        float quarta = (float) Math.sin(tempo * 0.7f) * 0.5f + (modo == PlasmaEngine.Modo.PENSANDO ? tempo * 0.8f : tempo * 0.18f);
         float[] na = cor[0];
         float[] nb = cor[1];
         float[] base = cor[2];
+        float varredura = -1.1f + 2.2f * (float) (((tempo * (modo == PlasmaEngine.Modo.PENSANDO ? 0.9f : 0.35f)) % 1.4f) / 1.4f);
         for (int yy = Math.max(0, y0); yy <= Math.min(h - 1, y1); yy++) {
             for (int xx = Math.max(0, x0); xx <= Math.min(w - 1, x1); xx++) {
                 float ly = yy + 0.5f - cy;
                 float lx = xx + 0.5f - cx - inclinar * ly;
                 float u = lx / a;
                 float v = ly / b;
-                float sd = (float) Math.pow(Math.pow(Math.abs(u), n) + Math.pow(Math.abs(v), n), 1.0 / n) - 1f;
-                float sdPx = sd * menor;
-                // pés: dois propulsores arredondados embaixo
+                float sdPx = chassi(u, v) * menor;
+                float aleta = aletas(u, v) * menor;
                 float pe = pe(u, v, a, b);
-                if (pe < sdPx) {
-                    if (pe < 0.5f && !silhueta) {
-                        float cobre = Math.min(1f, 0.5f - pe);
-                        boolean borda = pe > -1.2f;
-                        float[] c = borda ? na : base;
-                        float kk = borda ? 0.8f : 1f;
-                        misturar(px, w, xx, yy, c[0] * kk, c[1] * kk, c[2] * kk, cobre);
+                float peca = Math.min(aleta, pe);
+                if (peca < sdPx) {
+                    if (peca < 0.5f && !silhueta) {
+                        float cobre = Math.min(1f, 0.5f - peca);
+                        boolean borda = peca > -1.1f;
+                        float rr = borda ? na[0] : 10f;
+                        float gg = borda ? na[1] : 9f;
+                        float bb = borda ? na[2] : 16f;
+                        // ponta das aletas: luz vermelha de aviso que pisca
+                        if (aleta < pe && (v < -1.30f || Math.abs(u) > 1.30f) && ((int) (tempo * 2.5f) & 1) == 0) {
+                            rr = 255f;
+                            gg = 30f;
+                            bb = 50f;
+                        }
+                        misturar(px, w, xx, yy, rr, gg, bb, cobre);
                     }
                     continue;
                 }
                 if (silhueta) {
                     if (sdPx < 0.5f) {
                         float cobre = Math.min(1f, 0.5f - sdPx);
-                        float borda = sdPx > -1.6f ? 1f : 0.35f;
+                        float borda = sdPx > -1.6f ? 1f : 0.3f;
                         somar(px, w, h, xx, yy, tinta[0], tinta[1], tinta[2], cobre * borda * opacidade);
                     }
                     continue;
                 }
                 if (sdPx > 0.5f) {
-                    float halo = (float) Math.exp(-sdPx / 2.6f) * (0.30f + 0.25f * nivel + 0.5f * flash);
+                    float halo = (float) Math.exp(-sdPx / 2.2f) * (0.32f + 0.25f * nivel + 0.6f * flash);
                     float lado = Math.max(0f, Math.min(1f, 0.5f + 0.5f * (u - v)));
                     somar(px, w, h, xx, yy, na[0] + (nb[0] - na[0]) * lado, na[1] + (nb[1] - na[1]) * lado,
                             na[2] + (nb[2] - na[2]) * lado, halo);
                     continue;
                 }
                 float cobre = Math.min(1f, 0.5f - sdPx);
-                float nz = (float) Math.sqrt(Math.max(0f, 1f - u * u * 0.85f - v * v * 0.85f));
-                float difusa = Math.max(0f, -0.45f * u - 0.55f * v + 0.70f * nz);
-                // pontilhado de Bayer: sombra em degraus, como um sprite de fliperama
-                float limiar = (BAYER[(yy & 3) * 4 + (xx & 3)] + 0.5f) / 16f;
-                float degraus = 5f;
-                float sombreado = (float) Math.floor(difusa * degraus + limiar) / degraus;
-                float luz = 0.45f + 0.95f * sombreado;
-                float rr = base[0] * luz;
-                float gg = base[1] * luz;
-                float bb = base[2] * luz;
-                // borda iluminada: néon A em cima/esquerda, néon B embaixo/direita
-                float aro = (float) Math.pow(1f - nz, 3f) * 1.25f;
-                float lado = Math.max(0f, Math.min(1f, 0.5f + 0.6f * (u - v)));
-                rr += (na[0] + (nb[0] - na[0]) * lado) * aro;
-                gg += (na[1] + (nb[1] - na[1]) * lado) * aro;
-                bb += (na[2] + (nb[2] - na[2]) * lado) * aro;
-                // latitudes da hiperesfera: a fatia 4D muda e as linhas correm por dentro
-                float lat = v * 3.2f + quarta;
-                float fl = lat - (float) Math.floor(lat);
-                float linhaLat = Math.max(0f, 1f - Math.min(fl, 1f - fl) * b / 0.9f / 3.2f);
-                float merid = (float) Math.asin(Math.max(-1f, Math.min(1f, u))) * 2.2f + quarta * 1.7f;
-                float fm = merid - (float) Math.floor(merid);
-                float linhaMer = Math.max(0f, 1f - Math.min(fm, 1f - fm) * a / 1.3f / 2.2f);
-                float grade = (linhaLat * 0.30f + linhaMer * 0.16f) * nz;
-                rr += na[0] * grade;
-                gg += na[1] * grade;
-                bb += na[2] * grade;
-                // brilho especular em bloco (2x2) no alto à esquerda
-                if (Math.abs(u + 0.42f) < 0.11f && Math.abs(v + 0.55f) < 0.08f) {
-                    rr += 160f;
-                    gg += 160f;
-                    bb += 170f;
+                // facetas: testa, faces laterais e queixo com tons duros (sem degradê redondo)
+                float tom;
+                if (v < -0.62f) {
+                    tom = 1.25f;
+                } else if (v > 0.55f) {
+                    tom = 0.55f;
+                } else if (Math.abs(u) > 0.70f - 0.2f * v) {
+                    tom = u < 0 ? 0.95f : 0.62f;
+                } else {
+                    tom = 0.85f;
                 }
-                rr += 255f * flash * 0.25f;
-                gg += 255f * flash * 0.25f;
-                bb += 255f * flash * 0.25f;
-                if (sdPx > -1.3f) {
-                    // contorno de néon nítido
+                float limiar = (BAYER[(yy & 3) * 4 + (xx & 3)] + 0.5f) / 16f;
+                tom += (limiar - 0.5f) * 0.12f;
+                float rr = (8f + base[0] * 0.35f) * tom;
+                float gg = (8f + base[1] * 0.35f) * tom;
+                float bb = (12f + base[2] * 0.35f) * tom;
+                // costuras das placas, com luz de dados correndo por elas
+                float costura = costura(u, v);
+                if (costura < 0.045f) {
+                    float pulso = (float) ((tempo * (0.8f + nivel) + (u + v) * 0.9f) % 1.0);
+                    if (pulso < 0) {
+                        pulso += 1f;
+                    }
+                    float corre = pulso > 0.82f ? (pulso - 0.82f) / 0.18f : 0f;
+                    rr = rr * 0.35f + na[0] * (0.18f + 0.9f * corre);
+                    gg = gg * 0.35f + na[1] * (0.18f + 0.9f * corre);
+                    bb = bb * 0.35f + na[2] * (0.18f + 0.9f * corre);
+                }
+                // trilhas de circuito na testa
+                if (v < -0.62f && v > -0.95f && Math.abs(u) < 0.55f) {
+                    int gx = (int) Math.floor((u + 1f) * a / 2f);
+                    int gy = (int) Math.floor((v + 1f) * b / 2f);
+                    if (hash01(gx, gy * 7 + 3) < 0.30f && ((xx + yy) & 1) == 0) {
+                        float acende = 0.25f + 0.75f * Math.max(0f, (float) Math.sin(tempo * 3f + gx * 0.9f));
+                        rr += nb[0] * 0.35f * acende;
+                        gg += nb[1] * 0.35f * acende;
+                        bb += nb[2] * 0.35f * acende;
+                    }
+                }
+                // faixa de alerta amarela e preta na bochecha direita
+                if (u > 0.30f && u < 0.66f && v > 0.18f && v < 0.36f) {
+                    boolean amarelo = (((int) Math.floor((u * a + v * b) / 2.0f)) & 1) == 0;
+                    if (amarelo) {
+                        rr = 230f * tom;
+                        gg = 190f * tom;
+                        bb = 10f;
+                    }
+                }
+                // a varredura: a fatia 4D sendo lida, uma linha de néon que atravessa o chassi
+                float dv = Math.abs(v - varredura);
+                if (dv < 0.05f) {
+                    float k = (1f - dv / 0.05f) * 0.75f;
+                    rr += nb[0] * k;
+                    gg += nb[1] * k;
+                    bb += nb[2] * k;
+                }
+                // reflexo duro no alto da testa
+                if (v < -0.80f && v > -0.88f && u > -0.62f && u < -0.20f) {
+                    rr += 90f;
+                    gg += 95f;
+                    bb += 110f;
+                }
+                rr += 255f * flash * 0.3f;
+                gg += 255f * flash * 0.3f;
+                bb += 255f * flash * 0.3f;
+                if (sdPx > -1.2f) {
                     float lad = Math.max(0f, Math.min(1f, 0.5f + 0.6f * (u - v)));
                     rr = na[0] + (nb[0] - na[0]) * lad;
                     gg = na[1] + (nb[1] - na[1]) * lad;
@@ -1205,25 +1283,71 @@ public final class PersonagemVivo {
         }
     }
 
-    /** Distância (em pixels, negativa dentro) até um dos dois pés-propulsores. */
-    private float pe(float u, float v, float a, float b) {
-        float abre = andando ? 0.14f * Math.abs((float) Math.sin(faseDoPulo + Math.PI / 2)) : 0f;
+    /** Distância (em raios, negativa dentro) até o chassi: octógono chanfrado com o queixo mais estreito. */
+    private static float chassi(float u, float v) {
+        float uu = Math.abs(u) * (v > 0f ? 1f + 0.42f * v : 1f);
+        float vv = Math.abs(v);
+        return Math.max(Math.max(uu, vv * 0.98f), (uu + vv) * 0.74f) - 1f;
+    }
+
+    /** As duas aletas em cima da cabeça, como chifres de antena (distância em raios). */
+    private static float aletas(float u, float v) {
         float melhor = Float.MAX_VALUE;
         for (int lado = -1; lado <= 1; lado += 2) {
-            float pu = (u - lado * 0.44f) / 0.24f;
-            float pv = (v - (0.98f + abre * (lado < 0 ? 1f : 0.4f))) / 0.16f;
-            float d = ((float) Math.sqrt(pu * pu + pv * pv) - 1f) * 0.2f * Math.min(a, b);
-            melhor = Math.min(melhor, d);
+            // lâmina fina varrida para fora e para trás, mais uma antena reta curta no topo
+            melhor = Math.min(melhor, triangulo(u * lado, v, 0.55f, -0.86f, 1.42f, -1.30f, 0.80f, -0.72f));
+            melhor = Math.min(melhor, triangulo(u * lado, v, 0.16f, -0.96f, 0.22f, -1.38f, 0.26f, -0.94f));
         }
         return melhor;
     }
 
+    private static float triangulo(float px, float py, float ax, float ay, float bx, float by, float qx, float qy) {
+        float d1 = lado(px, py, ax, ay, bx, by);
+        float d2 = lado(px, py, bx, by, qx, qy);
+        float d3 = lado(px, py, qx, qy, ax, ay);
+        return Math.max(d1, Math.max(d2, d3));
+    }
+
+    /** Distância com sinal até a reta AB (positivo à direita de A→B quando o triângulo é anti-horário). */
+    private static float lado(float px, float py, float ax, float ay, float bx, float by) {
+        float ex = bx - ax;
+        float ey = by - ay;
+        float n = (float) Math.sqrt(ex * ex + ey * ey);
+        return ((px - ax) * ey - (py - ay) * ex) / n;
+    }
+
+    /** Distância até a costura mais próxima das placas (testa, queixo e as diagonais das faces). */
+    private static float costura(float u, float v) {
+        float testa = Math.abs(v + 0.62f);
+        float queixo = v > 0.40f ? Math.abs(u) : 9f;
+        float face = Math.abs(Math.abs(u) - (0.70f - 0.2f * v)) * 0.8f;
+        float boca = v > 0.25f ? Math.abs(v - 0.55f) : 9f;
+        return Math.min(Math.min(testa, queixo), Math.min(face, boca));
+    }
+
+    /** Distância (em pixels, negativa dentro) até um dos dois propulsores: blocos angulares sob o queixo. */
+    /** Distância (em pixels, negativa dentro) até um dos dois bocais de propulsão: trapézios estreitos embaixo do queixo. */
+    private float pe(float u, float v, float a, float b) {
+        float melhor = Float.MAX_VALUE;
+        for (int lado = -1; lado <= 1; lado += 2) {
+            float altura = v - 1.02f;
+            float largura = 0.13f - 0.06f * Math.max(0f, altura / 0.16f);   // afina para baixo
+            float pu = Math.abs(u - lado * 0.30f) - largura;
+            float pv = Math.abs(altura) - 0.16f;
+            melhor = Math.min(melhor, Math.max(pu, pv) * Math.min(a, b));
+        }
+        return melhor;
+    }
+
+    /** A linha central do visor em V (bordas mais altas que o meio: o olhar fica bravo). */
+    private static float linhaDoVisor(float u) {
+        return -0.08f - 0.20f * Math.abs(u);
+    }
+
     private void desenharRosto(int[] px, int w, int h, float cx, float cy, float a, float b, float inclinar) {
-        // visor: faixa de vidro preto com reflexo que passa
-        float visorY = -0.14f;
-        float visorA = 0.80f;
-        float visorB = 0.30f;
-        for (int yy = (int) (cy + (visorY - visorB) * b) - 1; yy <= cy + (visorY + visorB) * b + 1; yy++) {
+        // visor: fenda de vidro preto em V, com linhas de varredura
+        float meia = 0.13f;
+        for (int yy = (int) (cy - 0.45f * b) - 1; yy <= cy + 0.10f * b + 1; yy++) {
             for (int xx = (int) (cx - a) - 2; xx <= cx + a + 2; xx++) {
                 if (xx < 0 || yy < 0 || xx >= w || yy >= h) {
                     continue;
@@ -1231,127 +1355,226 @@ public final class PersonagemVivo {
                 float ly = yy + 0.5f - cy;
                 float u = (xx + 0.5f - cx - inclinar * ly) / a;
                 float v = ly / b;
-                float dv = sq(sq(u / visorA)) + sq(sq((v - visorY) / visorB));
-                if (dv >= 1f) {
+                if (Math.abs(u) > 0.84f) {
                     continue;
                 }
-                float cobre = Math.min(1f, (1f - dv) * visorB * b * 1.2f);
-                float reflexo = (u * 0.8f + v + tempo * 0.12f) % 1.3f;
-                if (reflexo < 0) {
-                    reflexo += 1.3f;
+                float dv = Math.abs(v - linhaDoVisor(u)) / meia;
+                float pontas = (Math.abs(u) - 0.70f) / 0.14f;
+                float forma = Math.max(dv, pontas);
+                if (forma >= 1f) {
+                    continue;
                 }
-                float sheen = reflexo < 0.10f ? 0.12f : 0f;
-                float borda = dv > 0.78f ? 0.35f : 0f;
-                float rr = 3f + 255f * sheen + cor[0][0] * borda;
-                float gg = 3f + 255f * sheen + cor[0][1] * borda;
-                float bb = 9f + 255f * sheen + cor[0][2] * borda;
-                misturar(px, w, xx, yy, rr, gg, bb, cobre);
+                float cobre = Math.min(1f, (1f - forma) * meia * b * 1.5f);
+                float borda = forma > 0.72f ? 0.45f : 0f;
+                float listra = (yy & 1) == 0 ? 6f : 0f;
+                misturar(px, w, xx, yy, 2f + listra + cor[1][0] * borda, 2f + listra + cor[1][1] * borda, 5f + listra + cor[1][2] * borda, cobre);
             }
         }
 
-        float[] led = cor[3];
-        float olhoCx = cx - inclinar * b * 0.14f;
-        float olhoCy = cy + visorY * b;
+        float[] olho = olhoQuente();
         Expressao e = expressao();
-        for (int lado = -1; lado <= 1; lado += 2) {
-            float ox = olhoCx + lado * a * 0.33f + olharX * a * 0.12f;
-            float oy = olhoCy + olharY * b * 0.07f;
-            switch (e) {
-                case FELIZ -> olhoFeliz(px, w, h, ox, oy, a * 0.15f, led);
-                case CARREGANDO -> olhoCarregando(px, w, h, ox, oy, Math.max(2.2f, a * 0.14f), led, lado);
-                default -> {
-                    float ew = Math.max(2f, a * (e == Expressao.ATENTO ? 0.19f : 0.15f));
-                    float eh = Math.max(2f, b * (e == Expressao.ATENTO ? 0.38f : (e == Expressao.FALANDO ? 0.24f : 0.30f)));
-                    eh = Math.max(1f, eh * (1f - piscar));
-                    olhoBloco(px, w, h, ox, oy, ew, eh, led, e == Expressao.ATENTO);
-                }
+        // um olho só: um segmento de luz que corre pela fenda do visor, como um scanner
+        float centro;
+        float meiaLarguraDoOlho;
+        float brilho = 1f;
+        switch (e) {
+            case ATENTO -> {
+                centro = olharX * 0.15f;
+                meiaLarguraDoOlho = 0.20f + 0.08f * nivel;
+            }
+            case CARREGANDO -> {
+                centro = 0.60f * (float) Math.sin(tempo * 5.5f);
+                meiaLarguraDoOlho = 0.10f;
+            }
+            case FALANDO -> {
+                centro = olharX * 0.25f;
+                meiaLarguraDoOlho = 0.12f + 0.12f * nivel;
+                brilho = 0.7f + 0.6f * nivel;
+            }
+            case ALVO -> {
+                centro = Math.max(-0.55f, Math.min(0.55f, olharX * 0.6f));
+                meiaLarguraDoOlho = 0.07f;
+            }
+            default -> {
+                centro = Math.max(-0.6f, Math.min(0.6f, olharX * 0.55f + 0.22f * (float) Math.sin(tempo * 1.1f)));
+                meiaLarguraDoOlho = 0.11f;
+            }
+        }
+        float espessura = Math.max(0.02f, 0.10f * (1f - piscar));
+        for (float u = -0.72f; u <= 0.72f; u += 0.5f / a) {
+            float d = Math.abs(u - centro);
+            float nucleo = Math.max(0f, 1f - d / meiaLarguraDoOlho);
+            // rastro do scanner: brilho fraco ao longo da fenda, mais forte perto do olho
+            float rastro = e == Expressao.CARREGANDO || e == Expressao.NORMAL ? 0.12f * Math.max(0f, 1f - d / 0.6f) : 0.05f;
+            float k = (nucleo > 0f ? (float) Math.pow(nucleo, 0.6f) : 0f) * brilho + rastro;
+            if (k <= 0.01f) {
+                continue;
+            }
+            float vc = linhaDoVisor(u);
+            int xx = Math.round(cx + u * a - inclinar * vc * b);
+            int yc = Math.round(cy + vc * b + olharY * b * 0.03f);
+            int meiaAltura = Math.max(0, Math.round(espessura * b / 2f));
+            for (int dy = -meiaAltura; dy <= meiaAltura; dy++) {
+                somar(px, w, h, xx, yc + dy, olho[0], olho[1], olho[2], k);
+            }
+            if (nucleo > 0.6f) {
+                somar(px, w, h, xx, yc, 255f, 255f, 255f, (nucleo - 0.6f) * 2f * brilho);   // miolo branco quente
+            }
+            somar(px, w, h, xx, yc - meiaAltura - 1, olho[0], olho[1], olho[2], 0.3f * k);
+            somar(px, w, h, xx, yc + meiaAltura + 1, olho[0], olho[1], olho[2], 0.3f * k);
+        }
+        if (e == Expressao.ALVO) {
+            // travou no alvo: uma mira em cruz sobre o olho, tremendo
+            float vc = linhaDoVisor(centro);
+            int ox = Math.round(cx + centro * a - inclinar * vc * b) + (hash01(1, (int) (tempo * 30f)) < 0.3f ? 1 : 0);
+            int oy = Math.round(cy + vc * b);
+            int braco = Math.max(4, Math.round(a * 0.30f));
+            for (int k = 2; k <= braco; k++) {
+                somar(px, w, h, ox - k, oy, 255f, 255f, 255f, 0.9f);
+                somar(px, w, h, ox + k, oy, 255f, 255f, 255f, 0.9f);
+                somar(px, w, h, ox, oy - k, olho[0], olho[1], olho[2], 0.9f);
+                somar(px, w, h, ox, oy + k, olho[0], olho[1], olho[2], 0.9f);
             }
         }
 
-        // boca: grade de LED (vira equalizador quando fala)
+        // boca de vocoder: uma linha serrilhada que vira onda com a voz
         int[] alturas = boca();
-        float bocaY = cy + b * 0.42f;
-        int largBarra = 2;
-        int vao = 1;
-        int total = BARRAS_DA_BOCA * largBarra + (BARRAS_DA_BOCA - 1) * vao;
-        int bx0 = Math.round(cx - inclinar * b * 0.42f - total / 2f);
-        boolean sorriso = modo == PlasmaEngine.Modo.OCIOSO && tempo >= comendoAte;
-        int varre = (int) ((Math.sin(tempo * 5f) * 0.5f + 0.5f) * (BARRAS_DA_BOCA - 1) + 0.5f);
-        for (int i = 0; i < BARRAS_DA_BOCA; i++) {
-            int altura = alturas[i];
-            int curva = sorriso ? ((i == 0 || i == BARRAS_DA_BOCA - 1) ? -1 : 0) : 0;
-            float intensidade = modo == PlasmaEngine.Modo.PENSANDO ? (i == varre ? 1f : 0.3f) : 1f;
-            int topo = Math.round(bocaY - altura / 2f) + curva;
-            for (int yy = topo; yy < topo + altura; yy++) {
-                for (int k = 0; k < largBarra; k++) {
-                    int xx = bx0 + i * (largBarra + vao) + k;
-                    somar(px, w, h, xx, yy, led[0], led[1], led[2], 0.95f * intensidade);
-                    somar(px, w, h, xx, yy - 1, cor[0][0], cor[0][1], cor[0][2], 0.12f * intensidade);
-                    somar(px, w, h, xx, yy + 1, cor[0][0], cor[0][1], cor[0][2], 0.12f * intensidade);
+        float bocaY = cy + b * 0.40f;
+        int meiaLargura = Math.max(4, Math.round(a * 0.34f));
+        int bx = Math.round(cx - inclinar * b * 0.40f);
+        for (int dx = -meiaLargura; dx <= meiaLargura; dx++) {
+            float t = (dx + meiaLargura) / (float) (2 * meiaLargura) * (BARRAS_DA_BOCA - 1);
+            int i0 = Math.min(BARRAS_DA_BOCA - 2, (int) t);
+            float amp = alturas[i0] + (alturas[i0 + 1] - alturas[i0]) * (t - i0);
+            float dente = ((dx & 1) == 0 ? 1f : -1f);
+            int topo;
+            int fundo;
+            {
+                float pico = (amp - 1f) * 0.5f;
+                int deslocamento = Math.round(dente * pico);
+                topo = Math.round(bocaY) + Math.min(0, deslocamento);
+                fundo = Math.round(bocaY) + Math.max(0, deslocamento);
+                if (modo == PlasmaEngine.Modo.OCIOSO && hash01(dx, (int) (tempo * 6f)) < 0.04f) {
+                    topo -= 1;   // falha de sinal: um dente que pula
                 }
             }
+            float absorvendo = tempo < comendoAte ? 1f : 0f;   // ao absorver um bit, o vocoder pisca em branco
+            float k = absorvendo > 0f ? 1.4f : modo == PlasmaEngine.Modo.PENSANDO
+                    ? 0.25f + 0.9f * Math.max(0f, 1f - Math.abs(dx - (float) Math.sin(tempo * 4f) * meiaLargura) / 2.5f)
+                    : 0.95f;
+            for (int yy = topo; yy <= fundo; yy++) {
+                somar(px, w, h, bx + dx, yy, olho[0], olho[1], olho[2], k);
+            }
+            somar(px, w, h, bx + dx, topo - 1, cor[1][0], cor[1][1], cor[1][2], 0.18f * k);
+            somar(px, w, h, bx + dx, fundo + 1, cor[1][0], cor[1][1], cor[1][2], 0.18f * k);
         }
 
-        // ouvindo: ondas de som entrando pelos lados do visor, mais fortes com a voz
+        // ouvindo: ondas de captação entrando pelos lados, mais fortes com a voz
         if (modo == PlasmaEngine.Modo.OUVINDO) {
             for (int lado = -1; lado <= 1; lado += 2) {
                 for (int onda = 0; onda < 3; onda++) {
                     float fase = (tempo * 1.6f + onda / 3f) % 1f;
                     float raio = a * (1.15f + 0.55f * (1f - fase));
                     float forca = (0.25f + 0.75f * nivel) * fase;
-                    for (float ang = -0.55f; ang <= 0.55f; ang += 0.04f) {
+                    for (float ang = -0.5f; ang <= 0.5f; ang += 0.12f) {
                         float qx = cx + lado * (float) Math.cos(ang) * raio;
-                        float qy = olhoCy + (float) Math.sin(ang) * raio;
-                        acender(px, w, h, qx, qy, cor[0], forca * 0.6f);
+                        float qy = cy - 0.15f * b + (float) Math.sin(ang) * raio;
+                        acender(px, w, h, qx, qy, cor[0], forca * 0.8f);
+                        acender(px, w, h, qx + lado, qy, cor[0], forca * 0.5f);
+                    }
+                }
+            }
+        }
+        desenharHud(px, w, h, cx, cy, a, b);
+    }
+
+    /** A cor dos olhos e da boca: o LED do estado puxado para o néon quente (vermelho, rosa, âmbar). */
+    private float[] olhoQuente() {
+        return new float[]{Math.min(255f, cor[1][0] * 0.55f + cor[3][0] * 0.5f), Math.min(255f, cor[1][1] * 0.55f + cor[3][1] * 0.35f),
+                Math.min(255f, cor[1][2] * 0.55f + cor[3][2] * 0.4f)};
+    }
+
+    // --- HUD: textos em pixel e mira em volta do personagem ------------------------------------------------------
+
+    private static final String[] NOMES_DO_ESTADO = {"IDLE", "LISTEN", "THINK", "TX"};
+
+    private void desenharHud(int[] px, int w, int h, float cx, float cy, float a, float b) {
+        float[] na = cor[0];
+        float[] nb = cor[1];
+        // o rótulo fica do lado oposto ao companheiro, para nunca ficar atrás dele
+        boolean esquerda = compDentro < 0.5f && compX > cx;
+        int hx = esquerda ? Math.round(cx - a * 1.55f) - 32 : Math.round(cx + a * 1.55f);
+        int hy = Math.round(cy - b * 1.15f);
+        boolean falha = glitch > 0f && hash01((int) (tempo * 40f), 9) < 0.5f;
+        texto(px, w, h, "JARVIS", hx, hy, na, 0.9f, falha ? 1 : 0);
+        String estado = "[" + (tempo < travadoAte ? "LOCK" : NOMES_DO_ESTADO[modo.ordinal()]) + "]";
+        texto(px, w, h, estado, hx, hy + 7, nb, 0.85f + 0.15f * (float) Math.sin(tempo * 6f), 0);
+        texto(px, w, h, "DATA:" + String.format("%03d", bitsComidos % 1000), hx, hy + 14, AMARELO, 0.7f, 0);
+        // um fio ligando o rótulo ao chassi
+        for (int k = 0; k < 6; k++) {
+            somar(px, w, h, esquerda ? hx + 30 + k : hx - 2 - k, hy + 2 + k, na[0], na[1], na[2], 0.35f);
+        }
+        if (modo == PlasmaEngine.Modo.OUVINDO || modo == PlasmaEngine.Modo.FALANDO || tempo < travadoAte) {
+            // mira: quatro cantos que respiram em volta da cabeça
+            float folga = 1.35f + 0.06f * (float) Math.sin(tempo * 5f);
+            int ex = Math.round(a * folga);
+            int ey = Math.round(b * folga);
+            int perna = Math.max(3, Math.round(a * 0.3f));
+            for (int sx = -1; sx <= 1; sx += 2) {
+                for (int sy = -1; sy <= 1; sy += 2) {
+                    int qx = Math.round(cx) + sx * ex;
+                    int qy = Math.round(cy) + sy * ey;
+                    for (int k = 0; k < perna; k++) {
+                        somar(px, w, h, qx - sx * k, qy, nb[0], nb[1], nb[2], 0.7f);
+                        somar(px, w, h, qx, qy - sy * k, nb[0], nb[1], nb[2], 0.7f);
                     }
                 }
             }
         }
     }
 
-    private void olhoBloco(int[] px, int w, int h, float ox, float oy, float ew, float eh, float[] led, boolean brilhoExtra) {
-        int x0 = Math.round(ox - ew / 2f);
-        int y0 = Math.round(oy - eh / 2f);
-        int lw = Math.max(1, Math.round(ew));
-        int lh = Math.max(1, Math.round(eh));
-        for (int yy = y0 - 1; yy <= y0 + lh; yy++) {
-            for (int xx = x0 - 1; xx <= x0 + lw; xx++) {
-                boolean dentro = xx >= x0 && xx < x0 + lw && yy >= y0 && yy < y0 + lh;
-                boolean canto = lh > 2 && lw > 2 && (xx == x0 || xx == x0 + lw - 1) && (yy == y0 || yy == y0 + lh - 1);
-                if (dentro && !canto) {
-                    somar(px, w, h, xx, yy, led[0], led[1], led[2], 1f);
-                } else {
-                    somar(px, w, h, xx, yy, cor[0][0], cor[0][1], cor[0][2], 0.30f);
+    private static final float[] AMARELO = {250f, 210f, 20f};
+
+    /** Fonte de 3x5 pixels: cada caractere são 5 linhas de 3 bits (o da esquerda é o bit mais alto). */
+    private static final Map<Character, int[]> FONTE = new HashMap<>();
+
+    static {
+        String[] def = {
+                "A010101111101101", "B110101110101110", "C011100100100011", "D110101101101110", "E111100110100111",
+                "F111100110100100", "G011100101101011", "H101101111101101", "I111010010010111", "J001001001101010",
+                "K101101110101101", "L100100100100111", "M101111111101101", "N110101101101101", "O010101101101010",
+                "P110101110100100", "Q010101101110011", "R110101110101101", "S011100010001110", "T111010010010010",
+                "U101101101101111", "V101101101101010", "W101101111111101", "X101101010101101", "Y101101010010010",
+                "Z111001010100111", "0111101101101111", "1010110010010111", "2110001010100111", "3110001010001110",
+                "4101101111001001", "5111100110001110", "6011100111101111", "7111001010010010", "8111101111101111",
+                "9111101111001110", ":000010000010000", ".000000000000010", "/001001010100100", "-000000111000000",
+                "[110100100100110", "]011001001001011", ">100010001010100", "_000000000000111"};
+        for (String d : def) {
+            int[] linhas = new int[5];
+            for (int i = 0; i < 5; i++) {
+                linhas[i] = Integer.parseInt(d.substring(1 + i * 3, 4 + i * 3), 2);
+            }
+            FONTE.put(d.charAt(0), linhas);
+        }
+    }
+
+    private static void texto(int[] px, int w, int h, String t, int x, int y, float[] c, float k, int deslocamento) {
+        for (int i = 0; i < t.length(); i++) {
+            caractere(px, w, h, t.charAt(i), x + i * 4 + (i % 2 == 0 ? deslocamento : 0), y, c, k);
+        }
+    }
+
+    private static void caractere(int[] px, int w, int h, char ch, int x, int y, float[] c, float k) {
+        int[] linhas = FONTE.get(Character.toUpperCase(ch));
+        if (linhas == null) {
+            return;
+        }
+        for (int ly = 0; ly < 5; ly++) {
+            for (int lx = 0; lx < 3; lx++) {
+                if ((linhas[ly] >> (2 - lx) & 1) != 0) {
+                    somar(px, w, h, x + lx, y + ly, c[0], c[1], c[2], k);
                 }
             }
-        }
-        if (brilhoExtra && lh > 3) {
-            int bx = x0 + 1;
-            int by = y0 + 1;
-            if (bx >= 0 && by >= 0 && bx < w && by < h) {
-                misturar(px, w, bx, by, 20f, 20f, 40f, 0.9f);   // reflexo escuro: olho "molhado"
-            }
-        }
-    }
-
-    private void olhoFeliz(int[] px, int w, int h, float ox, float oy, float tamanho, float[] led) {
-        int t = Math.max(2, Math.round(tamanho));
-        for (int i = -t; i <= t; i++) {
-            int yy = Math.round(oy + Math.abs(i) - t / 2f);
-            somar(px, w, h, Math.round(ox) + i, yy, led[0], led[1], led[2], 1f);
-            somar(px, w, h, Math.round(ox) + i, yy + 1, led[0], led[1], led[2], 0.55f);
-        }
-    }
-
-    private void olhoCarregando(int[] px, int w, int h, float ox, float oy, float raio, float[] led, int lado) {
-        int pontos = 6;
-        float giro = tempo * 7f * lado;
-        for (int i = 0; i < pontos; i++) {
-            float ang = giro + i * DOIS_PI / pontos;
-            float idade = ((i - giro / (DOIS_PI / pontos)) % pontos + pontos) % pontos / pontos;
-            float k = 0.25f + 0.75f * (1f - idade);
-            somar(px, w, h, Math.round(ox + (float) Math.cos(ang) * raio), Math.round(oy + (float) Math.sin(ang) * raio),
-                    led[0], led[1], led[2], k);
         }
     }
 
