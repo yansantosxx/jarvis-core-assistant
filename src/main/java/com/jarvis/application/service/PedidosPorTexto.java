@@ -247,4 +247,11 @@ final class PedidosPorTexto {
         Matcher m = VOZ_DE.matcher(pergunta);
         return m.find() ? Optional.of(m.group(1)) : Optional.empty();
     }
+
+    /** "Faça o teste de inteligência", "me avalie", "meça a sua inteligência": roda o teste fixo. */
+    public static boolean pedidoDeTesteDeInteligencia(String mensagem) {
+        String t = com.jarvis.domain.texto.Textos.normalizar(mensagem);
+        return t.matches(".*\\b(teste|prova|avaliacao|benchmark)\\b.*\\b(inteligencia|qi|raciocinio)\\b.*")
+                || t.matches(".*\\b(me avalie|te avaliar|avalie voce|avaliar o jarvis|avalie o jarvis|meca (a )?sua inteligencia|medir (a )?sua inteligencia|quanto voce e inteligente|qual (e )?o seu qi)\\b.*");
+    }
 }

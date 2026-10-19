@@ -181,6 +181,13 @@ public class RoteadorDeIntencao {
                 pontos.computeIfPresent(Grupo.MEMORIA, (g, v) -> v - 2 > 0 ? v - 2 : null); // o "lembra" aqui não é de memória
             }
         }
+        // "anote que eu gosto de café": gosto pessoal é memória, mesmo com a palavra "anote" (que sozinha aponta para notas)
+        for (int i = 0; i + 1 < palavras.size(); i++) {
+            if (palavras.get(i).equals("eu") && List.of("gosto", "adoro", "amo", "odeio", "detesto", "prefiro").contains(palavras.get(i + 1))) {
+                pontos.merge(Grupo.MEMORIA, 3, Integer::sum);
+                pontos.computeIfPresent(Grupo.CONHECIMENTO, (g, v) -> v - 2 > 0 ? v - 2 : null);
+            }
+        }
         Set<String> externas = normalizadas(palavrasExternas);
         for (String palavra : palavras) {
             if (externas.contains(palavra)) {

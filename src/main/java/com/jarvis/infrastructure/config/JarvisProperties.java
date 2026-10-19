@@ -34,6 +34,7 @@ public record JarvisProperties(
         @DefaultValue Financas financas,
         @DefaultValue Documentos documentos,
         @DefaultValue Aprendizado aprendizado,
+        @DefaultValue Avaliacao avaliacao,
         @DefaultValue Web web,
         @DefaultValue FontesPublicas fontesPublicas,
         @DefaultValue Mcp mcp,
@@ -60,6 +61,10 @@ public record JarvisProperties(
 
     /** Onde o Jarvis anota quando aprende algo (só o tipo e o momento, nunca o conteúdo). */
     public record Aprendizado(@DefaultValue("data/privado/aprendizado.log") String arquivo) {
+    }
+
+    /** Histórico das notas do teste de inteligência (só neste computador). */
+    public record Avaliacao(@DefaultValue("data/privado/avaliacoes.jsonl") String arquivo) {
     }
 
     /** Orçamentos e propostas em PDF: onde salvar (Downloads) e os dados de quem emite, que vão no cabeçalho. */

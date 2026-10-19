@@ -45,6 +45,7 @@ public class JarvisApplicationService {
     private final FabricaDeGenerais generais;
     private final RoteadorDeIntencao roteador;
     private final MontadorDePrompt montador;
+    private Avaliador avaliador;
     private final MemoriaService memoria;
     private final ConhecimentoService conhecimento;
     private final LimitesDoPrompt limites;
@@ -76,6 +77,11 @@ public class JarvisApplicationService {
     void conectarAprendizado(com.jarvis.domain.aprendizado.RegistroDeAprendizado registro, PainelDeAprendizado painel) {
         this.aprendizado = registro;
         this.painel = painel;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void conectarAvaliador(Avaliador avaliador) {
+        this.avaliador = avaliador;
     }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -150,6 +156,15 @@ public class JarvisApplicationService {
         Optional<String> treino = tratarExemploDeTreino(pergunta);
         if (treino.isPresent()) {
             return treino.get();
+        }
+        // "faça o teste de inteligência": perguntas fixas direto ao modelo, sem mexer na conversa nem nas suas memórias
+        if (avaliador != null && PedidosPorTexto.pedidoDeTesteDeInteligencia(pergunta)) {
+            try {
+                return avaliador.executarERelatar(this::progresso);
+            } catch (RuntimeException e) {
+                log.warn("O teste de inteligência falhou", e);
+                return "Não consegui rodar o teste: " + com.jarvis.domain.impedimento.ExplicadorDeFalhas.explicar(e).texto();
+            }
         }
         // "quanto você aprendeu?" / "vale a pena continuar o treinamento?": os números vêm do registro, sem passar pelo modelo
         Optional<String> analise = tratarAnalise(pergunta);

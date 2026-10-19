@@ -155,6 +155,19 @@ public class JarvisConfiguration {
                 : LeitorDePrompts::ler, clock, orcamento);
     }
 
+    /** O teste de inteligência: pergunta direto ao modelo aceso, sozinho e sem memória, com as instruções do Jarvis. */
+    @Bean
+    com.jarvis.application.service.Avaliador avaliador(ChatModel modelo, MontadorDePrompt montador, JarvisProperties propriedades, Clock clock) {
+        com.jarvis.domain.avaliacao.Respondedor respondedor = (instrucoes, pergunta) ->
+                modelo.chat(dev.langchain4j.data.message.SystemMessage.from(instrucoes), dev.langchain4j.data.message.UserMessage.from(pergunta))
+                        .aiMessage().text();
+        JarvisProperties.Cerebro c = propriedades.cerebro();
+        return new com.jarvis.application.service.Avaliador(respondedor,
+                () -> montador.montar(java.util.Set.of(), new MontadorDePrompt.Contexto(null, null, null, null, null)),
+                () -> c.ativo() + ("ollama".equals(c.ativo()) ? ":" + c.ollama().modelo() : "claude".equals(c.ativo()) ? ":" + c.claude().modelo() : "groq".equals(c.ativo()) ? ":" + c.groq().modelo() : ""),
+                new com.jarvis.application.service.HistoricoDeAvaliacoes(Path.of(propriedades.avaliacao().arquivo())), clock);
+    }
+
     @Bean
     FabricaDeGenerais fabricaDeGenerais(ChatModel modelo, ChatMemory memoria,
                                         TenenteAgendaTools agenda, TenenteDemandasTools demandas,

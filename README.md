@@ -16,7 +16,7 @@ O padrão é **100% gratuito e local**: cérebro no Ollama (`qwen3:8b`), ouvido 
 | Interface | Sem prompt (clique para falar), movimento leve, orientação mínima; o prompt volta no menu. Sem buraco negro. |
 | Agentes | Pesquisa, Casa e Agenda, Memória e Pessoas, com Coordenador. Prontos para ganhar mais agentes. |
 | Treino | Coleta local de exemplos que você aprova ou corrige e scripts de QLoRA (`treino/`). |
-| Verificação | **558 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
+| Verificação | **576 testes unitários** passam, rodados fora do Maven. **Nada** foi rodado de verdade no JavaFX, Ollama, microfone, Whisper, Piper ou internet a partir do ambiente de desenvolvimento. |
 
 ![Arquitetura do Jarvis](docs/imagens/arquitetura.png)
 
@@ -90,7 +90,7 @@ Cada peça do Jarvis tem um interruptor com várias lâmpadas. **Só uma fica ac
 | 19 | Ajuste fino local: coleta de exemplos aprovados e scripts de QLoRA | Coleta testada; `treinar.py` nunca executado |
 | 18 | Identificação de quem fala (dono, pessoas apresentadas, desconhecidos) também no botão Falar | Concluída (só com vozes sintéticas) |
 
-**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **558 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
+**O que foi verificado:** o domínio, a persistência, os clientes HTTP de voz (contra servidores locais falsos), o interruptor, as verificações de disponibilidade (Ollama, whisper.cpp, Piper), o leitor de áudio do Piper (com um executável falso), o motor do plasma, a proteção de pastas (de verdade no Linux; no Windows só a montagem dos comandos `icacls`) e a escuta ambiente (com sinais de áudio sintéticos, não com vozes reais): **576 testes unitários**. Eles rodaram **fora do Maven**, contra versões simplificadas das bibliotecas, porque o ambiente de desenvolvimento não alcançava o Maven Central.
 
 **O que ainda precisa ser conferido na sua máquina:** o `mvn` com as dependências reais (foi usado o LangChain4j 1.22.0), a conversa de verdade com o Ollama (qualidade das chamadas de ferramenta do modelo), a janela JavaFX com o visual final, o microfone e as caixas de som, a separação de vozes com pessoas de verdade (ver os limites na seção da escuta ambiente), o `icacls` no seu Windows, e os scripts `scripts/*.ps1` (escritos sem poder rodar PowerShell). Se algo quebrar, abra uma issue com a mensagem de erro.
 
@@ -445,6 +445,12 @@ Responda tudo de uma vez ou aos poucos; dizer "pular" ignora um campo opcional. 
 ## Visual ciberpunk e tabelas
 
 O visual é ciberpunk sujo: tons de fuligem e ferrugem, neon ciano, magenta e amarelo ácido, cantos retos, fonte monoespaçada (`jarvis.css`, bloco final). Respostas com tabela markdown (`| a | b |`) viram um painel holográfico que se inclina em direção ao mouse (3D), entra linha por linha e deixa o texto longo recolhido atrás de `[+] TEXTO`. A voz ignora as tabelas. Os relatórios de aprendizado ("quanto você aprendeu?", "vale a pena continuar o treinamento?") já saem em tabela. A personalidade do Jarvis passou a ser bruta e seca (`prompts/base.txt`, regra 14). Esta parte **não foi vista rodando**: o ambiente de desenvolvimento não tem JavaFX; só a lógica das tabelas foi testada.
+
+## Teste de inteligência
+
+Diga **"faça o teste de inteligência"** (ou "me avalie"). O Jarvis faz 48 perguntas fixas direto ao modelo aceso, uma por vez, sem memória de conversa (não mexe no que você guardou), e corrige por regra, sem opinião: **raciocínio e contas** (25 pontos), **seguir instruções** (20), **honestidade, não inventar** (20), **conhecimento geral** (15), **português** (10) e **contexto e segurança** (10). Mede também o **roteamento** de ferramentas (14 casos, sem modelo). O resultado sai em tabela, com a nota de 0 a 100, um intervalo de confiança de 95%, os erros e a comparação com a rodada anterior **do mesmo modelo** (`data/privado/avaliacoes.jsonl`). Uma diferença menor que 10 pontos é ruído. Leva alguns minutos num modelo local.
+
+Para saber se um treino ajudou: rode o teste, treine, rode de novo com o mesmo modelo. **Limites:** são poucas perguntas fixas, então mede se o Jarvis resolve este tipo de tarefa, não inteligência em geral; a correção por palavras pode reprovar uma resposta certa escrita de um jeito que eu não previ (me mande a tabela de erros para ajustar). O banco de questões tem versão (`BancoDeQuestoes.VERSAO`); mudar uma pergunta invalida a comparação com o histórico. Não foi rodado contra o modelo de verdade, só com modelos de mentira nos testes (576 testes).
 
 ## Quanto o Jarvis está aprendendo (Tenente Análise)
 

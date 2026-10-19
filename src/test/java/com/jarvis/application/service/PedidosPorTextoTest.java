@@ -121,4 +121,13 @@ class PedidosPorTextoTest {
         assertTrue(PedidosPorTexto.pedidoDeAnalise("você aprendeu o meu nome?").isEmpty());
         assertTrue(PedidosPorTexto.pedidoDeAnalise("qual é a previsão do tempo").isEmpty());
     }
+
+    @Test
+    void reconhecePedidoDeTesteDeInteligencia() {
+        assertTrue(PedidosPorTexto.pedidoDeTesteDeInteligencia("Faça o teste de inteligência"));
+        assertTrue(PedidosPorTexto.pedidoDeTesteDeInteligencia("me avalie"));
+        assertTrue(PedidosPorTexto.pedidoDeTesteDeInteligencia("meça a sua inteligência"));
+        assertFalse(PedidosPorTexto.pedidoDeTesteDeInteligencia("Quanto você aprendeu hoje?"));
+        assertFalse(PedidosPorTexto.pedidoDeTesteDeInteligencia("Marque um teste de vista amanhã"));
+    }
 }

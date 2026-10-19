@@ -163,4 +163,10 @@ class RoteadorDeIntencaoTest {
         assertEquals(Set.of(Grupo.WEB), rotear("busque notícias sobre o dólar"));
         assertEquals(Set.of(Grupo.WEB), rotear("procura na internet uma receita de bolo"));
     }
+
+    @Test
+    void gostoPessoalComAnoteEMemoriaENaoNota() {
+        assertEquals(Set.of(Grupo.MEMORIA), rotear("Anote que eu gosto de café sem açúcar"));
+        assertEquals(Set.of(Grupo.CONHECIMENTO), rotear("anota: comprar tinta"));
+    }
 }
