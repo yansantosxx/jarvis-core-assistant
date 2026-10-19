@@ -236,13 +236,18 @@ public class JarvisApplicationService {
             // 1) quais Tenentes esta mensagem pede (sem modelo); 2) só o contexto que eles usam; 3) um General equipado só com eles
             Set<Grupo> grupos = comDocumentoEmAndamento(roteador.rotear(pergunta));
             boolean plano = false;
-            if (!previa.ativa() && grupos.isEmpty()) {
+            // só Pessoas, Memória ou Conhecimento (ex.: "a minha avó" é uma pessoa cadastrada) não é pedido de ferramenta: o objetivo manda
+            if (!previa.ativa() && java.util.EnumSet.of(Grupo.PESSOAS, Grupo.MEMORIA, Grupo.CONHECIMENTO).containsAll(grupos)) {
                 Optional<String> alvo = PedidosPorTexto.objetivo(pergunta);
                 if (alvo.isPresent()) {
                     // um objetivo no mundo ("quero vender o apartamento"): pesquisa como se faz, anota a meta e marca o primeiro passo
                     previa = pesquisaDeObjetivo(alvo.get());
                     plano = true;
-                    grupos = java.util.EnumSet.of(Grupo.MEMORIA, Grupo.LEMBRETES);
+                    java.util.EnumSet<Grupo> doPlano = java.util.EnumSet.of(Grupo.MEMORIA, Grupo.LEMBRETES);
+                    if (grupos.contains(Grupo.PESSOAS)) {
+                        doPlano.add(Grupo.PESSOAS);
+                    }
+                    grupos = doPlano;
                     paraOModelo = pergunta + notaParaOModelo(quem, nomeConhecido, anotado, ehONomeDoDono(nomeConhecido)) + previa.instrucao();
                 }
             }

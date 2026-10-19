@@ -305,6 +305,9 @@ final class PedidosPorTexto {
         }
         // "ganhar dinheiro Jarvis, como é que a gente faz": tira o chamado e fica só com o objetivo, até a primeira vírgula
         String alvo = m.group(1).replaceAll("(?iu)(?<![\\p{L}])jarvis(?![\\p{L}])", " ").split(",")[0].strip().replaceAll("\\s+", " ");
+        // detalhe pessoal não vai para a busca na web: "da minha avó" sai
+        alvo = alvo.replaceAll("(?iu)(?<![\\p{L}])d[oa]s?\\s+(?:minh[ao]s?|meus?)\\s+\\p{L}+", "")
+                .replaceAll("(?iu)(?<![\\p{L}])(?:minh[ao]s?|meus?)\\s+", "").replaceAll("\\s+", " ").strip();
         if (alvo.split(" ").length < 2) {
             return Optional.empty();
         }
