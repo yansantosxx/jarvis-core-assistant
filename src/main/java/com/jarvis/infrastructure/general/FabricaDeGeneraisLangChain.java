@@ -52,7 +52,9 @@ public class FabricaDeGeneraisLangChain implements FabricaDeGenerais {
     private GeneralJarvis criar(Set<Grupo> grupos) {
         AiServices<GeneralJarvis> construtor = AiServices.builder(GeneralJarvis.class)
                 .chatModel(modelo)
-                .chatMemory(memoria);
+                .chatMemory(memoria)
+                // 100 (o padrão) deixava o modelo local girando por minutos; 12 sobra para qualquer pedido real
+                .maxSequentialToolsInvocations(12);
         List<Object> beans = ferramentasDe(grupos);
         if (grupos.contains(Grupo.EXTERNO)) {
             construtor.toolProvider(externas.get());
